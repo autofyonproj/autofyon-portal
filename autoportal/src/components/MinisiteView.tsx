@@ -31,6 +31,7 @@ import { getPublishedSitePage, listPublishedCustomPages, type SitePage } from '@
 import { notFound } from 'next/navigation';
 import FinanceCalculator from '@/components/FinanceCalculator';
 import { loadVehicleFinanceData } from '@/lib/vehicle-finance';
+import { generateMinisiteJsonLd } from '@/lib/seo-schema';
 import ContactDock from '@/components/ContactDock';
 import { IconClock, IconPhone, IconPin, IconWhatsApp } from '@/components/icons';
 import { localeDir, localePath, type SiteLocale } from '@/lib/site-locale';
@@ -676,6 +677,23 @@ export default async function MinisiteView({
   const heroFirst = Boolean(active && active.section.id === 'sec_1_identity' && active.slides.length);
   const heroLabel = active ? displayName(active.section, locale) : '';
 
+  const canonicalUrl = `https://autofyon.com${homeHref(locale, b.slug || '', view.isCustomDomain)}`;
+  const seoImages = active?.slides?.map((s) => s.url).filter(Boolean) as string[] | undefined;
+  const jsonLd = generateMinisiteJsonLd({
+    businessId: b.id,
+    slug: b.slug,
+    name,
+    nameAr: b.name_ar,
+    typeId: b.type_id,
+    locale,
+    description: loc(b.identity.description, b.identity.description_ar, locale) || tagline,
+    price: vehicleFinance?.basePrice,
+    images: seoImages,
+    phone,
+    trims: vehicleFinance?.trims,
+    canonicalUrl,
+  });
+
   return (
     <div
       dir={localeDir(locale)}
@@ -684,6 +702,10 @@ export default async function MinisiteView({
       data-template={view.siteProfile.layout}
       style={siteStyle}
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {preview ? <div className="sticky top-0 z-50 bg-amber-300 px-4 py-2 text-center text-sm font-bold text-black">Admin draft preview — this version is not live</div> : null}
       <AnalyticsTracker businessId={b.id} />
       {announcements ? <PlatformNewsRibbon items={announcements.newsRibbon} locale={locale} /> : null}

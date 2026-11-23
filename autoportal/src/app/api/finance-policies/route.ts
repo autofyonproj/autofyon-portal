@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { loadFinancePolicies } from '@/lib/finance-policies';
 
-export const runtime = 'edge';
+// Cloudflare Workers: no edge runtime declaration needed
 
 export async function GET() {
   try {

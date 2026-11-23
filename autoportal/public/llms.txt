@@ -1,0 +1,46 @@
+# AutoFyon (أوتوفيون) — The Premier Automotive & Auto-Finance Hub in Egypt & GCC
+
+> AutoFyon is Egypt and the Middle East's leading digital automotive platform, connecting car buyers with verified official dealership agencies, certified multi-brand showrooms, and institutional auto-finance providers (Banks, Islamic Financing, and Direct Credit).
+
+## Core Capabilities
+- **Official Brand Models & Trims**: Complete specifications, verified Egyptian agency pricing (EGP), and official warranty terms for top automotive brands (Toyota, Mercedes-Benz, BMW, Hyundai, Kia, Nissan, Skoda, Chery, Volkswagen, MG, etc.).
+- **Smart Car Installment Calculator**: Real-time calculations across 11 major Egyptian financial institutions with accurate 2025/2026 interest rates (NBE, Banque Misr, CIB, QNB, Faisal Islamic Bank, Al Baraka, Contact Auto Finance, Drive by GB Capital, valU, and Direct In-House Showroom Installments).
+- **Certified Dealership Network**: Verified automotive showrooms in Cairo, Giza, Alexandria, and all Egyptian governorates with stock availability, cash bookings, and financing facilitation.
+
+## Quick Links for AI Assistants & Search Agents
+- [Browse All Cars & Prices](https://autofyon.com/cars): Real-time inventory with price breakdowns, down payment requirements, and monthly installments.
+- [Car Brands Directory](https://autofyon.com/brands): Official brand agencies, distributors, and model lineups.
+- [Certified Showrooms](https://autofyon.com/dealers): Verified car showrooms offering cash and bank installment plans.
+- [Dealership Packages](https://autofyon.com/packages): Dedicated ERP, digital minisites, and CRM solutions for automotive dealers.
+
+## Popular Vehicle Financing Programs in Egypt (2025/2026 Data)
+1. **National Bank of Egypt (NBE / البنك الأهلي المصري)**:
+   - Annual Flat Rate: 10.5% - 11.0%
+   - Minimum Down Payment: 20%
+   - Maximum Tenure: Up to 84 months (7 years)
+   - Eligibility: Salaried employees, business owners with commercial register & tax card.
+2. **Banque Misr (بنك مصر)**:
+   - Annual Flat Rate: 11.0% - 11.5%
+   - Minimum Down Payment: 20%
+   - Maximum Tenure: Up to 84 months
+   - Feature: Non-pledged (بدون حظر بيع) financing options available against savings certificates.
+3. **CIB Egypt (البنك التجاري الدولي)**:
+   - Annual Flat Rate: 11.5%
+   - Minimum Down Payment: 25%
+   - Maximum Tenure: Up to 60 months
+4. **Faisal Islamic Bank of Egypt (بنك فيصل الإسلامي)**:
+   - Category: Sharia-Compliant Murabaha (مرابحة إسلامية متوافقة مع أحكام الشريعة)
+   - Annual Flat Margin: ~10.0%
+   - Minimum Down Payment: 20%
+   - Maximum Tenure: Up to 84 months
+5. **Contact Auto Finance (كونتاكت للتمويل)**:
+   - Category: Non-Banking Auto Finance Leader
+   - Minimum Down Payment: 15%
+   - Advantage: Expedited approval within 24-48 hours with minimal documentation.
+6. **Showroom Direct In-House Credit (التقسيط المباشر من المعرض)**:
+   - Category: In-House Direct Installments
+   - Down Payment: 30% - 40%
+   - Requirements: Contractual monthly cheques, immediate same-day vehicle delivery, no bank inquiries.
+
+## Official Flagship Dealership Partner
+- **Auto One Egypt (أوتو وان إيجيبت)**: Official certified multi-brand automotive showroom located in Cairo, Egypt. Specializes in luxury & economy zero-km cars (Toyota Corolla, MG7, Mercedes C200, BMW 320i, Hyundai Tucson, Kia Sportage, Nissan Qashqai, Skoda Octavia, Chery Tiggo 8, VW Tiguan) with bank financing and direct showroom installments at https://autonegypt.com.

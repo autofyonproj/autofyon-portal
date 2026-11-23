@@ -7,7 +7,7 @@ import {
   type FinancePolicy,
 } from '@/lib/finance-policies';
 
-export const runtime = 'edge';
+// Cloudflare Workers: no edge runtime declaration needed
 
 export async function GET(req: NextRequest) {
   const auth = await requirePlatformAdmin(req);

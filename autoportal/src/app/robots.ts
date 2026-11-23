@@ -8,8 +8,13 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        // Admin, api, and internal Next assets are not crawlable.
-        disallow: ['/admin', '/api'],
+        // Admin and internal private routes are not crawlable.
+        disallow: ['/admin', '/api/admin', '/api/standalone'],
+      },
+      {
+        userAgent: ['GPTBot', 'ChatGPT-User', 'PerplexityBot', 'ClaudeBot', 'Google-Extended', 'Applebot-Extended', 'cohere-ai'],
+        allow: ['/', '/llms.txt', '/cars', '/brands', '/dealers'],
+        disallow: ['/admin', '/api/admin'],
       },
     ],
     sitemap: `${BASE}/sitemap.xml`,
