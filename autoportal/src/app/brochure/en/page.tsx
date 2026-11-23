@@ -244,6 +244,7 @@ export default function BrochureEn() {
           >
             ☀️ Light Mode
           </button>
+          <a href="/evaluation" className="lang-link">Partner Evaluation 📊</a>
           <a href="/brochure/ar" className="lang-link">النسخة العربية</a>
           <button
             type="button"

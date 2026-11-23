@@ -243,6 +243,7 @@ export default function BrochureAr() {
           >
             ☀️ الوضع الفاتح
           </button>
+          <a href="/evaluation" className="lang-link">تقرير الشركاء والمستثمرين 📊</a>
           <a href="/brochure/en" className="lang-link">English Version</a>
           <button
             type="button"
