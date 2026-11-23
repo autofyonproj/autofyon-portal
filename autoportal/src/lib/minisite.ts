@@ -256,6 +256,7 @@ export interface MinisiteView {
   business: {
     id: string; slug: string; name: string; name_ar: string | null;
     type_id: string; typeName: string; typeName_ar: string | null;
+    parent_business_id: string | null;
     identity: Record<string, unknown>;
     brandLogoUrl: string | null;
     /** Authored `sec_auto_showroom` answers: address, phone, hours. */
@@ -1714,6 +1715,7 @@ export async function loadMinisite(
       type_id: business.type_id,
       typeName: typeRow?.name ?? business.type_id,
       typeName_ar: typeRow?.name_ar ?? null,
+      parent_business_id: business.parent_business_id,
       identity: customData['sec_1_identity'] ?? {},
       brandLogoUrl,
       contact,

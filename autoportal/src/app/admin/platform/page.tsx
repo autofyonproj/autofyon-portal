@@ -229,6 +229,13 @@ export default async function PlatformAdminDashboard({
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <Link
+            href="/admin/platform/finance-policies"
+            className="text-xs px-3 py-2 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700 transition shadow-sm flex items-center gap-1.5"
+          >
+            <span>💳</span>
+            <span>سياسات البنوك والتقسيط (Finance Policies)</span>
+          </Link>
+          <Link
             href="/admin/platform/carousel"
             className="text-xs px-3 py-2 rounded-lg bg-red-600 text-white font-bold hover:bg-red-700 transition shadow-sm flex items-center gap-1.5"
           >

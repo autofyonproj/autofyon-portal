@@ -975,25 +975,27 @@
       position: absolute;
       top: 50%;
       transform: translateY(-50%);
-      z-index: 5;
-      background: rgba(13, 21, 39, 0.65);
+      z-index: 6;
+      background: rgba(13, 21, 39, 0.75);
       border: 1px solid var(--gold-border);
       color: #ffffff;
-      width: 36px;
-      height: 36px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.1rem;
+      font-size: 1.15rem;
       cursor: pointer;
       backdrop-filter: blur(8px);
-      opacity: 0;
+      opacity: 0.88;
       transition: var(--transition-smooth);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
     }
 
     .car-card:hover .carousel-btn {
       opacity: 1;
+      transform: translateY(-50%) scale(1.08);
     }
 
     .carousel-btn:hover {
@@ -6262,9 +6264,9 @@
           arabicSummary: 'زيرو ضمان توكيل تويوتا إيجيبت 5 سنوات • محرك 1.6L اقتصادي • شاشة لمس وكاميرا • بصمة وسقف كهربائي',
           specsBadges: ['ضمان تويوتا 5 سنوات', 'محرك 1600cc Dual VVT-i', 'شاشة 8 إنش كاربلاي', 'فتحة سقف كهربائية', 'حساسات ركن وكاميرا', 'تقسيط بنكي يبدأ 20%'],
           photos: [
-            'https://www.toyota.com.eg/media/corolla_ext_front.png',
-            'https://www.toyota.com.eg/media/corolla_int_dash.png',
-            'https://www.toyota.com.eg/media/corolla_ext_rear.png'
+            'images/cars/corolla_1.jpg',
+            'images/cars/corolla_2.jpg',
+            'images/cars/corolla_3.jpg'
           ]
         },
         {
@@ -6284,9 +6286,9 @@
           arabicSummary: 'زيرو فئة تروفي تيربو 188 حصان • جناح سبويلر كهربائي نشط • شاشة عريضة 33 إنش • صوت Bose • ضمان المنصور 6 سنوات',
           specsBadges: ['ضمان المنصور 6 سنوات', 'محرك 1500cc تيربو 188 حصان', 'جناح خلفي كهربائي نشط', 'شاشة بانوراما 33 إنش', 'نظام صوت Bose 14 سماعة', 'تقسيط متاح حتى 84 شهر'],
           photos: [
-            'https://www.mgmotor.com.eg/media/1882/mggt_int_cockpit.jpg',
-            'https://www.mgmotor.com.eg/media/1879/mg5_ext_front.jpg',
-            'https://www.mgmotor.com.eg/media/1881/mgzs_ext_front.jpg'
+            'images/cars/mg7_1.jpg',
+            'images/cars/mg7_2.jpg',
+            'images/cars/mg7_3.jpg'
           ]
         },
         {
@@ -6306,8 +6308,9 @@
           arabicSummary: 'زيرو بالضمان الكامل • AMG Night Package • نظام MBUX الجيل الثاني • إضاءة Digital Light • تسليم فوري بالمعرض',
           specsBadges: ['ضمان مرسيدس إيجيبت', 'محرك 1500cc تيربو EQ Boost', 'باقة AMG Night أصلية', 'شاشة MBUX 11.9 إنش', 'إضاءة Digital Light', 'سقف بانوراما مزدوج'],
           photos: [
-            'https://www.mercedes-benz.com/content/dam/hq/passengercars/cars/c-class/c-class-saloon-w206-fl/modeloverview/01-2024/images/mercedes-benz-c-class-w206-fl-modeloverview-696x392-01-2024.png',
-            'https://www.mercedes-benz.com/content/dam/hq/passengercars/cars/e-class/e-class-saloon-w214/modeloverview/06-2023/images/mercedes-benz-e-class-w214-modeloverview-696x392-06-2023.png'
+            'images/cars/c200_1.jpg',
+            'images/cars/c200_2.jpg',
+            'images/cars/c200_3.jpg'
           ]
         },
         {
@@ -6327,8 +6330,9 @@
           arabicSummary: 'زيرو ضمان الوكيل جلوبال أوتو • M-Sport Package • الشاشة المنحنية Curved Display • نظام صوت هارمان كاردون',
           specsBadges: ['ضمان جلوبال أوتو 5 سنوات', 'محرك 2000cc TwinPower Turbo', 'باقة M-Sport الرياضية', 'شاشة منحنية BMW Curved', 'صوت Harman Kardon', 'جنوط M قياس 18 إنش'],
           photos: [
-            'https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/3-series/3-series-sedan/PI_32754726_G20_BMW_3series_01.jpg',
-            'https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/5-series/5-series-sedan/bmw-5-series-01.jpg'
+            'images/cars/bmw320i_1.jpg',
+            'images/cars/bmw320i_2.jpg',
+            'images/cars/bmw320i_3.jpg'
           ]
         },
         {
@@ -6348,8 +6352,9 @@
           arabicSummary: 'زيرو تيربو 180 حصان أعلى فئة • سقف بانوراما • كاميرات 360 محيطية • شاشات 10.25 إنش • ضمان غبور 5 سنوات',
           specsBadges: ['ضمان غبور 5 سنوات', 'محرك 1600cc تيربو 180 حصان', 'سقف بانوراما كهربائي', 'كاميرات 360 درجة', 'شاشة 10.25 إنش وعدادات', 'تقسيط يبدأ من 20%'],
           photos: [
-            'https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/tucson-nx4/highlights/pc/202208/tucson-nx4-01-exterior.jpg',
-            'https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/elantra-cn7/highlights/pc/202404/elantra-cn7-01-exterior-en.jpg'
+            'images/cars/tucson_1.jpg',
+            'images/cars/tucson_2.jpg',
+            'images/cars/tucson_3.jpg'
           ]
         },
         {
@@ -6369,8 +6374,9 @@
           arabicSummary: 'زيرو فئة GT-Line الرياضية • شاشات مزدوجة منحنية • تبريد وتسخين مقاعد • مصابيح ماتركس • ضمان EIT كيا 5 سنوات',
           specsBadges: ['ضمان كيا EIT 5 سنوات', 'محرك 1600cc T-GDi 180 حصان', 'شاشة بانورامية منحنية', 'مقاعد تبريد وتسخين', 'مصابيح Matrix LED', 'تقسيط فوري بالبطاقة'],
           photos: [
-            'https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/tucson-nx4/highlights/pc/202208/tucson-nx4-01-exterior.jpg',
-            'https://www.toyota.com.eg/media/urban_cruiser_ext.png'
+            'images/cars/sportage_1.jpg',
+            'images/cars/sportage_2.jpg',
+            'images/cars/sportage_3.jpg'
           ]
         },
         {
@@ -6390,8 +6396,9 @@
           arabicSummary: 'زيرو تيكنا أعلى فئة • بروجيكتور زجاج HUD • مقاعد نابا بمساج • صوت Bose 10 سماعات • ضمان نيسان 5 سنوات',
           specsBadges: ['ضمان نيسان 5 سنوات', 'محرك 1332cc تيربو 148 حصان', 'بروجيكتور زجاج HUD', 'فرش جلد نابا مع مساج', 'نظام صوت Bose 10 سماعات', 'كاميرات محيطية 360'],
           photos: [
-            'https://www.toyota.com.eg/media/urban_cruiser_ext.png',
-            'https://www.toyota.com.eg/media/corolla_ext_front.png'
+            'images/cars/qashqai_1.jpg',
+            'images/cars/qashqai_2.jpg',
+            'images/cars/qashqai_3.jpg'
           ]
         },
         {
@@ -6411,8 +6418,9 @@
           arabicSummary: 'زيرو ألماني 1400 TSI تيربو • شنطة عملاقة 600 لتر • إضاءة Matrix LED • شاشة ديجيتال • ضمان كيان 5 سنوات',
           specsBadges: ['ضمان كيان 5 سنوات', 'محرك 1400cc TSI تيربو ألماني', 'ناقل Shift-by-Wire أوتوماتيك', 'شنطة خلفية 600 لتر', 'إضاءة Matrix LED ذكية', 'تكييف ثلاثي المناطق'],
           photos: [
-            'https://emea-dam.audi.com/adobe/assets/urn:aaid:aem:789818af-c13f-43a8-81ea-14efcf354674/as/A6_2024_7603_without_cast-S.jpg?width=768',
-            'https://emea-dam.audi.com/adobe/assets/urn:aaid:aem:4e43ff91-c4e3-43ea-af86-5732a4dedf29/as/A3%20Sedan.jpg?preferwebp=true'
+            'images/cars/octavia_1.jpg',
+            'images/cars/octavia_2.jpg',
+            'images/cars/octavia_3.jpg'
           ]
         },
         {
@@ -6432,8 +6440,9 @@
           arabicSummary: 'زيرو 7 راكب عائلية فاخرة • 197 حصان تيربو • شاشة مزدوجة 24.6 إنش • رادار ونقط عمياء • ضمان غبور 6 سنوات',
           specsBadges: ['ضمان غبور 6 سنوات', 'محرك 1600cc تيربو 197 حصان', '7 مقاعد عائلية فاخرة', 'شاشة مزدوجة 24.6 إنش', 'باقة أمان متكاملة ADAS', 'سقف بانوراما عملاق'],
           photos: [
-            'https://www.mgmotor.com.eg/media/1881/mgzs_ext_front.jpg',
-            'https://www.mgmotor.com.eg/media/1879/mg5_ext_front.jpg'
+            'images/cars/tiggo8_1.jpg',
+            'images/cars/tiggo8_2.jpg',
+            'images/cars/tiggo8_3.jpg'
           ]
         },
         {
@@ -6453,8 +6462,9 @@
           arabicSummary: 'زيرو الشكل الجديد R-Line ألماني • شاشة MIB4 المتطورة • جنوط 19 R-Line • إضاءة IQ.Light • ضمان الوكيل',
           specsBadges: ['ضمان الوكيل 5 سنوات', 'محرك 1400cc TSI تيربو ألماني', 'باقة R-Line الرياضية', 'شاشة تاتش 12.9 إنش MIB4', 'جنوط رياضية 19 إنش', 'إضاءة محيطية 30 لوناً'],
           photos: [
-            'https://emea-dam.audi.com/adobe/assets/urn:aaid:aem:789818af-c13f-43a8-81ea-14efcf354674/as/A6_2024_7603_without_cast-S.jpg?width=768',
-            'https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/x1/bmw-x1-01.jpg'
+            'images/cars/tiguan_1.jpg',
+            'images/cars/tiguan_2.jpg',
+            'images/cars/tiguan_3.jpg'
           ]
         }
       ];
@@ -7197,6 +7207,12 @@ function loadAdminSettings() {
             // Check for user-added / edited cars in localStorage
       let customCars = [];
       try {
+        const CURRENT_FLEET_VERSION = 'AN_REAL_FLEET_2026_V3_LOCAL_IMG';
+        if (localStorage.getItem('AN_FLEET_VERSION') !== CURRENT_FLEET_VERSION) {
+          localStorage.removeItem(STORAGE_KEY_CUSTOM_CARS);
+          localStorage.setItem('AN_FLEET_VERSION', CURRENT_FLEET_VERSION);
+        }
+
         const storedCustom = localStorage.getItem(STORAGE_KEY_CUSTOM_CARS);
         if (storedCustom) {
           const parsed = JSON.parse(storedCustom);
@@ -7621,9 +7637,28 @@ function loadAdminSettings() {
     ══════════════════════════════════════════════════════════════ */
     function initCarousel(cardIdx, photos) {
       const speedMs = (currentSettings.carouselSpeed || 4) * 1000;
+      if (carouselIntervals[cardIdx]) {
+        clearInterval(carouselIntervals[cardIdx]);
+      }
       carouselIntervals[cardIdx] = setInterval(() => {
         stepCarousel(cardIdx, 1);
       }, speedMs);
+
+      // Add touch swipe support for mobile
+      const carouselEl = document.getElementById(`carousel_${cardIdx}`);
+      if (carouselEl && !carouselEl.dataset.swipeBound) {
+        carouselEl.dataset.swipeBound = 'true';
+        let touchStartX = 0;
+        carouselEl.addEventListener('touchstart', (e) => {
+          touchStartX = e.changedTouches[0].clientX;
+        }, { passive: true });
+        carouselEl.addEventListener('touchend', (e) => {
+          const diff = touchStartX - e.changedTouches[0].clientX;
+          if (Math.abs(diff) > 40) {
+            stepCarousel(cardIdx, diff > 0 ? 1 : -1);
+          }
+        }, { passive: true });
+      }
     }
 
     function pauseCardCarousel(cardIdx) {

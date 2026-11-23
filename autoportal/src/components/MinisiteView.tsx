@@ -30,6 +30,7 @@ import SitePageRenderer from '@/components/SitePageRenderer';
 import { getPublishedSitePage, listPublishedCustomPages, type SitePage } from '@/lib/site-pages';
 import { notFound } from 'next/navigation';
 import FinanceCalculator from '@/components/FinanceCalculator';
+import { loadVehicleFinanceData } from '@/lib/vehicle-finance';
 import ContactDock from '@/components/ContactDock';
 import { IconClock, IconPhone, IconPin, IconWhatsApp } from '@/components/icons';
 import { localeDir, localePath, type SiteLocale } from '@/lib/site-locale';
@@ -507,12 +508,6 @@ function SectionBody({ active, locale, identity, fieldsIndex, claimed, carousel,
   // A value the hero already prints does not get printed twice on one page.
   const claimedHere = new Set([...claimed.anySection, ...(claimed.bySection[section.id] ?? [])]);
 
-  const priceRaw = isOverview ? null : (() => {
-    const field = groups.flatMap((g) => g.fields).find((f) => f.name === 'price_egp');
-    const num = field ? Number(String(field.value).replace(/[^0-9.]/g, '')) : 0;
-    return num > 0 ? num : null;
-  })();
-
   const tagline = loc(identity.tagline, identity.tagline_ar, locale);
   const description = loc(identity.description, identity.description_ar, locale);
 
@@ -541,16 +536,6 @@ function SectionBody({ active, locale, identity, fieldsIndex, claimed, carousel,
             brand={brand}
             slug={slug}
           />
-        </section>
-      ) : null}
-
-      {priceRaw ? (
-        <section className="panel" id="finance">
-          <div className="panel-head">
-            <h2 className="panel-title">{locale === 'ar' ? 'حاسبة التمويل' : 'Finance calculator'}</h2>
-            <span className="panel-rule" />
-          </div>
-          <FinanceCalculator price={priceRaw} locale={locale} />
         </section>
       ) : null}
 
@@ -666,6 +651,14 @@ export default async function MinisiteView({
     ? await loadCustomSiteVehicleOverrides(b.id, vendorVehicles.map((vehicle) => vehicle.id))
     : {};
   const name = displayName(b, locale);
+  const vehicleFinance = await loadVehicleFinanceData({
+    businessId: b.id,
+    typeId: b.type_id,
+    parentBusinessId: b.parent_business_id,
+    carName: name,
+    customData: b.identity,
+    fieldsIndex: view.fieldsIndex,
+  });
   const typeName = loc(b.typeName, b.typeName_ar, locale) ?? '';
   const tagline = loc(b.identity.tagline, b.identity.tagline_ar, locale);
   const phone = typeof b.contact.phone === 'string' ? b.contact.phone : null;
@@ -830,6 +823,20 @@ export default async function MinisiteView({
         ) : (
           <p className="panel text-[var(--ink-soft)]">{t('none', locale)}</p>
         )}
+
+        {/* Official Auto Finance & Installments Calculator */}
+        {vehicleFinance && !sitePage ? (
+          <section className="panel mt-6" id="finance-calculator-section">
+            <FinanceCalculator
+              price={vehicleFinance.basePrice}
+              locale={locale}
+              carName={vehicleFinance.carName}
+              carSlug={b.slug}
+              trims={vehicleFinance.trims}
+              initialPolicies={vehicleFinance.policies}
+            />
+          </section>
+        ) : null}
 
         {b.type_id === 'vehicle_model' && !sitePage ? (
           <ModelEcosystemDock carName={name} locale={locale} />
