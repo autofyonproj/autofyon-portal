@@ -64,7 +64,7 @@ export default function PlatformCarouselAdminPage() {
   const [slides, setSlides] = useState<PortalCarouselSlide[]>([]);
 
   // New slide form state
-  const [newMediaType, setNewMediaType] = useState<'image' | 'youtube'>('youtube');
+  const [newMediaType, setNewMediaType] = useState<'image' | 'youtube' | 'embed'>('youtube');
   const [newUrl, setNewUrl] = useState('');
   const [newBadgeAr, setNewBadgeAr] = useState('');
   const [newBadgeEn, setNewBadgeEn] = useState('');
@@ -411,6 +411,8 @@ export default function PlatformCarouselAdminPage() {
                   <div className="w-16 h-12 rounded-lg overflow-hidden bg-neutral-900 border border-white/10 flex items-center justify-center relative flex-shrink-0">
                     {s.media_type === 'youtube' ? (
                       <span className="text-2xl text-red-500">▶️</span>
+                    ) : s.media_type === 'embed' ? (
+                      <span className="text-xl text-[#dfbe7e]" title={s.url}>✨</span>
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={s.url} alt="" className="w-full h-full object-cover" />
@@ -423,10 +425,16 @@ export default function PlatformCarouselAdminPage() {
                         className={`text-[10px] font-bold px-2 py-0.5 rounded ${
                           s.media_type === 'youtube'
                             ? 'bg-red-500/20 text-red-400 border border-red-500/30'
-                            : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                            : s.media_type === 'embed'
+                              ? 'bg-[#c4a265]/20 text-[#dfbe7e] border border-[#c4a265]/30'
+                              : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
                         }`}
                       >
-                        {s.media_type === 'youtube' ? '▶️ يوتيوب' : '🖼️ صورة'}
+                        {s.media_type === 'youtube'
+                          ? '▶️ يوتيوب'
+                          : s.media_type === 'embed'
+                            ? '✨ شريحة تفاعلية'
+                            : '🖼️ صورة'}
                       </span>
                       <h4 className="text-sm font-bold text-white">{s.title_ar}</h4>
                     </div>
@@ -498,7 +506,7 @@ export default function PlatformCarouselAdminPage() {
             <form onSubmit={handleAddSlide} className="space-y-4 text-xs">
               <div>
                 <label className="block text-neutral-400 mb-1.5 font-bold">نوع الوسائط:</label>
-                <div className="flex gap-4">
+                <div className="flex flex-wrap gap-4">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="radio"
@@ -517,20 +525,43 @@ export default function PlatformCarouselAdminPage() {
                     />
                     <span>🖼️ صورة فائقة الجودة (High-Res Image)</span>
                   </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="mediaType"
+                      checked={newMediaType === 'embed'}
+                      onChange={() => {
+                        setNewMediaType('embed');
+                        if (!newUrl) setNewUrl('/slides/autonegypt-gold-reveal.html');
+                      }}
+                    />
+                    <span>✨ شريحة HTML تفاعلية (Interactive Embed)</span>
+                  </label>
                 </div>
               </div>
 
               <div>
                 <label className="block text-neutral-400 mb-1 font-bold">
-                  {newMediaType === 'youtube' ? 'رابط فيديو اليوتيوب:' : 'رابط الصورة:'}
+                  {newMediaType === 'youtube'
+                    ? 'رابط فيديو اليوتيوب:'
+                    : newMediaType === 'embed'
+                      ? 'مسار أو رابط الشريحة التفاعلية (/slides/...):'
+                      : 'رابط الصورة:'}
                 </label>
                 <input
-                  type="url"
-                  placeholder={newMediaType === 'youtube' ? 'https://www.youtube.com/watch?v=...' : 'https://...'}
+                  type={newMediaType === 'embed' ? 'text' : 'url'}
+                  placeholder={
+                    newMediaType === 'youtube'
+                      ? 'https://www.youtube.com/watch?v=...'
+                      : newMediaType === 'embed'
+                        ? '/slides/autonegypt-gold-reveal.html'
+                        : 'https://...'
+                  }
                   value={newUrl}
                   onChange={(e) => setNewUrl(e.target.value)}
                   required
                   className="w-full bg-white/5 border border-white/10 rounded-xl p-2.5 text-white"
+                  dir="ltr"
                 />
               </div>
 

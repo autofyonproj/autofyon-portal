@@ -21,7 +21,7 @@ export type CarouselPresentationType =
 
 export interface PortalCarouselSlide {
   id: string;
-  media_type: 'image' | 'youtube' | 'video';
+  media_type: 'image' | 'youtube' | 'video' | 'embed';
   url: string;
   title_ar: string;
   title_en: string;
