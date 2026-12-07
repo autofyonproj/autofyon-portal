@@ -134,6 +134,67 @@ function main() {
     console.log(`✅ All audited models are linked to their distributor/agency via 'sold_by'.\n`);
   }
 
+  // 5. Agency and branch identity/contact coverage
+  console.log(`🔍 5. Checking Agency and Branch Contact / Location Records...`);
+  const vendorCoverageSql = `
+    SELECT b.id, b.name, b.type_id,
+           COALESCE(
+             json_extract(b.custom_data, '$.sec_vendor_identity.phone'),
+             json_extract(b.custom_data, '$.sec_1_identity.phone')
+           ) AS phone,
+           COALESCE(
+             json_extract(b.custom_data, '$.sec_vendor_identity.website'),
+             json_extract(b.custom_data, '$.sec_1_identity.official_website')
+           ) AS website,
+           COALESCE(
+             json_extract(b.custom_data, '$.sec_vendor_identity.address'),
+             json_extract(b.custom_data, '$.sec_1_identity.address')
+           ) AS address,
+           COALESCE(
+             json_extract(b.custom_data, '$.sec_vendor_identity.city'),
+             json_extract(b.custom_data, '$.sec_1_identity.city')
+           ) AS city
+    FROM businesses b
+    LEFT JOIN business_types bt ON bt.id = b.type_id
+    WHERE (bt.vendor_claimable = 1 OR b.type_id IN (
+      'main_agency', 'distributor', 'authorized_agent', 'showroom', 'service_center'
+    ))
+      AND b.status = 'active';
+  `;
+  const vendorRecords = runD1Query(vendorCoverageSql);
+  const agencyTypes = new Set(['main_agency', 'distributor', 'authorized_agent']);
+  const incompleteAgencies = vendorRecords.filter((record) =>
+    agencyTypes.has(record.type_id) && !record.phone && !record.website);
+  const incompleteBranches = vendorRecords.filter((record) =>
+    !agencyTypes.has(record.type_id) &&
+    (!record.phone || !record.address || !record.city));
+  if (incompleteAgencies.length || incompleteBranches.length) {
+    console.warn(
+      `⚠️ WARNING: ${incompleteAgencies.length} agencies lack both phone and website; ` +
+      `${incompleteBranches.length} other vendor records lack phone, address, or city.`,
+    );
+    [...incompleteAgencies, ...incompleteBranches].slice(0, 10)
+      .forEach((record) => console.warn(`   - ${record.name} (${record.type_id}, ${record.id})`));
+  } else {
+    console.log(`✅ Active agency and branch records have contact and location details.\n`);
+  }
+
+  const invalidSoldBySql = `
+    SELECT rel.id, model.name AS model_name, provider.name AS provider_name, provider.type_id
+    FROM business_relationships rel
+    JOIN businesses model ON model.id = rel.from_business_id
+    JOIN businesses provider ON provider.id = rel.to_business_id
+    WHERE rel.relation_type = 'sold_by'
+      AND model.type_id = 'vehicle_model'
+      AND provider.type_id NOT IN ('main_agency', 'distributor', 'authorized_agent');
+  `;
+  const invalidSoldBy = runD1Query(invalidSoldBySql);
+  if (invalidSoldBy.length) {
+    console.warn(`⚠️ WARNING: ${invalidSoldBy.length} 'sold_by' edges target non-agency businesses:`);
+    invalidSoldBy.slice(0, 10).forEach((edge) =>
+      console.warn(`   - ${edge.model_name} -> ${edge.provider_name} (${edge.type_id})`));
+  }
+
   console.log(`======================================================`);
   console.log(`Audit Complete.`);
   console.log(`======================================================\n`);

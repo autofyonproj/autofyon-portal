@@ -27,15 +27,18 @@ This is what gives your website live data from your accounting system.
 
 ## Step 2 — Prepare the Website Files
 
-The public website is a **single HTML file**: `autonegypt-public.html`
+The editable source is `autonegypt-public.html`. Keep its social sharing metadata
+in sync with the Cloudflare Pages publish copy at
+`autonegypt-site/index.html`. The share card uses the public image
+`autonegypt-site/images/cars/c200_1.jpg`; include the `images/cars/` assets when
+deploying so Facebook can fetch the image.
 
-For Cloudflare Pages, rename it to `index.html` or create a folder.
-
-Create a folder called `autonegypt-site/` with these files:
+For Cloudflare Pages, deploy the contents of `autonegypt-site/`:
 ```
 autonegypt-site/
 ├── index.html          ← (copy of autonegypt-public.html, with GAS_URL filled in)
 ├── icons/              ← (optional: copy the icons folder for logo)
+├── images/cars/        ← public car images, including the social share image
 └── install.html        ← (optional: link from CTA button)
 ```
 
@@ -52,11 +55,14 @@ autonegypt-site/
 6. Click **Deploy site**
 
 ### Option B: GitHub Integration (Best for auto-updates)
-1. Create a new GitHub repo (e.g. `autonegypt-website`)
-2. Push the site files to it
-3. In Cloudflare Pages → **Connect to Git** → select the repo
-4. Build settings: none needed (pure HTML)
-5. Cloudflare auto-deploys on every push
+1. In Cloudflare Pages → **Connect to Git**, select the GitHub repo containing this project.
+2. Set the project root directory to `packages/standalone-erp/autonegypt-site`.
+3. Use no build command and set the output directory to `.` (pure static HTML).
+4. Cloudflare Pages auto-deploys that site folder on pushes to its production branch.
+
+AutoFyon is a separate Next.js/Cloudflare Worker deployment; deploying this Pages
+project does not deploy AutoFyon, and deploying AutoFyon does not deploy this
+site. Configure and deploy each production project separately.
 
 ---
 

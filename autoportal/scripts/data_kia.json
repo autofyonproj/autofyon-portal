@@ -1,0 +1,707 @@
+{
+  "brand": {
+    "slug": "kia",
+    "name": "Kia",
+    "name_ar": "كيا",
+    "origin": "South Korea"
+  },
+  "agency": {
+    "slug": "kia-egypt",
+    "name": "Kia Egypt",
+    "name_ar": "كيا مصر",
+    "type_id": "distributor",
+    "website": "https://kia.com.eg"
+  },
+  "sources": [
+    {
+      "id": "kia_src_1",
+      "title": "Kia Egypt official homepage / model lineup",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia.com/eg/",
+      "market": "Egypt",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_2",
+      "title": "Kia Egypt Sportage",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://kia.com.eg/models/The_Sportage",
+      "market": "Egypt",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_3",
+      "title": "Kia Egypt Carnival",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://kia.com.eg/models/The_Carnival",
+      "market": "Egypt",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_4",
+      "title": "Kia Egypt Sorento",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://kia.com.eg/models/The_Sorento",
+      "market": "Egypt",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_5",
+      "title": "Kia Egypt Seltos",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://kia.com.eg/models/The_Seltos",
+      "market": "Egypt",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_6",
+      "title": "Kia Egypt K4",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://kia.com.eg/models/The_K4",
+      "market": "Egypt",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_7",
+      "title": "Kia Egypt EV3",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://kia.com.eg/kia-ev3",
+      "market": "Egypt",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_8",
+      "title": "Kia Egypt EV5",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://kia.com.eg/kia-ev5",
+      "market": "Egypt",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_9",
+      "title": "Kia Egypt EV6",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://kia.com.eg/kia-ev6",
+      "market": "Egypt",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_10",
+      "title": "Kia Egypt EV9",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://kia.com.eg/kia-ev9",
+      "market": "Egypt",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_11",
+      "title": "Kia Saudi Arabia Aljabr homepage",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia.com/aljabr/en/main.html",
+      "market": "Saudi Arabia",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_12",
+      "title": "Kia Saudi Arabia Carens",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia.com/aljabr/en/showroom/carens/features.html",
+      "market": "Saudi Arabia",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_13",
+      "title": "Kia Saudi Arabia Tasman",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia.com/aljabr/en/showroom/tasman/features.html",
+      "market": "Saudi Arabia",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_14",
+      "title": "Kia Saudi Arabia K4",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia.com/aljabr/en/showroom/k4/features.html",
+      "market": "Saudi Arabia",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_15",
+      "title": "Kia Saudi Arabia K8",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia.com/aljabr/en/showroom/k8/features.html",
+      "market": "Saudi Arabia",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_16",
+      "title": "Kia Saudi Arabia EV5",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia.com/aljabr/en/showroom/ev5/features.html",
+      "market": "Saudi Arabia",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_17",
+      "title": "Kia Saudi Arabia Sportage L",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia.com/aljabr/en/showroom/sportage-L/features.html",
+      "market": "Saudi Arabia",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_18",
+      "title": "Kia UAE homepage",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia.com/ae/",
+      "market": "UAE",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_19",
+      "title": "Kia UAE Tasman campaign",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia-uae.com/promotion/tasman/",
+      "market": "UAE",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_20",
+      "title": "Kia UAE EV5",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia-uae.com/showroom/ev5/features/",
+      "market": "UAE",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_21",
+      "title": "Kia UAE SUV range campaign",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia-uae.com/promotion/kia-suv-range-campaign/",
+      "market": "UAE",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_22",
+      "title": "Kia UAE family cars campaign",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia-uae.com/promotion/kia-family-cars-campaign/",
+      "market": "UAE",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_23",
+      "title": "Kia UAE sedan range campaign",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia-uae.com/promotion/kia-sedan-range-campaign/",
+      "market": "UAE",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_24",
+      "title": "Kia UAE EV range campaign",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia-uae.com/promotion/ev-range-campaign/",
+      "market": "UAE",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_25",
+      "title": "Central Bank of Egypt exchange rates",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.cbe.org.eg/en/economic-research/statistics/exchange-rates",
+      "market": "All",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_26",
+      "title": "Kia Egypt EV3 specifications",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://kia.com.eg/kia-ev3-specifications",
+      "market": "Egypt",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_27",
+      "title": "Kia Egypt EV9 specifications",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://kia.com.eg/kia-ev9-specifications",
+      "market": "Egypt",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_28",
+      "title": "Kia Saudi EV5 specifications",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia.com/aljabr/en/showroom/ev5/specification.html",
+      "market": "Saudi Arabia",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_29",
+      "title": "Kia UAE EV5 features/specifications",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia-uae.com/showroom/ev5/features/",
+      "market": "UAE",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_30",
+      "title": "Kia UAE EV5 dimensions",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia-uae.com/showroom/ev5/specification/",
+      "market": "UAE",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_31",
+      "title": "Kia Egypt locations page 1",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://kia.com.eg/dealers",
+      "market": "Egypt",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_32",
+      "title": "Kia Egypt locations page 2",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://kia.com.eg/dealers?page=2",
+      "market": "Egypt",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_33",
+      "title": "Kia Egypt locations page 3",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://kia.com.eg/dealers?page=3",
+      "market": "Egypt",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_34",
+      "title": "Kia Egypt locations page 4",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://kia.com.eg/dealers?page=4",
+      "market": "Egypt",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_35",
+      "title": "Kia Egypt locations page 5",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://kia.com.eg/dealers?page=5",
+      "market": "Egypt",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_36",
+      "title": "Kia Saudi Aljabr live dealer directory extraction",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia.com/aljabr/en/shopping-tools/find-a-dealer.html",
+      "market": "Saudi Arabia",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_37",
+      "title": "Kia UAE location directory",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia-uae.com/location/",
+      "market": "UAE",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_38",
+      "title": "Kia Egypt contact page",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://kia.com.eg/contact_us",
+      "market": "Egypt",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    },
+    {
+      "id": "kia_src_39",
+      "title": "Kia UAE contact page",
+      "publisher": "Kia / authorized distributor",
+      "url": "https://www.kia-uae.com/contact-us/",
+      "market": "UAE",
+      "model_year": "",
+      "trim": "",
+      "locator": "",
+      "excerpt": "",
+      "access_date": "2026-11-24",
+      "confidence": "Official"
+    }
+  ],
+  "models": [
+    {
+      "slug": "sportage",
+      "name": "Sportage",
+      "name_ar": "Sportage",
+      "category": "SUV",
+      "year": 2027,
+      "specs": {},
+      "source_refs": {
+        "sec_auto_specs.egypt_starting_price": "kia_src_2"
+      },
+      "images": [],
+      "trims": []
+    },
+    {
+      "slug": "carnival",
+      "name": "Carnival",
+      "name_ar": "Carnival",
+      "category": "MPV",
+      "year": 2026,
+      "specs": {},
+      "source_refs": {
+        "sec_auto_specs.egypt_starting_price": "kia_src_3"
+      },
+      "images": [],
+      "trims": []
+    },
+    {
+      "slug": "sorento",
+      "name": "Sorento",
+      "name_ar": "Sorento",
+      "category": "SUV",
+      "year": 2026,
+      "specs": {},
+      "source_refs": {
+        "sec_auto_specs.egypt_starting_price": "kia_src_4"
+      },
+      "images": [],
+      "trims": []
+    },
+    {
+      "slug": "seltos",
+      "name": "Seltos",
+      "name_ar": "Seltos",
+      "category": "SUV",
+      "year": 2027,
+      "specs": {},
+      "source_refs": {
+        "sec_auto_specs.egypt_starting_price": "kia_src_5"
+      },
+      "images": [],
+      "trims": []
+    },
+    {
+      "slug": "k4",
+      "name": "K4",
+      "name_ar": "K4",
+      "category": "Sedan",
+      "year": 2027,
+      "specs": {},
+      "source_refs": {
+        "sec_auto_specs.egypt_starting_price": "kia_src_6"
+      },
+      "images": [],
+      "trims": []
+    },
+    {
+      "slug": "ev3",
+      "name": "EV3",
+      "name_ar": "EV3",
+      "category": "SUV",
+      "year": 2027,
+      "specs": {},
+      "source_refs": {
+        "sec_auto_specs.egypt_starting_price": "kia_src_7"
+      },
+      "images": [],
+      "trims": [
+        {
+          "slug": "ev3-air",
+          "name": "Air",
+          "name_ar": "Air",
+          "price_egp": 1450000
+        },
+        {
+          "slug": "ev3-earth",
+          "name": "Earth",
+          "name_ar": "Earth",
+          "price_egp": 1850000
+        },
+        {
+          "slug": "ev3-gt-line",
+          "name": "GT-Line",
+          "name_ar": "GT-Line",
+          "price_egp": 2100000
+        }
+      ]
+    },
+    {
+      "slug": "ev5",
+      "name": "EV5",
+      "name_ar": "EV5",
+      "category": "SUV",
+      "year": 2026,
+      "specs": {},
+      "source_refs": {
+        "sec_auto_specs.egypt_starting_price": "kia_src_8"
+      },
+      "images": [],
+      "trims": [
+        {
+          "slug": "ev5-model-level-listing",
+          "name": "Model-level listing",
+          "name_ar": "Model-level listing",
+          "price_egp": 2100000
+        }
+      ]
+    },
+    {
+      "slug": "ev6",
+      "name": "EV6",
+      "name_ar": "EV6",
+      "category": "Crossover",
+      "year": 2027,
+      "specs": {},
+      "source_refs": {
+        "sec_auto_specs.egypt_starting_price": "kia_src_9"
+      },
+      "images": [],
+      "trims": [
+        {
+          "slug": "ev6-earth",
+          "name": "Earth",
+          "name_ar": "Earth",
+          "price_egp": 2350000
+        },
+        {
+          "slug": "ev6-gt-line",
+          "name": "GT-Line",
+          "name_ar": "GT-Line",
+          "price_egp": 2600000
+        },
+        {
+          "slug": "ev6-all-new-gt",
+          "name": "All New GT",
+          "name_ar": "All New GT",
+          "price_egp": 3050000
+        }
+      ]
+    },
+    {
+      "slug": "ev9",
+      "name": "EV9",
+      "name_ar": "EV9",
+      "category": "SUV",
+      "year": 2027,
+      "specs": {},
+      "source_refs": {
+        "sec_auto_specs.egypt_starting_price": "kia_src_10"
+      },
+      "images": [],
+      "trims": [
+        {
+          "slug": "ev9-gt-line-7-seats",
+          "name": "GT-Line 7 Seats",
+          "name_ar": "GT-Line 7 Seats",
+          "price_egp": 3750000
+        },
+        {
+          "slug": "ev9-gt-line-6-seats-swivelling",
+          "name": "GT-Line 6 Seats Swivelling",
+          "name_ar": "GT-Line 6 Seats Swivelling",
+          "price_egp": 3800000
+        },
+        {
+          "slug": "ev9-gt-line-6-seats-relaxing",
+          "name": "GT-Line 6 Seats Relaxing",
+          "name_ar": "GT-Line 6 Seats Relaxing",
+          "price_egp": 3850000
+        }
+      ]
+    }
+  ]
+}

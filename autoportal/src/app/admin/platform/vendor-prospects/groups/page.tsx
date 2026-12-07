@@ -71,6 +71,7 @@ export default async function VendorProspectGroupsPage() {
               <th className="p-3 text-start">Records / locations</th>
               <th className="p-3 text-start">Offer leads</th>
               <th className="p-3 text-start">Next follow-up</th>
+              <th className="p-3 text-start">Campaign</th>
             </tr>
           </thead>
           <tbody>
@@ -88,9 +89,20 @@ export default async function VendorProspectGroupsPage() {
                 <td className="p-3">{group.records} records · {group.locations} cities</td>
                 <td className="p-3">{group.eligible_records ?? 0}</td>
                 <td className="p-3">{group.next_follow_up_at ? new Date(group.next_follow_up_at).toLocaleString() : 'Not scheduled'}</td>
+                <td className="p-3">
+                  {group.review_status === 'confirmed' &&
+                    !['accepted', 'declined', 'do_not_contact'].includes(group.campaign_status) ? (
+                    <Link
+                      className="inline-flex rounded-lg bg-green-700 px-3 py-2 text-xs font-bold text-white"
+                      href={`/admin/platform/vendor-prospects/blast?groupId=${encodeURIComponent(group.id)}&groupName=${encodeURIComponent(group.display_name)}`}
+                    >
+                      Prepare WhatsApp campaign
+                    </Link>
+                  ) : <span className="text-xs opacity-60">Confirm group to target</span>}
+                </td>
               </tr>
             ))}
-            {!groups.length ? <tr><td colSpan={5} className="p-8 text-center text-sm opacity-60">No same-name prospect groups were found.</td></tr> : null}
+            {!groups.length ? <tr><td colSpan={6} className="p-8 text-center text-sm opacity-60">No same-name prospect groups were found.</td></tr> : null}
           </tbody>
         </table>
       </div>

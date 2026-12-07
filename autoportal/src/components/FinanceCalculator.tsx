@@ -466,6 +466,23 @@ Please contact me to proceed with documents and verification.`;
                 {isAr ? selectedPolicy.notice.ar : selectedPolicy.notice.en}
               </div>
             )}
+
+            {/* Official Platform Backlink Badge */}
+            <div className="pt-3 border-t border-black/5 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+              <div className="flex items-center gap-1.5 font-medium">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>{isAr ? 'مدعوم من محرك تمويل أوتوفيون الرسمي (١١ جهة تمويل)' : 'Powered by Official AutoFyon Finance Engine (11 Lenders)'}</span>
+              </div>
+              <a
+                href="https://autofyon.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#8b7340] dark:text-[#e6cb97] hover:underline font-semibold flex items-center gap-1"
+              >
+                <span>autofyon.com</span>
+                <span>↗</span>
+              </a>
+            </div>
           </div>
         </div>
       )}

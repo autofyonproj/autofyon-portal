@@ -297,6 +297,14 @@ export default function GalleryCarousel({
   const watermark = slide.watermark ?? defaults.watermark ?? (brand ? `${brand} · autofyon.com` : 'autofyon.com');
   const textOnly = slide.displayMode === 'text_only';
   const carouselType = defaults.carouselType ?? 'cinematic';
+  const sourceDate = slide.sourcePublishedAt && Number.isFinite(new Date(slide.sourcePublishedAt).valueOf())
+    ? new Intl.DateTimeFormat(isAr ? 'ar-EG' : 'en-EG', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(slide.sourcePublishedAt))
+    : null;
 
   return (
     <div
@@ -401,6 +409,21 @@ export default function GalleryCarousel({
                 </span>
               ) : null}
             </p>
+            {slide.sourceName || sourceDate || (slide.readingTime && slide.readingTime > 0) ? (
+              <div className="editorial-meta">
+                {slide.sourceName ? (
+                  slide.sourceUrl ? (
+                    <a href={slide.sourceUrl} target="_blank" rel="noopener noreferrer">
+                      {isAr ? 'المصدر:' : 'Source:'} {slide.sourceName}
+                    </a>
+                  ) : <span>{slide.sourceName}</span>
+                ) : null}
+                {sourceDate ? <time dateTime={slide.sourcePublishedAt ?? undefined}>{sourceDate}</time> : null}
+                {slide.readingTime && slide.readingTime > 0 ? (
+                  <span>{slide.readingTime} {isAr ? 'دقيقة قراءة' : 'min read'}</span>
+                ) : null}
+              </div>
+            ) : null}
             <h3
               className="headline"
               style={{
@@ -764,7 +787,7 @@ function PaneBody({
         <img
           className={cls}
           src={slide.url}
-          alt={slide.title || slide.eyebrow}
+          alt={slide.imageAlt || slide.title || slide.eyebrow}
           style={{ objectFit: fit, objectPosition: position }}
           loading={isActive ? 'eager' : 'lazy'}
           decoding="async"

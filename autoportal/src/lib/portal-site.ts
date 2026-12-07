@@ -1,4 +1,4 @@
-import { execute, queryOne, parseJson } from '@/lib/db';
+import { cachePublicRead, execute, queryOne, parseJson } from '@/lib/db';
 
 export interface PortalLocaleCopy {
   badge: string;
@@ -308,8 +308,10 @@ export async function loadPortalPageState(): Promise<PortalPageState> {
 }
 
 export async function loadPublishedPortalContent(): Promise<PortalPageContent> {
-  const state = await loadPortalPageState();
-  return state.published ?? DEFAULT_PORTAL_PAGE;
+  return cachePublicRead('home:published-portal-content:v1', 60, async () => {
+    const state = await loadPortalPageState();
+    return state.published ?? DEFAULT_PORTAL_PAGE;
+  });
 }
 
 export async function savePortalPage(

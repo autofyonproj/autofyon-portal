@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { VENDOR_TYPE_GROUPS, getVendorTypeConfig } from '@/lib/vendor-business-types';
 
@@ -26,12 +26,18 @@ interface PackageData {
     support: string;
     searchBoost: string;
   };
+  demoCar: {
+    name: string;
+    price: string;
+    badges: string[];
+    leadName: string;
+    leadStatus: string;
+  };
 }
 
 const PACKAGES: PackageData[] = [
   {
     id: 'free',
-    // ── FREE PACKAGE: Arabic only ──────────────────────────────────────
     title: 'العضوية المجانية',
     badge: 'معرض مسجل ومعتمد مجاناً',
     badgeColor: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
@@ -43,7 +49,7 @@ const PACKAGES: PackageData[] = [
       'صفحة معرض رقمية معتمدة ورسمية باسمك فوراً على autofyon.com.',
       'عرض حتى ١٠ سيارات نشطة بكامل المواصفات الفنية والصور عالية الجودة.',
       'زر استفسار مباشر عبر واتساب من كل سيارة بدون أي وسيط أو عمولات.',
-      'أرشفة فورية لاسم معرضك وسياراتك على محرك البحث.',
+      'أرشفة فورية لاسم معرضك وسياراتك على محركات البحث والذكاء الاصطناعي.',
     ],
     playbook: [
       { step: '١. أضف سياراتك العشرة الأفضل', desc: 'ارفع أفضل ١٠ سيارات في معرضك بصور واضحة وسعر شفاف.' },
@@ -53,131 +59,156 @@ const PACKAGES: PackageData[] = [
     bonuses: [
       'شارة معرض مسجل ومعتمد مجاناً على المنصة.',
       '٤ نماذج منشورات تسويقية شهرياً جاهزة للنشر على فيسبوك.',
-      'مجاني مدى الحياة بدون أي شروط خفية.',
+      'مجاني مدى الحياة بدون أي شروط أو تكاليف خفية.',
     ],
     upgradeWhy: 'عندما يتجاوز مخزونك ١٠ سيارات أو تحتاج نظام محاسبي ومبيعات محلي يعمل أوفلاين بدون إنترنت على لابتوب المعرض.',
-    upgradeTarget: 'باقة النمو',
+    upgradeTarget: 'باقة النمو للمعارض النامية',
     specs: {
       cars: 'حتى ١٠ سيارات',
-      heroSlides: '٣ صور سلايدر',
+      heroSlides: '٣ صور سلايدر لكل سيارة',
       crm: 'خط مبيعات سحابي أساسي',
-      domain: 'رابط فرعي رسمي أوتوفيون',
+      domain: 'رابط فرعي رسمي باسم معرضك',
       support: 'دعم فني عبر مركز المساعدة',
       searchBoost: '١.٠x (ظهور قياسي)',
+    },
+    demoCar: {
+      name: 'نيسان صني 2024 Super Saloon',
+      price: '695,000 ج.م',
+      badges: ['عداد: 15,000 كم', 'فابريكا دواخل', 'استلام فوري كاش'],
+      leadName: 'أ/ أحمد محمود — استفسار كاش',
+      leadStatus: 'طلب معاينة في المعرض اليوم',
     },
   },
   {
     id: 'growth',
-    // ── GROWTH PACKAGE: Bilingual ──────────────────────────────────────
     title: 'باقة النمو للمعارض النامية',
-    badge: 'معرض نامٍ ومحترف · Growth',
+    badge: 'معرض نامٍ ومحترف · الأكثر طلباً',
     badgeColor: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-    price: 'استثمار اقتصادي مرن · Flexible Investment',
-    subtitle: 'الاستقرار الكامل: سيستم مبيعات ومحاسبة يعمل ١٠٠٪ أوفلاين · Full offline sales & accounting ERP on your PC',
-    targetAudience: 'المعارض النشطة التي تمتلك من ١٥ إلى ٣٠ سيارة · Active showrooms managing 15–30 vehicles',
-    painPoint: 'الخوف من انقطاع الإنترنت الذي يوقف البيع، والأخطاء اليدوية في حساب الأقساط والأرباح. / Fear of internet outages freezing sales and manual installment errors.',
+    price: '١٬٢٠٠ ج.م / شهرياً',
+    subtitle: 'الاستقرار الكامل: سيستم مبيعات ومحاسبة يعمل ١٠٠٪ أوفلاين على لابتوب المعرض',
+    targetAudience: 'المعارض النشطة التي تمتلك من ١٥ إلى ٣٠ سيارة وتحتاج دقة في العقود والأقساط.',
+    painPoint: 'الخوف من انقطاع الإنترنت الذي يوقف البيع، والأخطاء اليدوية في حساب الأقساط وأرباح الشركاء.',
     sellingPoints: [
-      'نسخة سيستم المستشار أوتو المستقلة الكاملة — تثبيت محلي على جهاز المعرض · Standalone Almostashar ERP — locally installed on your showroom PC.',
-      'عمل ١٠٠٪ بدون إنترنت: فواتير، عقود بيع، أقساط، وسجل عملاء آمن · 100% offline: invoices, contracts, installments & secure customer records.',
-      'مزامنة ذكية: سحب استفسارات الموقع فور توفر الاتصال · Smart sync: pulls online buyer inquiries automatically when connected.',
-      'معرض يتسع لـ ٢٥ سيارة مع ٦ صور سلايدر لكل سيارة · 25-car inventory with 6 high-res slides per vehicle.',
+      'نسخة سيستم المستشار أوتو المستقلة الكاملة — تثبيت محلي على جهاز المعرض.',
+      'عمل ١٠٠٪ بدون إنترنت: فواتير، عقود بيع، أقساط، وسجل عملاء آمن ومحمي.',
+      'مزامنة ذكية: سحب استفسارات الموقع والتقسيط فور توفر الاتصال بالإنترنت.',
+      'معرض يتسع لـ ٢٥ سيارة مع ٦ صور سلايدر عالية الدقة لكل سيارة.',
     ],
     playbook: [
-      { step: '١. ثبّت البرنامج — Install the ERP', desc: 'شغل ملف التثبيت AutoFyon-Setup وابدأ إدارة المخزون فوراً. / Run AutoFyon-Setup installer and start managing inventory immediately.' },
-      { step: '٢. سجّل عملاء المعرض اليوميين — Log Daily Customers', desc: 'سجل العميل واحتياجه واطبع عقد البيع في أقل من ٦٠ ثانية. / Record customer needs and print a sales contract in under 60 seconds.' },
-      { step: '٣. زامن الاستفسارات الأونلاين — Sync Online Leads', desc: 'يدمج السيستم استفسارات الموقع داخل شاشة المبيعات بضغطة واحدة. / The system merges website inquiries into your sales screen with one tap.' },
+      { step: '١. ثبّت البرنامج المحلي', desc: 'شغل ملف التثبيت AutoFyon-Setup وابدأ إدارة المخزون فوراً من جهازك.' },
+      { step: '٢. سجّل عملاء المعرض اليوميين', desc: 'سجل العميل واحتياجه واطبع عقد البيع في أقل من ٦٠ ثانية.' },
+      { step: '٣. زامن الاستفسارات الأونلاين', desc: 'يدمج السيستم استفسارات الموقع داخل شاشة المبيعات بضغطة زر واحدة.' },
     ],
     bonuses: [
-      'ترخيص جهازين · 2-device license (desktop + manager mobile).',
-      '٢٠ باقة محتوى تسويقي شهرياً · 20 monthly social media content packs.',
-      'نسخ احتياطي تلقائي للبيانات · Automatic local data backup.',
+      'ترخيص جهازين (كمبيوتر سطح المكتب + هاتف المدير).',
+      '٢٠ باقة محتوى تسويقي شهرياً جاهزة لصفحات التواصل.',
+      'نسخ احتياطي تلقائي للبيانات وحماية من التلف.',
     ],
-    upgradeWhy: 'عندما ترغب في دومين .com مستقل وظهور مضاعف ٢.٥ ضعف. / When you need an independent custom domain and 2.5x search boost.',
-    upgradeTarget: 'باقة المعارض الاحترافية · Pro Dealership',
+    upgradeWhy: 'عندما ترغب في دومين .com مستقل باسم معرضك وظهور مضاعف ٢.٥ ضعف في نتائج البحث.',
+    upgradeTarget: 'عضوية المعارض المتقدمة (Pro)',
     specs: {
-      cars: 'حتى ٢٥ سيارة · Up to 25 vehicles',
-      heroSlides: '٦ صور عالية الدقة · 6 HD slides',
-      crm: 'ERP ومحاسبة كامل أوفلاين · Full offline ERP',
-      domain: 'رابط فرعي مخصص · Custom subdomain',
-      support: 'دعم مباشر واتساب · Direct WhatsApp support',
-      searchBoost: '١.٠x (ظهور منظم · Organised ranking)',
+      cars: 'حتى ٢٥ سيارة',
+      heroSlides: '٦ صور عالية الدقة',
+      crm: 'ERP ومحاسبة كامل أوفلاين',
+      domain: 'رابط فرعي مخصص باسم معرضك',
+      support: 'دعم مباشر عبر واتساب',
+      searchBoost: '١.٥x (أولوية ظهور متقدمة)',
+    },
+    demoCar: {
+      name: 'تويوتا كورولا 2025 Comfort Plus',
+      price: '1,450,000 ج.م',
+      badges: ['زيرو لم ترخص', 'ضمان تويوتا 5 سنوات', 'تقسيط بنكي يبدأ 20%'],
+      leadName: 'م/ طارق عبد العزيز — استفسار تقسيط',
+      leadStatus: 'عقد بيع ومحاسبة مطبوع من السيستم الأوفلاين',
     },
   },
   {
     id: 'pro',
-    // ── PRO PACKAGE: Bilingual ─────────────────────────────────────────
-    title: 'عضوية المعارض المتقدمة · Pro Dealership',
-    badge: 'معرض معتمد وموثق ✓ · Verified Pro',
+    title: 'عضوية المعارض المتقدمة (Pro)',
+    badge: 'معرض معتمد وموثق ✓',
     badgeColor: 'bg-[#c4a265]/20 text-[#c4a265] border-[#c4a265]/40',
-    price: '٢٬٥٠٠ ج.م / شهرياً · EGP 2,500 / month',
-    subtitle: 'الهوية المستقلة الكاملة بموقعك الخاص وظهور متصدر · Full independent identity with 2.5x search priority',
-    targetAudience: 'المعارض المرموقة، تجار السيارات الفارهة، والمعارض ذات طاقم المبيعات المتعدد · Premium showrooms with multi-rep sales teams',
-    painPoint: 'فقدان العملاء VIP لصالح المنافسين الكبار وضعف التوثيق الرقمي. / Losing VIP clients to larger competitors and weak digital branding.',
+    price: '٢٬٥٠٠ ج.م / شهرياً',
+    subtitle: 'الهوية المستقلة الكاملة بموقعك ودومينك الخاص وظهور متصدر في السوق',
+    targetAudience: 'المعارض المرموقة، تجار السيارات الفارهة، والمعارض ذات طاقم المبيعات المتعدد.',
+    painPoint: 'فقدان العملاء المهمين لصالح المنافسين الكبار وضعف التوثيق الرقمي لاسم المعرض.',
     sellingPoints: [
-      'دومين خاص مستقل باسم معرضك مع SSL مجاني · Independent custom domain (yourbrand.com) with free SSL.',
-      'تصميم الأتيليه الأسود الفاخر وقوالب الألاباستر الملكية · Obsidian Night luxury design & alabaster premium templates.',
-      'استعراض حتى ٥٠ سيارة مع فيديوهات يوتيوب والاستعراض البانورامي · Up to 50 cars with YouTube videos and 360° panoramic view.',
-      'مضاعفة الظهور ٢.٥ ضعف في مقدمة محرك بحث أوتوفيون · 2.5x priority boost in AutoFyon search results.',
-      'توزيع ذكي وتلقائي للعملاء المحتملين على موظفي المبيعات · Smart automatic lead distribution to your sales reps.',
+      'دومين خاص مستقل باسم معرضك (yourbrand.com) مع شهادة SSL مجانية مدى الحياة.',
+      'تصميم الأتيليه الأسود الفاخر وقوالب الألاباستر الملكية المعبرة عن الفخامة.',
+      'استعراض حتى ٥٠ سيارة مع فيديوهات يوتيوب واستعراض بانورامي متكامل.',
+      'مضاعفة الظهور ٢.٥ ضعف في صدارة محركات بحث أوتوفيون ومحركات الذكاء الاصطناعي.',
+      'توزيع ذكي وتلقائي للعملاء المحتملين على موظفي المبيعات حسب التخصص.',
     ],
     playbook: [
-      { step: '١. ارفع اسم نطاقك المستقل — Set Up Your Domain', desc: 'اربط موقعك التجاري ليكون واجهتك في كروت العمل. / Link your business domain for use on business cards and signage.' },
-      { step: '٢. صوّر فيديوهات شورتس لكل سيارة — Shoot Car Shorts', desc: 'أضف رابط فيديو المعاينة ليراه المشتري مباشرة. / Add preview video links so buyers can view before visiting.' },
-      { step: '٣. قسّم المبيعات على موظفيك — Assign Your Team', desc: 'عيّن حتى ٥ موظفي مبيعات مع حجب الأرباح للمالك فقط. / Assign up to 5 sales reps with private profit visibility for owner only.' },
+      { step: '١. ارفع اسم نطاقك المستقل', desc: 'اربط موقعك التجاري ليكون واجهتك في كروت العمل والإعلانات.' },
+      { step: '٢. صوّر فيديوهات شورتس لكل سيارة', desc: 'أضف رابط فيديو المعاينة ليراه المشتري مباشرة قبل الزيارة.' },
+      { step: '٣. قسّم المبيعات على موظفيك', desc: 'عيّن حتى ٥ موظفي مبيعات مع حجب الأرباح للمالك فقط.' },
     ],
     bonuses: [
-      'إعداد الدومين والشهادة الأمنية مجاناً · Free domain & SSL setup by our engineering team.',
-      'حسابات منفصلة لـ ٥ موظفي مبيعات · 5 separate sales staff accounts with privacy protection.',
-      'جدولة ١٠٠ منشور شهرياً على ٥ منصات · Schedule 100 posts/month across 5 social platforms.',
+      'إعداد الدومين والشهادة الأمنية مجاناً بواسطة فريقنا الهندسي.',
+      'حسابات منفصلة لـ ٥ موظفي مبيعات مع الحفاظ على سرية الأرباح.',
+      'جدولة ١٠٠ منشور شهرياً على ٥ منصات تواصل اجتماعي.',
     ],
-    upgradeWhy: 'عندما تدير عدة فروع أو تملك توكيلاً رسمياً. / When managing multiple branches or holding an official brand agency.',
-    upgradeTarget: 'عضوية التوكيلات والمؤسسات · Enterprise Agency',
+    upgradeWhy: 'عندما تدير عدة فروع أو تملك توكيلاً رسمياً وشبكة موزعين معتمدين.',
+    upgradeTarget: 'عضوية التوكيلات والمؤسسات (Enterprise)',
     specs: {
-      cars: 'حتى ٥٠ سيارة · Up to 50 vehicles',
-      heroSlides: '١٠ سلايدات (صور + يوتيوب) · 10 slides (photos + YouTube)',
-      crm: 'خطوط مبيعات غير محدودة وأتمتة · Unlimited pipelines & automation',
-      domain: 'دومين خاص بك · Your own .com domain',
-      support: 'مدير حساب مخصص · Dedicated account manager',
-      searchBoost: '٢.٥x في نتائج البحث · 2.5x search priority',
+      cars: 'حتى ٥٠ سيارة',
+      heroSlides: '١٠ شرائح (صور عالية الدقة + فيديو يوتيوب)',
+      crm: 'خطوط مبيعات متعددة وأتمتة كاملة',
+      domain: 'دومين .com مستقل خاص بك',
+      support: 'مدير حساب مخصص مباشر',
+      searchBoost: '٢.٥x (ظهور متصدر ومضاعف)',
+    },
+    demoCar: {
+      name: 'مرسيدس C200 AMG 2025 Night Package',
+      price: '3,950,000 ج.م',
+      badges: ['زيرو وكيل رسمي', 'فيديو يوتيوب كامل', 'دومين مستقل خاص بالمعرض'],
+      leadName: 'د/ حسام الشريف — عميل VIP محول للمسؤول',
+      leadStatus: 'تفاوض تمويلي متقدم عبر CIB',
     },
   },
   {
     id: 'enterprise',
-    // ── ENTERPRISE PACKAGE: Bilingual ──────────────────────────────────
-    title: 'عضوية التوكيلات والمؤسسات · Enterprise Agency',
-    badge: 'وكيل رسمي معتمد ★ · Official Agency',
+    title: 'عضوية التوكيلات والمؤسسات (Enterprise)',
+    badge: 'وكيل رسمي معتمد ★',
     badgeColor: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
-    price: '٧٬٥٠٠ ج.م / شهرياً · EGP 7,500 / month',
-    subtitle: 'السيادة المؤسسية: إدارة شبكة الفروع والكتالوجات الرسمية · Multi-branch network control & official distributor catalogues',
-    targetAudience: 'التوكيلات الرسمية، الموزعون المعتمدون، وشبكات المعارض الكبرى · Official agencies, certified distributors & large multi-branch networks',
-    painPoint: 'تشتت إدارة الفروع المنفصلة وضياع عمولات شبكة التوزيع. / Fragmented branch operations and lost distributor commission tracking.',
+    price: '٧٬٥٠٠ ج.م / شهرياً',
+    subtitle: 'السيادة المؤسسية: إدارة شبكة الفروع والكتالوجات الرسمية والربط المحاسبي',
+    targetAudience: 'التوكيلات الرسمية، الموزعون المعتمدون، وشبكات المعارض الكبرى متعددة الفروع.',
+    painPoint: 'تشتت إدارة الفروع المنفصلة وضياع عمولات ومخزون شبكة التوزيع الإقليمية.',
     sellingPoints: [
-      'إدارة المركز الرئيسي مع الفروع ومراكز الصيانة في شاشة واحدة · Unified HQ dashboard linking all branches, showrooms & service centres.',
-      'مخزون يصل إلى ٥٠٠ سيارة مع رفع فيديو مباشر وسلايدر يصل لـ ٥٠ شريحة · Up to 500 vehicles with live video upload & 50-slide carousel.',
-      'أقصى مضاعفة ظهور: ٥.٠x في صدارة السوق المصري · Maximum visibility boost: 5.0x at the top of the Egyptian automotive market.',
-      'شارة الوكيل الرسمي المعتمد (★) · Official Certified Distributor badge (★) for institutional trust.',
-      'الكتالوج الرسمي للموديلات مع بروشورات PDF · Official model catalogue with PDF brochure links per category.',
-      'شبكة تبادل السيارات مع الموزعين المعتمدين · Vehicle Exchange Network with authorised distributor partners.',
+      'إدارة المركز الرئيسي مع الفروع ومراكز الصيانة في شاشة موحدة شاملة.',
+      'مخزون يصل إلى ٥٠٠ سيارة مع رفع فيديو مباشر وسلايدر يصل لـ ٥٠ شريحة.',
+      'أقصى مضاعفة ظهور: ٥.٠x في الصدارة التامة للسوق المصري ومحركات الذكاء الاصطناعي.',
+      'شارة الوكيل الرسمي المعتمد (★) لتعزيز الموثوقية المؤسسية لدى العملاء.',
+      'الكتالوج الرسمي للموديلات مع بروشورات PDF قابلة للتنزيل بضغطة زر.',
+      'شبكة تبادل السيارات والمخزون مع الموزعين المعتمدين لتسريع تصريف السيارات.',
     ],
     playbook: [
-      { step: '١. اربط المركز بالفروع الإقليمية — Connect HQ to Branches', desc: 'تحكم في صلاحيات كل فرع وأسعاره من المقر الرئيسي. / Control each branch\'s permissions and pricing from headquarters.' },
-      { step: '٢. فعّل بروشورات PDF الرسمية — Activate Official PDFs', desc: 'ارفع مواصفات توكيلك لتتيح للعملاء تنزيل الكتالوج بضغطة زر. / Upload your agency specs so customers can download the catalogue instantly.' },
-      { step: '٣. شارك المخزون مع الموزعين — Share Inventory with Partners', desc: 'استغل شبكة التبادل لعرض سياراتك في معارض شركائك. / Use the exchange network to showcase your cars across partner showrooms.' },
+      { step: '١. اربط المركز بالفروع الإقليمية', desc: 'تحكم في صلاحيات كل فرع وأسعاره المركزية من المقر الرئيسي.' },
+      { step: '٢. فعّل بروشورات PDF الرسمية', desc: 'ارفع مواصفات توكيلك لتتيح للعملاء تنزيل الكتالوج بضغطة زر.' },
+      { step: '٣. شارك المخزون مع الموزعين', desc: 'استغل شبكة التبادل لعرض سياراتك في معارض شركائك وموزعيك.' },
     ],
     bonuses: [
-      'عدد لا نهائي من حسابات موظفي الفروع · Unlimited staff & branch accounts.',
-      'تدريب ميداني لطاقم المبيعات والمحاسبين · On-site training for your sales team and accountants.',
-      'ربط برمجي مخصص (API) مع أنظمة المؤسسة (SAP, Odoo, Oracle) · Custom API integration with your existing enterprise systems.',
+      'عدد لا نهائي من حسابات موظفي الفروع والمبيعات.',
+      'تدريب ميداني شامل لطاقم المبيعات والمحاسبين على المنظومة.',
+      'ربط برمجي مخصص (API) مع أنظمة المؤسسة (SAP, Odoo, Oracle).',
     ],
-    upgradeWhy: 'هذه هي أعلى درجات الخدمة المؤسسية المتاحة في السوق المصري للسيارات. / This is the highest tier of enterprise automotive service in the Egyptian market.',
-    upgradeTarget: 'الخدمة المؤسسية الشاملة · Full Enterprise SLA',
+    upgradeWhy: 'هذه هي أعلى درجات الخدمة المؤسسية المتاحة في السوق المصري للسيارات.',
+    upgradeTarget: 'الخدمة المؤسسية الشاملة مع اتفاقية مستوى الخدمة (SLA)',
     specs: {
-      cars: 'حتى ٥٠٠ سيارة · Up to 500 vehicles',
-      heroSlides: '٥٠ شريحة (صور + يوتيوب + فيديو مباشر) · 50 slides (photos + YouTube + live video)',
-      crm: 'أتمتة متكاملة وربط فروع · Full automation & multi-branch CRM',
-      domain: 'دومين مستقل وشبكة روابط فرعية · Independent domain & sub-domain network',
-      support: 'فريق دعم هندسي واستشاري ٢٤/٧ · 24/7 engineering & advisory support',
-      searchBoost: '٥.٠x (الصدارة التامة للمنصة) · 5.0x (Full platform authority)',
+      cars: 'حتى ٥٠٠ سيارة',
+      heroSlides: '٥٠ شريحة (صور + يوتيوب + فيديو مباشر)',
+      crm: 'أتمتة متكاملة وربط الفروع والمخازن',
+      domain: 'دومين مستقل وشبكة روابط فرعية للفروع',
+      support: 'فريق دعم هندسي واستشاري مخصص ٢٤/٧',
+      searchBoost: '٥.٠x (الصدارة التامة والمطلقة)',
+    },
+    demoCar: {
+      name: 'بورش كايين GTS كوبيه 2025',
+      price: '10,800,000 ج.م',
+      badges: ['توكيل رسمي معتمد', 'كتالوج PDF رسمي', 'متاح بفروع القاهرة والإسكندرية'],
+      leadName: 'المجموعة المتحدة للاستثمار — طلب أسطول',
+      leadStatus: 'أمر توريد وشبكة توزيع الفروع',
     },
   },
 ];
@@ -208,9 +239,21 @@ export default function PackagesShowcasePage() {
   const [trialSubmitting, setTrialSubmitting] = useState(false);
   const [trialResult, setTrialResult] = useState<{
     slug?: string; serial?: string; message?: string;
-    businessTypeNameAr?: string; publicUrl?: string;
+    businessTypeNameAr?: string; publicUrl?: string; downloadUrl?: string;
   } | null>(null);
   const [trialError, setTrialError] = useState('');
+  const [existingTrialUrl, setExistingTrialUrl] = useState('');
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setModalOpen(false);
+        setTrialModalOpen(false);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const currentPkg = PACKAGES.find((p) => p.id === selectedId) || PACKAGES[1];
   const selectedTypeConfig = getVendorTypeConfig(businessTypeId);
@@ -229,12 +272,14 @@ export default function PackagesShowcasePage() {
     setTrialName('');
     setTrialPhone('');
     setTrialTypeId('showroom');
+    setExistingTrialUrl('');
     setTrialModalOpen(true);
   }
 
   async function handleTrialSubmit(e: React.FormEvent) {
     e.preventDefault();
     setTrialError('');
+    setExistingTrialUrl('');
     setTrialSubmitting(true);
     try {
       const res = await fetch('/api/trials/create', {
@@ -250,19 +295,30 @@ export default function PackagesShowcasePage() {
       });
       const data = await res.json() as {
         ok?: boolean; error?: string;
+        existingShowroomUrl?: string;
         trial?: { slug: string; serial: string; publicUrl: string; businessTypeNameAr: string; message?: string };
         message?: string;
       };
       if (!res.ok || !data.ok) {
         setTrialError(data.error || 'حدث خطأ أثناء إنشاء التجربة. حاول مجدداً.');
+        setExistingTrialUrl(data.existingShowroomUrl || '');
         return;
       }
+      if (!data.trial?.serial || !data.trial.publicUrl) {
+        setTrialError('تم إنشاء التجربة لكن تعذر استلام بيانات التحميل. يرجى التواصل مع الدعم.');
+        return;
+      }
+      const downloadQuery = new URLSearchParams({
+        phone: trialPhone,
+        code: data.trial.serial,
+      });
       setTrialResult({
         slug: data.trial?.slug,
         serial: data.trial?.serial,
         message: data.message,
         businessTypeNameAr: data.trial?.businessTypeNameAr,
         publicUrl: data.trial?.publicUrl,
+        downloadUrl: `/download?${downloadQuery.toString()}`,
       });
     } catch {
       setTrialError('تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت.');
@@ -686,16 +742,22 @@ export default function PackagesShowcasePage() {
                   </div>
                   <div className="p-3.5 space-y-2">
                     <div className="flex justify-between items-center">
-                      <span className="font-bold text-xs text-slate-900 dark:text-white">مرسيدس C200 موديل 2024</span>
-                      <span className="text-xs font-extrabold text-amber-700 dark:text-[#c4a265]">3,450,000 ج.م</span>
+                      <span className="font-bold text-xs text-slate-900 dark:text-white">{currentPkg.demoCar.name}</span>
+                      <span className="text-xs font-extrabold text-amber-700 dark:text-[#c4a265]">{currentPkg.demoCar.price}</span>
                     </div>
                     <div className="flex flex-wrap gap-1 text-[10px] text-slate-600 dark:text-neutral-400">
-                      <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10">عداد: 12,000 كم</span>
-                      <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10">فابريكا بالكامل</span>
-                      <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10">ضمان وكيل</span>
+                      {currentPkg.demoCar.badges.map((badge, bIdx) => (
+                        <span key={bIdx} className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10">
+                          {badge}
+                        </span>
+                      ))}
                     </div>
-                    <button className="w-full mt-2 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
-                      <span>تواصل مع المعرض عبر واتساب</span>
+                    <button
+                      type="button"
+                      onClick={() => openRequestModal(currentPkg.id)}
+                      className="w-full mt-2 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-sm"
+                    >
+                      <span>تجربة محادثة واتساب المعرض</span>
                       <span>💬</span>
                     </button>
                   </div>
@@ -707,9 +769,9 @@ export default function PackagesShowcasePage() {
                     <span className="text-slate-500 dark:text-neutral-400">شاشة مبيعات المعرض (CRM)</span>
                     <span className="text-emerald-600 dark:text-emerald-400 font-bold">عميل مهتم جديد ✓</span>
                   </div>
-                  <div className="text-xs text-slate-900 dark:text-white font-bold">م/ طارق عبد العزيز — مهتم بسيارة C200</div>
+                  <div className="text-xs text-slate-900 dark:text-white font-bold">{currentPkg.demoCar.leadName}</div>
                   <div className="text-[11px] text-slate-600 dark:text-neutral-400 flex justify-between">
-                    <span>حالة المتابعة: تفاوض على التقسيط</span>
+                    <span>حالة المتابعة: {currentPkg.demoCar.leadStatus}</span>
                     <span className="text-amber-700 dark:text-[#c4a265] font-semibold">{currentPkg.specs.crm}</span>
                   </div>
                 </div>
@@ -778,12 +840,17 @@ export default function PackagesShowcasePage() {
 
       {/* ── Request Modal ─────────────────────────────────────────────── */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="w-full max-w-lg bg-[#0e1117] border border-[#c4a265]/40 rounded-3xl p-6 md:p-8 shadow-2xl relative text-right">
+        <div
+          onClick={(e) => { if (e.target === e.currentTarget) setModalOpen(false); }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150"
+        >
+          <div className="w-full max-w-lg bg-[#0e1117] border border-[#c4a265]/40 rounded-3xl p-6 md:p-8 shadow-2xl relative text-right max-h-[92vh] overflow-y-auto">
             
             <button
+              type="button"
               onClick={() => setModalOpen(false)}
-              className="absolute top-5 left-5 text-neutral-400 hover:text-white text-lg"
+              aria-label="إغلاق"
+              className="absolute top-4 left-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-neutral-300 hover:text-white flex items-center justify-center text-sm font-bold transition-all border border-white/10 z-10"
             >
               ✕
             </button>
@@ -1007,12 +1074,17 @@ export default function PackagesShowcasePage() {
 
       {/* ── 30-Day Trial Modal ─────────────────────────────────────────── */}
       {trialModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="w-full max-w-lg bg-[#0e1117] border border-amber-500/40 rounded-3xl p-6 md:p-8 shadow-2xl relative text-right max-h-[90vh] overflow-y-auto">
+        <div
+          onClick={(e) => { if (e.target === e.currentTarget) setTrialModalOpen(false); }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150"
+        >
+          <div className="w-full max-w-lg bg-[#0e1117] border border-amber-500/40 rounded-3xl p-6 md:p-8 shadow-2xl relative text-right max-h-[92vh] overflow-y-auto">
 
             <button
+              type="button"
               onClick={() => setTrialModalOpen(false)}
-              className="absolute top-5 left-5 text-neutral-400 hover:text-white text-lg"
+              aria-label="إغلاق"
+              className="absolute top-4 left-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-neutral-300 hover:text-white flex items-center justify-center text-sm font-bold transition-all border border-white/10 z-10"
             >
               ✕
             </button>
@@ -1075,6 +1147,14 @@ export default function PackagesShowcasePage() {
                       افتح صفحتك التجريبية الحية الآن ←
                     </a>
                   )}
+                  {trialResult.downloadUrl && (
+                    <Link
+                      href={trialResult.downloadUrl}
+                      className="w-full py-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 font-bold text-sm hover:bg-emerald-500/20 text-center"
+                    >
+                      حمّل نسخة المستشار أوتو التجريبية الآن ←
+                    </Link>
+                  )}
                   <button
                     onClick={() => setTrialModalOpen(false)}
                     className="w-full py-2.5 rounded-xl border border-white/10 text-xs text-neutral-400 hover:text-white"
@@ -1098,6 +1178,14 @@ export default function PackagesShowcasePage() {
                 {trialError && (
                   <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-400">
                     {trialError}
+                    {existingTrialUrl && (
+                      <Link
+                        href={existingTrialUrl}
+                        className="mt-2 block text-amber-300 underline"
+                      >
+                        افتح المعرض التجريبي المسجل مسبقاً
+                      </Link>
+                    )}
                   </div>
                 )}
 

@@ -1,7 +1,8 @@
 import { headers } from 'next/headers';
 import { getAdminUser } from '@/lib/admin-auth';
-import { batch, query } from '@/lib/db';
+import { batch, query, queryOne } from '@/lib/db';
 import type { VendorProspectStatus } from '@/lib/vendor-prospects';
+import { VENDOR_PROSPECT_CATEGORIES } from '@/lib/vendor-prospects';
 import { normalizeWhatsAppPhone, sha256Hex } from '@/lib/whatsapp';
 
 const json = (data: unknown, status = 200) =>
@@ -10,7 +11,7 @@ const json = (data: unknown, status = 200) =>
 function extractFirstPhone(phonesStr: string, countryCode: string): string {
   try {
     const obj = JSON.parse(phonesStr) as Record<string, string>;
-    const val = obj.whatsapp || obj.mobile1 || obj.mobile2 || obj.phone1 || obj.phone2 || obj.phone3 || '';
+    const val = obj.whatsapp || obj.mobile || obj.mobile1 || obj.mobile2 || '';
     return normalizeWhatsAppPhone(val, countryCode);
   } catch {
     return '';
@@ -30,6 +31,8 @@ interface BlastFilters {
   city?: string;
   category?: string;
   country?: string;
+  mobile?: string;
+  groupId?: string;
   ids?: string[];
 }
 
@@ -70,6 +73,16 @@ export async function POST(request: Request) {
   if (filters.status && !['new', 'offer_ready', 'queued', 'contacted', 'accepted', 'declined', 'do_not_contact'].includes(filters.status)) {
     return json({ error: 'Invalid campaign status' }, 400);
   }
+  if (filters.mobile !== undefined && filters.mobile !== 'yes') {
+    return json({ error: 'WhatsApp campaigns can only target records with a mobile or WhatsApp number' }, 400);
+  }
+  if (filters.groupId !== undefined &&
+      (typeof filters.groupId !== 'string' || !filters.groupId.trim() || filters.groupId.length > 200)) {
+    return json({ error: 'Invalid company group' }, 400);
+  }
+  if (filters.groupId && filters.ids?.length) {
+    return json({ error: 'Select either a company group or individual prospects, not both' }, 400);
+  }
   const safeCampaignRef = campaignRef.trim().slice(0, 100);
 
   // Build WHERE clause
@@ -84,6 +97,29 @@ export async function POST(request: Request) {
     )`,
   ];
   const values: unknown[] = [];
+  let groupPhoneSet: Set<string> | null = null;
+  if (filters.groupId) {
+    const group = await queryOne<{ id: string; review_status: string; campaign_status: string }>(
+      'SELECT id, review_status, campaign_status FROM vendor_prospect_groups WHERE id = ?',
+      [filters.groupId],
+    );
+    if (!group) return json({ error: 'Company group not found' }, 404);
+    if (group.review_status !== 'confirmed') {
+      return json({ error: 'Confirm the company group before creating an outreach campaign' }, 409);
+    }
+    if (['accepted', 'declined', 'do_not_contact'].includes(group.campaign_status)) {
+      return json({ error: 'This company group is not eligible for further outreach' }, 409);
+    }
+    where.push('prospect_group_id = ?');
+    values.push(group.id);
+    groupPhoneSet = new Set<string>();
+  }
+  where.push(`(
+    COALESCE(json_extract(phones, '$.whatsapp'), '') <> ''
+    OR COALESCE(json_extract(phones, '$.mobile'), '') <> ''
+    OR COALESCE(json_extract(phones, '$.mobile1'), '') <> ''
+    OR COALESCE(json_extract(phones, '$.mobile2'), '') <> ''
+  )`);
 
   if (filters.ids && Array.isArray(filters.ids) && filters.ids.length > 0) {
     const ids = filters.ids.slice(0, 500);
@@ -100,10 +136,10 @@ export async function POST(request: Request) {
   const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
 
   const prospects = await query<{
-    id: string; name: string; city: string; phones: string;
+    id: string; name: string; city: string; phones: string; category_key: string;
     country_code: string; campaign_status: VendorProspectStatus;
   }>(
-    `SELECT id, name, city, phones, country_code, campaign_status
+    `SELECT id, name, city, phones, category_key, country_code, campaign_status
        FROM vendor_prospects ${clause} LIMIT 500`,
     values,
   );
@@ -118,7 +154,7 @@ export async function POST(request: Request) {
   const inviteByProspect = new Map(activeInvites.map((invite) => [invite.prospect_id, invite]));
 
   const results: Array<{
-    id: string; name: string; phone: string; city: string;
+    id: string; name: string; phone: string; city: string; category: string;
     whatsappUrl: string; message: string;
   }> = [];
   const invitations: Array<{
@@ -131,6 +167,7 @@ export async function POST(request: Request) {
   }> = [];
   let skippedNoPhone = 0;
   let skippedActiveApplications = 0;
+  let skippedDuplicateContacts = 0;
 
   for (const p of prospects) {
     const activeInvite = inviteByProspect.get(p.id);
@@ -145,6 +182,11 @@ export async function POST(request: Request) {
       skippedNoPhone++;
       continue;
     }
+    if (groupPhoneSet?.has(phone)) {
+      skippedDuplicateContacts++;
+      continue;
+    }
+    groupPhoneSet?.add(phone);
 
     const rawToken = crypto.getRandomValues(new Uint8Array(32));
     const inviteToken = btoa(String.fromCharCode(...rawToken))
@@ -154,15 +196,18 @@ export async function POST(request: Request) {
       ? activeInvite.id
       : `vri_${crypto.randomUUID()}`;
     const inviteUrl = `https://autofyon.com/join#invite=${encodeURIComponent(inviteToken)}`;
+    const category = VENDOR_PROSPECT_CATEGORIES.find((item) => item.id === p.category_key)?.labelAr
+      ?? p.category_key;
     const message = interpolate(messageTemplate, {
       name: p.name,
       city: p.city || 'مصر',
+      category,
       inviteUrl,
       phone,
     });
     const waUrl = buildWaUrl(phone, message);
 
-    results.push({ id: p.id, name: p.name, phone, city: p.city, whatsappUrl: waUrl, message });
+    results.push({ id: p.id, name: p.name, phone, city: p.city, category, whatsappUrl: waUrl, message });
     invitations.push({
       id: inviteId,
       prospectId: p.id,
@@ -236,6 +281,7 @@ export async function POST(request: Request) {
     total: results.length,
     skippedNoPhone,
     skippedActiveApplications,
+    skippedDuplicateContacts,
     results,
   });
 }

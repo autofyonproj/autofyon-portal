@@ -22,15 +22,48 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 ## Admin site builder
 
+## Automotive brand integration
+
+Use [brand-integration-standard.md](./docs/brand-integration-standard.md) as the
+canonical source for all brand, market, workbook, LLM, media, brochure,
+relationship, and database-ingestion work.
+
+```powershell
+# Convert a verified Kia workbook
+npm run kia:convert -- --file "path/to/Kia.xlsx" --output scripts/data_kia.json
+
+# Validate without writing to D1
+node scripts/ingest_brand.js --file scripts/data_kia.json
+
+# Local Ollama generation
+npm run llm:local -- --brand kia --input scripts/data_kia.json --output scripts/data_kia.generated.json
+
+# Production provider generation; configure LLM_* as deployment secrets
+npm run llm:production -- --brand kia --input scripts/data_kia.json --output scripts/data_kia.generated.json
+```
+
 Open `/admin/site-builder` to choose a customer site or inventory listing. Customer minisites share the same editorial layout and page structure, while each business can customize its own logo, accent color, and background color. Individual vehicle listings retain their reusable layout presets. Vendor/model content, carousels, and blogs are edited in Content Studio, while each vehicle listing has its own gallery/carousel editor. The global journal is available to platform admins at `/admin/platform/blog`.
 
 For automotive make/model sites, choose **Manage pages and components** from the Site Builder target to open the page editor. Each make/model has a main page and can have additional update pages at `/{site}/pages/{page-slug}`. Arrange a required hero carousel and reusable model-details, model-lineup, inventory, offers, gallery, blog, finance, FAQ, and contact components; blocks can be dragged to reorder or managed with the arrow controls. Draft edits stay private until published, and custom pages can be unpublished without losing their draft.
 
 Inventory supports cars, motorcycles, scooters, and commercial vehicles; new/used/demo/lease-return remains a separate condition filter. Apply local D1 migrations with `npm run db:migrate:local`; apply them to production only through the separately reviewed remote migration command.
 
+The Arabic `/` and English `/en` homepages include a market pulse sourced from published inventory, official price offers, recent price snapshots, and published newsroom articles. Its advanced filters submit to the existing `/cars` catalog, and the FAQ answers are generated from the same current catalog and news data.
+
+The automated market briefing workflow is `.github/workflows/market-briefing.yml`. It checks daily and publishes only when 72 hours have elapsed since the last successful refresh. It retrieves Egypt’s annual official exchange-rate and consumer-inflation observations from the World Bank API and daily Brent observations from FRED (U.S. EIA data); generated Arabic and English briefings each contain exactly 10 cited Q&As with links to existing inventory or dealer services. Each figure retains its source period, and a failed or invalid source refresh does not replace the last published briefing. Apply migration `0046_market_briefings.sql` before deployment, then configure the GitHub Actions `CRON_SECRET` repository secret to match the Cloudflare Worker secret. Use the workflow’s manual dispatch to request the initial publication; the 72-hour guard still applies.
+
+Platform admins can feature published global blog articles in the homepage cinematic carousel and assign them to relevant brand, model, trim, or dealer pages from `/admin/platform/blog`. Slides show the article title and excerpt and link to the canonical newsroom page by default; optional English and Arabic internal paths can point to an existing article location instead. Related articles appear on their selected business overview pages. Apply migrations `0047_global_blog_vehicle_targets.sql` and `0048_global_blog_detail_destinations.sql` locally and remotely before using this feature.
+
 Client custom domains can have a separately assigned AUTOFYON-hosted template and inventory-card presentation while the AUTOFYON slug remains the marketplace page. Platform admins configure these at `/admin/platform/custom-sites`; see [custom-domain site guidance](./docs/custom-domain-sites.md). This is separate from externally hosted connected vendor sites.
 
 Vendor directory records can be staged as unclaimed prospects and filtered by category, location, brand, contactability, duplicates, and free-offer status at `/admin/platform/vendor-prospects`. The free-offer queue does not send outreach automatically; see [vendor prospect guidance](./docs/vendor-prospects.md).
+
+Local development can import the currently published production brand/model/trim
+catalog without copying dealer inventory or credentials:
+
+```powershell
+npm run db:sync-public-catalog:local
+```
 
 ## AUTOFYON Media Manager and customer plans
 

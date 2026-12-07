@@ -124,28 +124,69 @@ export async function GlobalBlogPostPage({ slug, locale }: { slug: string; local
   const title = localized(post, 'title', 'title_ar', locale);
   const content = localized(post, 'content', 'content_ar', locale);
   const excerpt = excerptFor(post, locale);
+  const imageAlt = localized(post, 'featured_image_alt', 'featured_image_alt_ar', locale) || title;
+  const sourceName = localized(post, 'source_name', 'source_name_ar', locale);
+  const takeaways = localized(post, 'key_takeaways', 'key_takeaways_ar', locale)
+    .split(/\r?\n/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .slice(0, 6);
   return (
     <main className="blog-post-page" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
       <Link href={localePath(locale, ['blog'])} className="text-sm text-[var(--gold)] hover:underline">
         {locale === 'ar' ? '← العودة للمقالات' : '← Back to stories'}
       </Link>
       <article className="blog-post-article">
+        <header className="blog-story-header">
+          {post.category_slug ? (
+            <Link className="text-xs font-bold uppercase tracking-wider text-[var(--gold)]" href={localePath(locale, ['blog']) + `?category=${encodeURIComponent(post.category_slug)}`}>
+              {localized(post, 'category_name', 'category_name_ar', locale)}
+            </Link>
+          ) : null}
+          <h1 className="mt-2 font-display text-4xl font-bold leading-tight sm:text-5xl">{title}</h1>
+          {excerpt ? <p className="mt-5 text-lg leading-8 text-[var(--ink-soft)]">{excerpt}</p> : null}
+          <div className="blog-post-meta">
+            {post.author_name ? <span>{post.author_name}</span> : null}
+            {post.published_at ? <time dateTime={post.published_at}>{dateLabel(post.published_at, locale)}</time> : null}
+            {post.source_published_at ? (
+              <time dateTime={post.source_published_at}>
+                {locale === 'ar' ? 'تاريخ المصدر:' : 'Source date:'} {dateLabel(post.source_published_at, locale)}
+              </time>
+            ) : null}
+            <span>{post.reading_time} {locale === 'ar' ? 'دقيقة للقراءة' : 'min read'}</span>
+            {post.verified_at ? (
+              <span>
+                {locale === 'ar' ? 'تم التحقق:' : 'Verified:'} {dateLabel(post.verified_at, locale)}
+              </span>
+            ) : null}
+          </div>
+          {post.source_url ? (
+            <a className="blog-source-link" href={post.source_url} target="_blank" rel="noopener noreferrer">
+              {locale === 'ar' ? 'المصدر الأصلي' : 'Original source'}
+              {sourceName ? ` · ${sourceName}` : ''}
+              <span aria-hidden> ↗</span>
+            </a>
+          ) : null}
+        </header>
         {post.featured_image_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="mb-8 max-h-[34rem] w-full rounded-2xl border border-[var(--line)] object-cover" src={post.featured_image_url} alt={title} />
+          <figure className="blog-story-image">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={post.featured_image_url} alt={imageAlt} />
+            {post.image_credit || post.image_license ? (
+              <figcaption>
+                {post.image_credit ? `${locale === 'ar' ? 'الصورة:' : 'Image:'} ${post.image_credit}` : null}
+                {post.image_credit && post.image_license ? ' · ' : null}
+                {post.image_license}
+              </figcaption>
+            ) : null}
+          </figure>
         ) : null}
-        {post.category_slug ? (
-          <Link className="text-xs font-bold uppercase tracking-wider text-[var(--gold)]" href={localePath(locale, ['blog']) + `?category=${encodeURIComponent(post.category_slug)}`}>
-            {localized(post, 'category_name', 'category_name_ar', locale)}
-          </Link>
+        {takeaways.length ? (
+          <section className="blog-takeaways" aria-label={locale === 'ar' ? 'أهم النقاط' : 'Key takeaways'}>
+            <h2>{locale === 'ar' ? 'أهم النقاط' : 'Key takeaways'}</h2>
+            <ul>{takeaways.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>
+          </section>
         ) : null}
-        <h1 className="mt-2 font-display text-4xl font-bold leading-tight sm:text-5xl">{title}</h1>
-        <div className="blog-post-meta">
-          {post.author_name && locale === 'en' ? <span>{post.author_name}</span> : null}
-          {post.published_at ? <time dateTime={post.published_at}>{dateLabel(post.published_at, locale)}</time> : null}
-          <span>{post.reading_time} {locale === 'ar' ? 'دقيقة للقراءة' : 'min read'}</span>
-        </div>
-        {excerpt ? <p className="mt-6 border-s-2 border-[var(--gold)] ps-4 text-lg text-[var(--ink-soft)]">{excerpt}</p> : null}
         <div className="blog-prose mt-8" dangerouslySetInnerHTML={{ __html: markdownToSafeHtml(content) }} />
         {post.tags?.length ? (
           <div className="mt-8 flex flex-wrap gap-2">

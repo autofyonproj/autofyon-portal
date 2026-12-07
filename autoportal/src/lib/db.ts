@@ -34,9 +34,88 @@ interface D1Database {
   batch<T = unknown>(statements: D1PreparedStatement[]): Promise<D1ResultSet<T>[]>;
 }
 
+interface WorkerDefaultCache {
+  match(request: Request): Promise<Response | undefined>;
+  put(request: Request, response: Response): Promise<void>;
+}
+
 export interface ExecResult {
   changes: number;
   lastRowId: number;
+}
+
+/**
+ * Cache successful public read results at the edge to avoid repeating D1 scans.
+ * The cache is intentionally opt-in; callers must never use it for private or
+ * admin data. Cache failures are logged and do not prevent the source read.
+ */
+export async function cachePublicRead<T>(
+  key: string,
+  ttlSeconds: number,
+  load: () => Promise<T>,
+): Promise<T> {
+  const cache = (globalThis as typeof globalThis & {
+    caches?: { default?: WorkerDefaultCache };
+  }).caches?.default;
+  const subtle = globalThis.crypto?.subtle;
+  if (!cache || !subtle) return load();
+
+  const digest = await subtle.digest('SHA-256', new TextEncoder().encode(key));
+  const digestHex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  const freshKey = new Request(`https://autofyon-public-cache.invalid/fresh/${digestHex}`);
+  const staleKey = new Request(`https://autofyon-public-cache.invalid/stale/${digestHex}`);
+  let stale: Response | undefined;
+
+  try {
+    const [cached, staleResponse] = await Promise.all([
+      cache.match(freshKey),
+      cache.match(staleKey),
+    ]);
+    stale = staleResponse;
+    if (cached) return await cached.json() as T;
+  } catch (error) {
+    console.error('Public edge cache read failed:', error);
+  }
+
+  let value: T;
+  try {
+    value = await load();
+  } catch (error) {
+    if (stale) {
+      try {
+        console.warn('Serving stale public data after a source read failed:', error);
+        return await stale.json() as T;
+      } catch (cacheError) {
+        console.error('Public stale cache read failed:', cacheError);
+      }
+    }
+    throw error;
+  }
+
+  try {
+    const body = JSON.stringify(value);
+    await cache.put(
+      freshKey,
+      new Response(body, {
+        headers: {
+          'Cache-Control': `public, max-age=${Math.max(1, Math.trunc(ttlSeconds))}`,
+          'Content-Type': 'application/json',
+        },
+      }),
+    );
+    await cache.put(
+      staleKey,
+      new Response(body, {
+        headers: {
+          'Cache-Control': 'public, max-age=604800',
+          'Content-Type': 'application/json',
+        },
+      }),
+    );
+  } catch (error) {
+    console.error('Public edge cache write failed:', error);
+  }
+  return value;
 }
 
 async function getDB(): Promise<D1Database> {

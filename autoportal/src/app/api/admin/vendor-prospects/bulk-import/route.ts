@@ -16,12 +16,18 @@ function slugify(text: string): string {
     .slice(0, 60) || 'vendor';
 }
 
-function buildPhonesJson(phones?: string, whatsapp?: string): Record<string, string> {
+function buildPhonesJson(phones?: string, mobile?: string, whatsapp?: string): Record<string, string> {
   const result: Record<string, string> = {};
   if (phones) {
     const parts = phones.split(/[,،\n]+/).map((p) => p.trim()).filter(Boolean);
     parts.forEach((p, i) => {
       result[`phone${i + 1}`] = p;
+    });
+  }
+  if (mobile) {
+    const parts = mobile.split(/[,،\n]+/).map((p) => p.trim()).filter(Boolean);
+    parts.forEach((p, i) => {
+      result[`mobile${i + 1}`] = p;
     });
   }
   if (whatsapp?.trim()) result.whatsapp = whatsapp.trim();
@@ -39,6 +45,7 @@ function isEgyptianSales(categoryKey: string): boolean {
 interface VendorRow {
   name?: unknown;
   phones?: unknown;
+  mobile?: unknown;
   whatsapp?: unknown;
   city?: unknown;
   country_code?: unknown;
@@ -77,6 +84,7 @@ export async function POST(request: Request) {
     if (name.length > 200) { errors.push(`Row ${i + 1}: name too long`); skipped++; continue; }
 
     const phones = String(row.phones ?? '').trim();
+    const mobile = String(row.mobile ?? '').trim();
     const whatsapp = String(row.whatsapp ?? '').trim();
     const city = String(row.city ?? '').trim();
     const country_code = String(row.country_code ?? 'EG').trim().toUpperCase() || 'EG';
@@ -86,7 +94,7 @@ export async function POST(request: Request) {
     const address = String(row.address ?? '').trim();
     const source = String(row.source ?? '').trim();
 
-    const phonesJson = buildPhonesJson(phones, whatsapp);
+    const phonesJson = buildPhonesJson(phones, mobile, whatsapp);
     const phonesStr = JSON.stringify(phonesJson);
     const hasPhone = Object.values(phonesJson).some((p) => cleanPhone(p).length >= 7) ? 1 : 0;
     const freeOfferEligible = country_code === 'EG' && isEgyptianSales(category_key) ? 1 : 0;

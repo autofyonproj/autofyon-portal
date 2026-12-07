@@ -1,22 +1,23 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import Link from 'next/link';
 
 const DEFAULT_TEMPLATE = `مرحباً يا أهل *{{name}}* 👋
 
-نحن من منصة *أوتوفيون (AutoFyon)*، المنصة الذكية لتجار ومعارض السيارات في مصر.
+نحن من منصة *أوتوفاي أون AutoFyon*.
+نقدم لكم صفحة تعريف مجانية مخصصة لنشاطكم *{{category}}* مع الظهور في سوق AutoFyon.
 
-نود دعوتكم لإكمال بيانات معرضكم وإنشاء صفحة تعريفية خاصة بكم:
-✅ تأكيد رقم واتساب المسجل
-✅ مراجعة بيانات المعرض ومعاينة الصفحة قبل النشر
-✅ لا تظهر الصفحة للعامة إلا بعد مراجعة الإدارة وموافقتكم على النشر
+✅ صفحة نشاط مجانية حسب فئتكم
+✅ الظهور في سوق AutoFyon ومشاركة عروضكم
+✅ لا توجد رسوم على الباقة المجانية
+بعد تأكيد رقم واتساب وإكمال بيانات الصفحة، تراجع الإدارة الطلب وتفعّل المزايا المجانية. لن تظهر الصفحة للعامة قبل موافقتكم ومراجعة الإدارة.
 
-لبدء التسجيل الآمن:
+لقبول العرض وبدء التسجيل الآمن (الرابط صالح 7 أيام):
 👇 {{inviteUrl}}
 
-يسعدنا خدمتكم دائماً 🙏
-فريق أوتوفيون AutoFyon — autofyon.com`;
+يسعدنا انضمامكم 🙏
+فريق أوتوفاي أون AutoFyon — autofyon.com`;
 
 const STATUSES = [
   { value: '', label: 'كل الحالات' },
@@ -28,13 +29,14 @@ const STATUSES = [
   { value: 'declined', label: 'رفض' },
 ];
 
-const VARS = ['{{name}}', '{{city}}', '{{inviteUrl}}', '{{phone}}'];
+const VARS = ['{{name}}', '{{category}}', '{{city}}', '{{inviteUrl}}', '{{phone}}'];
 
 interface BlastResult {
   id: string;
   name: string;
   phone: string;
   city: string;
+  category: string;
   whatsappUrl: string;
   message: string;
 }
@@ -44,6 +46,7 @@ interface BlastResponse {
   total: number;
   skippedNoPhone: number;
   skippedActiveApplications: number;
+  skippedDuplicateContacts: number;
   results: BlastResult[];
 }
 
@@ -53,6 +56,9 @@ export default function WhatsAppBlastPage() {
   const [filterCity, setFilterCity] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
   const [filterCountry, setFilterCountry] = useState('EG');
+  const [filterGroupId, setFilterGroupId] = useState('');
+  const [filterGroupName, setFilterGroupName] = useState('');
+  const [groupTargetLoaded, setGroupTargetLoaded] = useState(false);
 
   // Message
   const [template, setTemplate] = useState(DEFAULT_TEMPLATE);
@@ -62,9 +68,21 @@ export default function WhatsAppBlastPage() {
   // State
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<BlastResult[] | null>(null);
-  const [summary, setSummary] = useState<{ total: number; skippedNoPhone: number; skippedActiveApplications: number } | null>(null);
+  const [summary, setSummary] = useState<{
+    total: number;
+    skippedNoPhone: number;
+    skippedActiveApplications: number;
+    skippedDuplicateContacts: number;
+  } | null>(null);
   const [error, setError] = useState('');
   const [copiedId, setCopiedId] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setFilterGroupId(params.get('groupId') || '');
+    setFilterGroupName(params.get('groupName') || '');
+    setGroupTargetLoaded(true);
+  }, []);
 
   function insertVar(variable: string) {
     setTemplate((prev) => prev + variable);
@@ -83,10 +101,12 @@ export default function WhatsAppBlastPage() {
         body: JSON.stringify({
           filters: {
             ids: targetLead ? [targetLead] : undefined,
-            status: targetLead ? undefined : filterStatus || undefined,
+            groupId: filterGroupId || undefined,
+            mobile: 'yes',
+            status: targetLead || filterGroupId ? undefined : filterStatus || undefined,
             city: targetLead ? undefined : filterCity || undefined,
             category: targetLead ? undefined : filterCategory || undefined,
-            country: targetLead ? undefined : filterCountry || undefined,
+            country: targetLead || filterGroupId ? undefined : filterCountry || undefined,
           },
           messageTemplate: template,
           campaignRef,
@@ -100,6 +120,7 @@ export default function WhatsAppBlastPage() {
         total: data.total,
         skippedNoPhone: data.skippedNoPhone,
         skippedActiveApplications: data.skippedActiveApplications,
+        skippedDuplicateContacts: data.skippedDuplicateContacts,
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'فشل التوليد');
@@ -150,8 +171,19 @@ export default function WhatsAppBlastPage() {
 
       <header className="border-b border-black/10 pb-4">
         <h1 className="text-2xl font-bold">📲 مركز إرسال WhatsApp للمعارض</h1>
-        <p className="mt-1 text-sm text-neutral-500">فلتر المعارض، أنشئ دعوات آمنة مرتبطة بأرقام CRM، ثم أرسلها يدوياً عبر واتساب</p>
+        <p className="mt-1 text-sm text-neutral-500">فلتر المعارض، أنشئ دعوات آمنة مرتبطة بأرقام CRM، ثم أرسل العرض يدوياً من WhatsApp. من الهاتف اضغط زر الإرسال لكل معرض، راجع الرسالة واضغط إرسال داخل واتساب.</p>
+        <p className="mt-1 text-xs text-neutral-500">بعد تأكيد رقم الهاتف وإكمال الملف، لا تُفعّل صفحة النشاط وتطبيق السوق إلا بعد موافقة الإدارة.</p>
       </header>
+
+      {filterGroupId && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+          <p>
+            🎯 الاستهداف مضبوط على مجموعة الشركة: <strong>{filterGroupName || filterGroupId}</strong>.
+            ستُنشأ الرسائل لكل رقم جوال/واتساب فريد، مع مراجعة وإرسال يدوي لكل رسالة.
+          </p>
+          <Link href="/admin/platform/vendor-prospects/blast" className="font-bold underline">إلغاء استهداف المجموعة</Link>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* LEFT — Filters */}
@@ -185,7 +217,7 @@ export default function WhatsAppBlastPage() {
           </div>
 
           <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-sm">
-            💡 سيتم إنشاء دعوة فريدة صالحة 7 أيام لكل رقم صالح — الحد الأقصى 500 دعوة، ولا تُنشأ صفحة عامة قبل موافقة الإدارة
+            💡 يتم استهداف أرقام الجوال/واتساب المصنفة فقط، بحد أقصى 500 دعوة. تُنشأ روابط فردية صالحة 7 أيام؛ لا تُرسل الرسائل تلقائيًا ولا تُنشر الصفحات قبل موافقة الإدارة وصاحب النشاط.
           </div>
         </section>
 
@@ -234,7 +266,7 @@ export default function WhatsAppBlastPage() {
         <button
           type="button"
           onClick={() => void generate()}
-          disabled={loading || !template.trim()}
+          disabled={loading || !template.trim() || !groupTargetLoaded}
           className="rounded-xl bg-neutral-900 px-10 py-3 text-base font-bold text-white shadow-lg hover:bg-neutral-800 disabled:opacity-40"
         >
           {loading ? '⏳ جاري التوليد...' : '🚀 توليد روابط WhatsApp'}
@@ -253,19 +285,47 @@ export default function WhatsAppBlastPage() {
                 <strong>{summary.total}</strong> دعوة مرتبطة برقم CRM جاهزة
                 {summary.skippedNoPhone > 0 && ` · تم تجاوز ${summary.skippedNoPhone} سجل لعدم وجود رقم صالح`}
                 {summary.skippedActiveApplications > 0 && ` · تم تجاوز ${summary.skippedActiveApplications} طلب قيد المراجعة أو معتمد`}
+                {summary.skippedDuplicateContacts > 0 && ` · تم تجاوز ${summary.skippedDuplicateContacts} رقم مكرر داخل المجموعة`}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={downloadAll} className="rounded-lg border border-green-700 bg-white px-4 py-2 text-sm font-bold text-green-800 hover:bg-green-50">
                 💾 تحميل كملف نصي
               </button>
-              <button type="button" onClick={openBatch} className="rounded-lg bg-green-700 px-4 py-2 text-sm font-bold text-white hover:bg-green-800">
+              <button type="button" onClick={openBatch} className="hidden rounded-lg bg-green-700 px-4 py-2 text-sm font-bold text-white hover:bg-green-800 sm:inline-flex">
                 💬 فتح أول 10 في WhatsApp
               </button>
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-black/10 bg-white">
+          <div className="grid gap-3 md:hidden">
+            {results.map((r, i) => (
+              <article key={r.id} className="space-y-3 rounded-xl border border-black/10 bg-white p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs text-neutral-500">#{i + 1} · {r.category}</p>
+                    <h3 className="mt-1 font-bold">{r.name}</h3>
+                    <p className="mt-1 text-xs text-neutral-600">{r.city || '—'} · <bdi dir="ltr">{r.phone}</bdi></p>
+                  </div>
+                </div>
+                <p className="rounded-lg bg-neutral-50 p-3 text-xs leading-6 text-neutral-600">{preview(r)}</p>
+                {r.phone ? (
+                  <a
+                    href={r.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block rounded-lg bg-green-600 px-4 py-3 text-center text-sm font-bold text-white"
+                  >
+                    💬 إرسال العرض عبر WhatsApp
+                  </a>
+                ) : (
+                  <span className="block rounded-lg bg-amber-100 px-4 py-3 text-center text-sm font-bold text-amber-700">لا يوجد هاتف</span>
+                )}
+              </article>
+            ))}
+          </div>
+
+          <div className="hidden overflow-x-auto rounded-xl border border-black/10 bg-white md:block">
             <table className="w-full min-w-[700px] text-sm">
               <thead className="bg-black/[.04] text-xs uppercase">
                 <tr>

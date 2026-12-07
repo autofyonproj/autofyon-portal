@@ -1,0 +1,31 @@
+name: Publish market briefing
+
+on:
+  schedule:
+    - cron: '15 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: market-briefing-refresh
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refresh when the 72-hour interval is due
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::Configure the CRON_SECRET repository secret to match the Cloudflare Worker secret."
+            exit 1
+          fi
+          curl --fail --silent --show-error --max-time 60 \
+            --request POST 'https://autofyon.com/api/cron/market-briefing' \
+            --header "x-cron-secret: $CRON_SECRET" \
+            --header 'content-type: application/json' \
+            --data '{}'

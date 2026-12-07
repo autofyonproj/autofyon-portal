@@ -846,6 +846,33 @@ export default async function MinisiteView({
           <p className="panel text-[var(--ink-soft)]">{t('none', locale)}</p>
         )}
 
+        {!sitePage && view.relatedArticles.length ? (
+          <section className="panel mt-6" aria-labelledby="related-blog-articles-title">
+            <div className="panel-head">
+              <h2 id="related-blog-articles-title" className="panel-title">
+                {locale === 'ar' ? 'أخبار وتحليلات ذات صلة' : 'Related news & analysis'}
+              </h2>
+              <span className="panel-rule" />
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              {view.relatedArticles.map((article) => (
+                <a
+                  key={article.id}
+                  href={article.detailUrl}
+                  className="rounded-xl border border-[var(--line)] p-4 transition hover:border-[var(--signal)]"
+                >
+                  {article.category ? <span className="text-xs font-semibold text-[var(--signal)]">{article.category}</span> : null}
+                  <h3 className="mt-1 font-bold text-[var(--ink)]">{article.title}</h3>
+                  {article.excerpt ? <p className="mt-2 line-clamp-3 text-sm leading-6 text-[var(--ink-soft)]">{article.excerpt}</p> : null}
+                  <span className="mt-3 inline-block text-xs font-bold text-[var(--signal)]">
+                    {locale === 'ar' ? 'اقرأ المقال ←' : 'Read article →'}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
         {/* Official Auto Finance & Installments Calculator */}
         {vehicleFinance && !sitePage ? (
           <section className="panel mt-6" id="finance-calculator-section">
@@ -861,7 +888,12 @@ export default async function MinisiteView({
         ) : null}
 
         {b.type_id === 'vehicle_model' && !sitePage ? (
-          <ModelEcosystemDock carName={name} locale={locale} />
+          <ModelEcosystemDock
+            carName={name}
+            locale={locale}
+            modelServices={view.modelServices}
+            carSlug={b.slug}
+          />
         ) : null}
         {!pageSlug && isCustomerBusiness ? (
           <VehicleInventory

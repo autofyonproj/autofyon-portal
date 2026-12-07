@@ -66,18 +66,22 @@ export default function BrandMiniCarouselCard({ brand, locale }: Props) {
               </span>
             </div>
 
-            {/* Official Logo Badge */}
+            {/* Brand mark */}
             <div className="relative z-10 w-20 h-20 flex items-center justify-center bg-white/95 dark:bg-white/10 rounded-2xl p-3 backdrop-blur-md border border-black/5 dark:border-white/10 shadow-md transition-transform duration-300 group-hover:scale-105">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={brand.logoUrl || `https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset/logos/optimized/${brand.slug}.svg`}
-                alt={brandTitle}
-                className="max-w-full max-h-full object-contain filter drop-shadow-sm"
-                loading="lazy"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = 'none';
-                }}
-              />
+              {brand.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={brand.logoUrl}
+                  alt={brandTitle}
+                  className="max-w-full max-h-full object-contain filter drop-shadow-sm"
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                <span className="font-display text-3xl font-black text-[#8b7340] dark:text-[#e6cb97]" aria-hidden="true">
+                  {Array.from(brandTitle.trim() || 'AF').slice(0, 2).join('')}
+                </span>
+              )}
             </div>
 
             <div className="relative z-10 mt-3 text-lg font-black text-gray-900 dark:text-gray-100">
@@ -98,6 +102,7 @@ export default function BrandMiniCarouselCard({ brand, locale }: Props) {
                 alt={currentModel.name}
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 loading="lazy"
+                decoding="async"
               />
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center">

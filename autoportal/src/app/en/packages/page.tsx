@@ -194,19 +194,26 @@ export default function EnglishPackagesPage() {
   const [city, setCity] = useState('Cairo');
   const [businessTypeId, setBusinessTypeId] = useState('showroom');
   const [submitting, setSubmitting] = useState(false);
-  const [successData, setSuccessData] = useState<{ passcode?: string; phone?: string; downloadUrl?: string } | null>(null);
+  const [successData, setSuccessData] = useState<{
+    serial: string;
+    downloadUrl: string;
+    publicUrl: string;
+  } | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const [existingShowroomUrl, setExistingShowroomUrl] = useState('');
 
   function openTrialModal(pkgId?: string) {
     setTargetPackage(pkgId || selectedId);
     setSuccessData(null);
     setErrorMsg('');
+    setExistingShowroomUrl('');
     setModalOpen(true);
   }
 
   async function handleTrialSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg('');
+    setExistingShowroomUrl('');
     const cleanPhone = phone.trim().replace(/\D/g, '');
     if (cleanPhone.length < 10) {
       setErrorMsg('Please enter a valid phone number (at least 10 digits).');
@@ -230,14 +237,26 @@ export default function EnglishPackagesPage() {
           packageId: targetPackage,
         }),
       });
-      const data = await res.json();
+      const data = await res.json() as {
+        ok?: boolean;
+        error?: string;
+        existingShowroomUrl?: string;
+        trial?: { serial?: string; publicUrl?: string };
+      };
       if (!res.ok || !data.ok) {
         setErrorMsg(data.error || 'Failed to register trial. Please contact support.');
+        setExistingShowroomUrl(data.existingShowroomUrl || '');
+      } else if (!data.trial?.serial || !data.trial.publicUrl) {
+        setErrorMsg('The trial was created, but the server did not return its download details. Please contact support.');
       } else {
-        setSuccessData({
-          passcode: data.passcode,
+        const downloadQuery = new URLSearchParams({
           phone: cleanPhone,
-          downloadUrl: `/download?phone=${cleanPhone}&code=${data.passcode}`,
+          code: data.trial.serial,
+        });
+        setSuccessData({
+          serial: data.trial.serial,
+          downloadUrl: `/download?${downloadQuery.toString()}`,
+          publicUrl: data.trial.publicUrl,
         });
       }
     } catch {
@@ -687,6 +706,14 @@ export default function EnglishPackagesPage() {
                 {errorMsg && (
                   <div className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs font-bold text-red-600 dark:text-red-300">
                     {errorMsg}
+                    {existingShowroomUrl && (
+                      <Link
+                        href={existingShowroomUrl}
+                        className="mt-2 block text-amber-700 underline dark:text-amber-300"
+                      >
+                        Open your existing showroom
+                      </Link>
+                    )}
                   </div>
                 )}
 
@@ -769,20 +796,28 @@ export default function EnglishPackagesPage() {
                 <span className="text-4xl block">🎉</span>
                 <h3 className="text-2xl font-black text-slate-900 dark:text-white">Your 30-Day Trial is Active!</h3>
                 <p className="text-xs text-slate-600 dark:text-neutral-300 leading-relaxed">
-                  Your dealership has been registered. Use the passcode below to download your offline ERP suite:
+                  Your dealership is registered for 30 days. Use this trial serial with your registered phone to download the offline ERP suite:
                 </p>
                 <div className="rounded-2xl border border-amber-500/50 bg-amber-500/10 p-4">
-                  <span className="text-xs text-amber-700 dark:text-amber-400 font-bold block mb-1">Your Download Code</span>
+                  <span className="text-xs text-amber-700 dark:text-amber-400 font-bold block mb-1">Your Trial Download Code</span>
                   <span className="font-mono text-3xl font-black tracking-widest text-amber-800 dark:text-amber-300">
-                    {successData.passcode}
+                    {successData.serial}
                   </span>
                 </div>
                 <Link
-                  href={successData.downloadUrl || '/download'}
+                  href={successData.downloadUrl}
                   className="block w-full rounded-xl bg-emerald-500 py-3 text-sm font-black text-neutral-950 shadow-lg hover:bg-emerald-400 transition"
                 >
                   Download Your Showroom ERP Suite Now →
                 </Link>
+                <a
+                  href={successData.publicUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block text-sm font-semibold text-amber-700 underline dark:text-amber-300"
+                >
+                  Open your live showroom page
+                </a>
               </div>
             )}
           </div>

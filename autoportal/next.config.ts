@@ -38,6 +38,7 @@ export default function nextConfig(phase: string): NextConfig {
   return {
     poweredByHeader: false,
     compress: true,
+    allowedDevOrigins: ["localhost", "127.0.0.1"],
     images: {
       formats: ["image/avif", "image/webp"],
       minimumCacheTTL: 31536000,

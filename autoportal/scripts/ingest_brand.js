@@ -14,10 +14,147 @@
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
+const {
+  normalizeIdentityText,
+  normalizePhone,
+  findBusinessMatch,
+  findProspectMatches,
+  mergeVendorCustomData,
+} = require('../src/lib/vendor-identity');
 
 function escapeSql(str) {
   if (str === null || str === undefined) return 'NULL';
   return `'${String(str).replace(/'/g, "''")}'`;
+}
+
+function reconcileRecord(incoming, businesses, prospects, options) {
+  const match = findBusinessMatch(incoming, businesses, options);
+  const prospectMatches = findProspectMatches(incoming, prospects, options);
+  if (!match && prospectMatches.length) {
+    throw new Error(
+      `Incoming identity "${incoming.name}" matches vendor prospect(s) ` +
+      `${prospectMatches.map((prospect) => `${prospect.name} (${prospect.id})`).join(', ')} ` +
+      'but no registered business. Review and reconcile the prospect before importing.',
+    );
+  }
+  const id = match?.id || incoming.id;
+  return {
+    id,
+    customData: mergeVendorCustomData(match?.custom_data, { ...incoming, id }, options.brandName, options.isAgency),
+    existing: Boolean(match),
+    prospectMatches,
+  };
+}
+
+function reconcileVendorIdentities(payload, businesses, prospects) {
+  if (!payload.agency) {
+    throw new Error('An official agency is required so vendor identity can be reconciled before import.');
+  }
+  const brandName = payload.brand.name;
+  const agency = {
+    ...payload.agency,
+    id: payload.agency.id || `biz_dist_${payload.agency.slug.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
+    type_id: payload.agency.type_id || 'distributor',
+  };
+  const agencyResult = reconcileRecord(agency, businesses, prospects, {
+    brandName,
+    isAgency: true,
+    isBranch: false,
+  });
+  const showroomResults = (payload.showrooms || []).map((showroom) => {
+    const incoming = {
+      ...showroom,
+      id: showroom.id || `biz_showroom_${payload.brand.slug.toLowerCase()}_` +
+        `${showroom.slug.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
+      type_id: showroom.type_id || 'showroom',
+    };
+    return reconcileRecord(incoming, businesses, prospects, {
+      brandName,
+      isAgency: false,
+      isBranch: true,
+      parentId: agencyResult.id,
+    });
+  });
+  const showroomRecords = payload.showrooms || [];
+  for (let first = 0; first < showroomRecords.length; first += 1) {
+    for (let second = first + 1; second < showroomRecords.length; second += 1) {
+      const sameName = normalizeIdentityText(showroomRecords[first].name) ===
+        normalizeIdentityText(showroomRecords[second].name);
+      const sameResolvedId = showroomResults[first].id === showroomResults[second].id;
+      if (sameResolvedId || (sameName && sameLocation(showroomRecords[first], showroomRecords[second]))) {
+        throw new Error(
+          `Duplicate incoming showroom identity: "${showroomRecords[first].name}" and ` +
+          `"${showroomRecords[second].name}" resolve to the same location.`,
+        );
+      }
+    }
+  }
+  const warnings = [];
+  if (agencyResult.existing && agencyResult.prospectMatches.length) {
+    warnings.push(`Agency "${agency.name}" also has prospect records; those CRM records were not modified.`);
+  }
+  (payload.showrooms || []).forEach((showroom, index) => {
+    if (showroomResults[index].existing && showroomResults[index].prospectMatches.length) {
+      warnings.push(`Branch "${showroom.name}" also has prospect records; those CRM records were not modified.`);
+    }
+  });
+  return {
+    agency: agencyResult,
+    showrooms: showroomResults,
+    warnings,
+  };
+}
+
+function runD1Query(sql, target) {
+  const command = sql.replace(/\s+/g, ' ').trim().replace(/"/g, '\\"');
+  const cmd = `npx.cmd wrangler d1 execute autoportal-d1 ${target} --json --command="${command}"`;
+  const out = execSync(cmd, {
+    cwd: path.resolve(__dirname, '..'),
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  const start = out.indexOf('[');
+  const end = out.lastIndexOf(']');
+  if (start === -1 || end === -1) {
+    throw new Error(`Wrangler returned no JSON result for query: ${command}`);
+  }
+  const parsed = JSON.parse(out.substring(start, end + 1));
+  if (!parsed[0]?.success) {
+    throw new Error(`Wrangler query failed: ${command}`);
+  }
+  return parsed[0].results || [];
+}
+
+function loadReconciliationData(payload, target) {
+  const businesses = runD1Query(`
+    SELECT b.id, b.name, b.name_ar, b.slug, b.type_id, b.parent_business_id, b.custom_data
+    FROM businesses b
+    LEFT JOIN business_types bt ON bt.id = b.type_id
+    WHERE (
+      bt.vendor_claimable = 1
+      OR b.type_id IN ('main_agency', 'distributor', 'authorized_agent', 'showroom', 'service_center')
+    )
+      AND COALESCE(json_extract(b.custom_data, '$._trial.is_trial'), 0) <> 1
+  `, target);
+  const incomingRecords = [payload.agency, ...(payload.showrooms || [])].filter(Boolean);
+  const prospectFilters = [];
+  incomingRecords.forEach((record) => {
+    if (record.name) {
+      prospectFilters.push(`lower(name) LIKE '%' || lower(${escapeSql(record.name)}) || '%'`);
+    }
+    const phone = normalizePhone(record.phone);
+    if (phone.length >= 5) {
+      prospectFilters.push(`phones LIKE ${escapeSql(`%${phone.slice(-7)}%`)}`);
+    }
+  });
+  const prospects = prospectFilters.length
+    ? runD1Query(`
+        SELECT id, name, address, city, phones
+        FROM vendor_prospects
+        WHERE ${[...new Set(prospectFilters)].join(' OR ')}
+      `, target)
+    : [];
+  return { businesses, prospects };
 }
 
 const gallerySectionIds = new Set([
@@ -65,6 +202,29 @@ function validateBrandPayload(payload) {
 
   if (!payload.models || !Array.isArray(payload.models) || payload.models.length === 0) {
     errors.push('At least one model is required in payload.models.');
+  }
+  if (!payload.agency || typeof payload.agency !== 'object' ||
+      !payload.agency.slug || !payload.agency.name) {
+    errors.push('agency.slug and agency.name are required for vendor identity reconciliation.');
+  }
+  if (payload.showrooms !== undefined && !Array.isArray(payload.showrooms)) {
+    errors.push('showrooms must be an array when provided.');
+  }
+  (Array.isArray(payload.showrooms) ? payload.showrooms : []).forEach((showroom, index) => {
+    if (!showroom || typeof showroom !== 'object' || Array.isArray(showroom) ||
+        !showroom.slug || !showroom.name) {
+      errors.push(`showrooms[${index}] must include slug and name.`);
+      return;
+    }
+    if (!showroom.phone || !showroom.address || !showroom.city) {
+      warnings.push(`Showroom "${showroom.name}" is missing phone, address, or city; verify its official location details.`);
+    }
+  });
+  if (payload.agency && !payload.agency.phone && !payload.agency.website) {
+    warnings.push(`Agency "${payload.agency.name}" has no phone or website contact channel.`);
+  }
+  if (!Array.isArray(payload.showrooms) || payload.showrooms.length === 0) {
+    warnings.push('No official showroom/service locations supplied; verify whether the agency publishes locations.');
   }
   if (payload.sources !== undefined && !Array.isArray(payload.sources)) {
     errors.push('sources must be an array when provided.');
@@ -316,7 +476,10 @@ function validateBrandPayload(payload) {
   return { errors, warnings };
 }
 
-function generateSql(payload) {
+function generateSql(payload, reconciliation) {
+  if (!reconciliation?.agency) {
+    throw new Error('Vendor identity reconciliation is required before SQL generation.');
+  }
   const sql = [];
   const now = new Date().toISOString().replace('T', ' ').substring(0, 19);
   const brand = payload.brand;
@@ -332,7 +495,7 @@ function generateSql(payload) {
   const brandCustomData = JSON.stringify({
     sec_1_identity: {
       brand_origin: brand.origin || null,
-      official_website: payload.agency?.website || null,
+      ...(payload.agency?.website ? { official_website: payload.agency.website } : {}),
       ...(brand.logo_url ? { logo_url: brand.logo_url } : {}),
     },
     ...(Array.isArray(payload.sources) ? { _data_provenance: { sources: payload.sources } } : {}),
@@ -365,20 +528,11 @@ function generateSql(payload) {
 `);
 
   // 2. Official Agency / Distributor (if provided)
-  let agencyId = null;
+  const agencyId = reconciliation.agency.id;
   if (payload.agency) {
     const agency = payload.agency;
-    agencyId = agency.id || `biz_dist_${agency.slug.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
     const agencyType = agency.type_id || 'distributor';
-    const agencyCustomData = JSON.stringify({
-      sec_vendor_identity: {
-        company_name: agency.name,
-        company_name_ar: agency.name_ar || agency.name,
-        phone: agency.phone || null,
-        website: agency.website || null,
-        official_brands: [brand.name],
-      },
-    });
+    const agencyCustomData = JSON.stringify(reconciliation.agency.customData);
 
     sql.push(`-- 2. Register Official Agency / Distributor`);
     sql.push(`INSERT INTO businesses (
@@ -402,27 +556,18 @@ function generateSql(payload) {
 ) ON CONFLICT(id) DO UPDATE SET
   name = excluded.name,
   name_ar = excluded.name_ar,
-  published = 1,
   custom_data = json_patch(businesses.custom_data, excluded.custom_data);
 `);
   }
 
   // 2b. Agency Showrooms / Centers / Branches (if provided)
   if (Array.isArray(payload.showrooms) && payload.showrooms.length > 0) {
-    payload.showrooms.forEach((sh) => {
+    payload.showrooms.forEach((sh, showroomIndex) => {
       const shSlug = sh.slug.toLowerCase();
-      const shId = sh.id || `biz_showroom_${brandSlug}_${shSlug.replace(/[^a-z0-9]/g, '_')}`;
+      const showroomReconciliation = reconciliation.showrooms[showroomIndex];
+      const shId = showroomReconciliation.id;
       const shType = sh.type_id || 'showroom';
-      const shCustomData = JSON.stringify({
-        sec_vendor_identity: {
-          company_name: sh.name,
-          company_name_ar: sh.name_ar || sh.name,
-          phone: sh.phone || null,
-          address: sh.address || null,
-          city: sh.city || null,
-          governorate: sh.governorate || null,
-        },
-      });
+      const shCustomData = JSON.stringify(showroomReconciliation.customData);
 
       sql.push(`INSERT INTO businesses (
   id, name, name_ar, slug, type_id, market_id, parent_business_id, path,
@@ -445,7 +590,6 @@ function generateSql(payload) {
 ) ON CONFLICT(id) DO UPDATE SET
   name = excluded.name,
   name_ar = excluded.name_ar,
-  published = 1,
   custom_data = json_patch(businesses.custom_data, excluded.custom_data);
 `);
     });
@@ -682,9 +826,10 @@ function main() {
   const args = process.argv.slice(2);
   const fileIdx = args.indexOf('--file');
   const execute = args.includes('--execute');
+  const target = args.includes('--local') ? '--local' : '--remote';
 
   if (fileIdx === -1 || !args[fileIdx + 1]) {
-    console.error('Usage: node scripts/ingest_brand.js --file <path-to-json> [--execute]');
+    console.error('Usage: node scripts/ingest_brand.js --file <path-to-json> [--local] [--execute]');
     process.exit(1);
   }
 
@@ -718,8 +863,29 @@ function main() {
     process.exit(1);
   }
 
-  console.log('✅ Validation passed! Generating idempotent SQL...');
-  const sql = generateSql(payload);
+  console.log(`✅ Validation passed! Reconciling agency and branch identities against ${target} D1...`);
+  let reconciliation;
+  try {
+    const { businesses, prospects } = loadReconciliationData(payload, target);
+    reconciliation = reconcileVendorIdentities(payload, businesses, prospects);
+  } catch (error) {
+    console.error(`\n❌ VENDOR RECONCILIATION BLOCKED: ${error.message}`);
+    process.exit(1);
+  }
+  console.log(
+    `✅ Agency ${reconciliation.agency.existing ? 'matched and will be updated' : 'has no existing match'}: ` +
+    `${payload.agency.name} (${reconciliation.agency.id})`,
+  );
+  reconciliation.showrooms.forEach((showroom, index) => {
+    console.log(
+      `   Branch ${reconciliation.showrooms[index].existing ? 'matched and will be updated' : 'has no existing match'}: ` +
+      `${payload.showrooms[index].name} (${showroom.id})`,
+    );
+  });
+  reconciliation.warnings.forEach((warning) => console.warn(`⚠️ ${warning}`));
+
+  console.log('Generating idempotent SQL...');
+  const sql = generateSql(payload, reconciliation);
 
   const outDir = path.resolve(__dirname, '../scripts');
   const outFile = path.join(outDir, `ingest_${payload.brand.slug.toLowerCase()}.sql`);
@@ -727,20 +893,20 @@ function main() {
   console.log(`✅ SQL written to: ${outFile}`);
 
   if (execute) {
-    console.log(`\n🚀 Executing SQL on remote D1 database (autoportal-d1)...`);
+    console.log(`\n🚀 Executing SQL on ${target} D1 database (autoportal-d1)...`);
     try {
-      execSync(`npx.cmd wrangler d1 execute autoportal-d1 --remote --file="${outFile}"`, {
+      execSync(`npx.cmd wrangler d1 execute autoportal-d1 ${target} --file="${outFile}"`, {
         stdio: 'inherit',
         cwd: path.resolve(__dirname, '..'),
       });
-      console.log(`\n🎉 Brand "${payload.brand.name}" successfully ingested into remote D1!`);
+      console.log(`\n🎉 Brand "${payload.brand.name}" successfully ingested into ${target} D1!`);
     } catch (err) {
       console.error('Failed to execute SQL on D1:', err.message);
       process.exit(1);
     }
   } else {
-    console.log(`\nTo execute on remote database, run:`);
-    console.log(`npx.cmd wrangler d1 execute autoportal-d1 --remote --file="${outFile}"`);
+    console.log(`\nTo execute on ${target} database, run:`);
+    console.log(`npx.cmd wrangler d1 execute autoportal-d1 ${target} --file="${outFile}"`);
   }
 }
 
@@ -748,4 +914,14 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { validateBrandPayload, generateSql };
+module.exports = {
+  validateBrandPayload,
+  generateSql,
+  normalizeIdentityText,
+  normalizePhone,
+  findBusinessMatch,
+  findProspectMatches,
+  mergeVendorCustomData,
+  reconcileVendorIdentities,
+  loadReconciliationData,
+};

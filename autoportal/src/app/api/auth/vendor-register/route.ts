@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { batch, query, queryOne } from '@/lib/db';
-import { BUSINESS_APPLICATIONS, type BusinessApplicationId } from '@/lib/business-app-catalog';
+import { batch, query, queryOne, type Statement } from '@/lib/db';
+import type { BusinessApplicationId } from '@/lib/business-app-catalog';
+import { VENDOR_BUSINESS_TYPES } from '@/lib/vendor-business-types';
 import { normalizeWhatsAppPhone, sendWhatsAppOtp, sha256Hex } from '@/lib/whatsapp';
+import { findCanonicalVendorMatch } from '@/lib/vendor-reconciliation';
 
-const ALLOWED_TYPES = new Set(['showroom', 'distributor', 'service_center', 'spare_parts']);
+const ALLOWED_TYPES = new Set(VENDOR_BUSINESS_TYPES.map((type) => type.id));
+const FREE_OFFER_APPLICATION_ID: BusinessApplicationId = 'marketplace';
 
 interface InviteRow {
   id: string;
@@ -12,6 +15,7 @@ interface InviteRow {
   expires_at: number;
   business_id: string | null;
   prospect_name: string;
+  category_key: string;
   city: string;
   campaign_ref: string;
 }
@@ -56,7 +60,7 @@ function readDraft(value: unknown): DraftData | null {
   if (!companyNameAr || !ALLOWED_TYPES.has(typeId)) return null;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return null;
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
-  if (applicationIds.some((id) => !isApplicationId(id))) return null;
+  if (applicationIds.length !== 1 || applicationIds[0] !== FREE_OFFER_APPLICATION_ID) return null;
 
   return {
     companyName,
@@ -68,7 +72,7 @@ function readDraft(value: unknown): DraftData | null {
     tagline: cleanText(raw.tagline, 180),
     description: cleanText(raw.description, 1000),
     slug,
-    applicationIds: applicationIds.filter(isApplicationId),
+    applicationIds: [FREE_OFFER_APPLICATION_ID],
     publishConsent: raw.publishConsent === true,
     phoneConsent: raw.phoneConsent === true,
     whatsappConsent: raw.whatsappConsent === true,
@@ -80,15 +84,11 @@ function maskPhone(phone: string): string {
   return `${phone.slice(0, 3)}••••${phone.slice(-3)}`;
 }
 
-function isApplicationId(value: string): value is BusinessApplicationId {
-  return BUSINESS_APPLICATIONS.some((application) => application.id === value);
-}
-
 async function loadInvite(token: string): Promise<InviteRow | null> {
   const tokenHash = await sha256Hex(token);
   return queryOne<InviteRow>(
     `SELECT i.id, i.status, i.authorized_phone, i.expires_at, i.business_id,
-            p.name AS prospect_name, p.city, i.campaign_ref
+            p.name AS prospect_name, p.category_key, p.city, i.campaign_ref
        FROM vendor_registration_invites i
        JOIN vendor_prospects p ON p.id = i.prospect_id
       WHERE i.token_hash = ?`,
@@ -172,6 +172,7 @@ export async function POST(req: NextRequest) {
         ok: true,
         status: invite.status,
         prospectName: invite.prospect_name,
+        prospectCategoryKey: invite.category_key,
         prospectCity: invite.city,
         maskedPhone: maskPhone(invite.authorized_phone),
         slug: invite.status === 'approved' ? (draft?.slug ?? null) : null,
@@ -185,7 +186,7 @@ export async function POST(req: NextRequest) {
           tagline: draft.tagline,
           description: draft.description,
           slug: draft.slug,
-          applicationIds: JSON.parse(draft.application_ids) as string[],
+          applicationIds: [FREE_OFFER_APPLICATION_ID],
           publishConsent: draft.publish_consent === 1,
           phoneConsent: draft.phone_consent === 1,
           whatsappConsent: draft.whatsapp_consent === 1,
@@ -443,24 +444,64 @@ export async function POST(req: NextRequest) {
         return json({ ok: true, status: invite.status });
       }
 
+      const priorCanonicalMatch = await queryOne<{ detail: string }>(
+        `SELECT detail FROM vendor_onboarding_audit
+          WHERE invite_id = ? AND action = 'canonical_business_match'
+          ORDER BY created_at LIMIT 1`,
+        [invite.id],
+      );
+      if (priorCanonicalMatch && !invite.business_id) {
+        return json({ error: 'تعذر العثور على سجل النشاط المرتبط بهذا الطلب. يرجى مراجعة الإدارة.' }, 409);
+      }
+
+      let canonicalMatch = null;
+      if (!invite.business_id) {
+        try {
+          canonicalMatch = await findCanonicalVendorMatch({
+            name: draft.companyName || draft.companyNameAr,
+            name_ar: draft.companyNameAr,
+            slug: draft.slug,
+            type_id: draft.typeId,
+            phone: invite.authorized_phone,
+            city: draft.city,
+            address: draft.address,
+          }, {
+            isBranch: ['showroom', 'service_center'].includes(draft.typeId),
+            parentId: null,
+          });
+        } catch (error) {
+          const detail = error instanceof Error ? error.message : 'Vendor identity conflict';
+          await batch([{
+            sql: `INSERT INTO vendor_onboarding_audit (id, invite_id, action, detail)
+                  VALUES (?, ?, 'identity_conflict', ?)`,
+            params: [`voa_${crypto.randomUUID()}`, invite.id, detail],
+          }]);
+          return json({
+            error: 'وجدنا سجلاً محتملاً لهذا النشاط ويتطلب مراجعة الإدارة قبل إنشاء صفحة جديدة.',
+          }, 409);
+        }
+      }
+      const canonicalBusinessMatched = Boolean(canonicalMatch || priorCanonicalMatch);
+      const businessId = canonicalMatch?.id || invite.business_id ||
+        `biz_v_${crypto.randomUUID().replace(/-/g, '')}`;
+
       const slugOwner = await queryOne<{ id: string }>(
         `SELECT id FROM businesses
           WHERE lower(slug) = lower(?)
-            AND (? IS NULL OR id <> ?)
+            AND id <> ?
           LIMIT 1`,
-        [draft.slug, invite.business_id, invite.business_id],
+        [draft.slug, businessId],
       );
       const landingOwner = await queryOne<{ business_id: string }>(
         `SELECT business_id FROM autofyon_media_landings
           WHERE lower(slug) = lower(?)
-            AND (? IS NULL OR business_id <> ?)
+            AND business_id <> ?
           LIMIT 1`,
-        [draft.slug, invite.business_id, invite.business_id],
+        [draft.slug, businessId],
       );
       if (slugOwner || landingOwner) return json({ error: 'الرابط المختار مستخدم بالفعل. اختر رابطاً آخر.' }, 409);
 
       const phone = invite.authorized_phone;
-      const businessId = invite.business_id || `biz_v_${crypto.randomUUID().replace(/-/g, '')}`;
       const vendorEmail = `vendor_${phone}@autofyon.local`;
       const existingUser = await queryOne<{ id: string; role: string; scope_ids: string }>(
         'SELECT id, role, scope_ids FROM admin_users WHERE lower(email) = ?',
@@ -473,14 +514,16 @@ export async function POST(req: NextRequest) {
         const otherMembership = await queryOne<{ business_id: string }>(
           `SELECT business_id FROM business_memberships
             WHERE admin_user_id = ? AND status <> 'revoked'
-              AND (? IS NULL OR business_id <> ?)
+              AND business_id <> ?
             LIMIT 1`,
-          [existingUser.id, invite.business_id, invite.business_id],
+          [existingUser.id, businessId],
         );
         if (otherMembership) return json({ error: 'هذا الرقم مرتبط بالفعل بحساب معرض آخر' }, 409);
       }
 
-      const userId = existingUser?.id ?? `usr_${businessId}`;
+      const userId = existingUser?.id ?? (canonicalBusinessMatched
+        ? `usr_${crypto.randomUUID().replace(/-/g, '')}`
+        : `usr_${businessId}`);
       let existingScopes: string[] = [];
       try {
         existingScopes = existingUser ? JSON.parse(existingUser.scope_ids) as string[] : [];
@@ -500,13 +543,22 @@ export async function POST(req: NextRequest) {
           address: draft.address,
           email: publicEmail,
         },
+        sec_vendor_identity: {
+          company_name: draft.companyName || draft.companyNameAr,
+          company_name_ar: draft.companyNameAr,
+          ...(publicPhone ? { phone: publicPhone } : {}),
+          ...(draft.address ? { address: draft.address } : {}),
+          ...(draft.city ? { city: draft.city } : {}),
+          ...(publicEmail ? { email: publicEmail } : {}),
+        },
         sec_auto_showroom: {
-          phone: publicPhone,
-          whatsapp: publicWhatsapp,
+          ...(publicPhone ? { phone: publicPhone } : {}),
+          ...(publicWhatsapp ? { whatsapp: publicWhatsapp } : {}),
         },
       });
-      const statements = [
-        {
+      const statements: Statement[] = [];
+      if (!canonicalBusinessMatched) {
+        statements.push({
           sql: `INSERT INTO businesses
                   (id, name, name_ar, slug, type_id, status, published, minisite_mode,
                    subscription_tier, custom_data, updated_at)
@@ -516,7 +568,9 @@ export async function POST(req: NextRequest) {
                   type_id = excluded.type_id, status = 'pending', published = 0,
                   custom_data = excluded.custom_data, updated_at = excluded.updated_at`,
           params: [businessId, draft.companyName || draft.companyNameAr, draft.companyNameAr, draft.slug, draft.typeId, customData, now],
-        },
+        });
+      }
+      statements.push(
         existingUser
           ? {
               sql: 'UPDATE admin_users SET scope_ids = ?, active = 1 WHERE id = ?',
@@ -531,16 +585,22 @@ export async function POST(req: NextRequest) {
           sql: `INSERT INTO business_memberships (id, business_id, admin_user_id, role, status)
                 VALUES (?, ?, ?, 'owner', 'suspended')
                 ON CONFLICT(business_id, admin_user_id) DO UPDATE
-                  SET role = 'owner', status = 'suspended', updated_at = CURRENT_TIMESTAMP`,
-          params: [`member_${businessId}_${userId}`, businessId, userId],
+                  SET role = 'owner',
+                      status = CASE WHEN ? = 1 AND business_memberships.status = 'active'
+                        THEN 'active' ELSE 'suspended' END,
+                      updated_at = CURRENT_TIMESTAMP`,
+          params: [`member_${businessId}_${userId}`, businessId, userId, canonicalBusinessMatched ? 1 : 0],
         },
-        {
+      );
+      if (!canonicalBusinessMatched) {
+        statements.push(
+          {
           sql: `INSERT INTO site_profiles (target_type, target_id, template_id, accent_color, background_color, updated_at)
                 VALUES ('business', ?, 'editorial', '#c4292a', '#07090c', ?)
                 ON CONFLICT(target_type, target_id) DO NOTHING`,
           params: [businessId, now],
-        },
-        {
+          },
+          {
           sql: `INSERT INTO autofyon_media_landings
                   (business_id, slug, display_name, tagline, description, phone, whatsapp, published, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
@@ -553,7 +613,10 @@ export async function POST(req: NextRequest) {
             businessId, draft.slug, draft.companyNameAr, draft.tagline, draft.description,
             publicPhone, publicWhatsapp, now,
           ],
-        },
+          },
+        );
+      }
+      statements.push(
         {
           sql: `UPDATE vendor_registration_invites
                    SET status = 'submitted', business_id = ?, submitted_at = ?,
@@ -586,19 +649,32 @@ export async function POST(req: NextRequest) {
               phoneConsent: draft.phoneConsent,
               whatsappConsent: draft.whatsappConsent,
               emailConsent: draft.emailConsent,
+              canonicalBusinessMatched,
             }),
           ],
         },
-        ...draft.applicationIds.map((applicationId) => ({
+        ...(!canonicalBusinessMatched ? draft.applicationIds.map((applicationId) => ({
           sql: `INSERT INTO business_app_licenses (id, business_id, application_id, status, updated_at)
                 VALUES (?, ?, ?, 'requested', ?)
                 ON CONFLICT(business_id, application_id) DO UPDATE
                   SET status = 'requested', updated_at = excluded.updated_at`,
           params: [`app_${businessId}_${applicationId}`, businessId, applicationId, now],
-        })),
-      ];
+        })) : []),
+      );
+      if (canonicalMatch) {
+        statements.push({
+          sql: `INSERT INTO vendor_onboarding_audit (id, invite_id, action, detail)
+                VALUES (?, ?, 'canonical_business_match', ?)`,
+          params: [`voa_${crypto.randomUUID()}`, invite.id, canonicalMatch.id],
+        });
+      }
       await batch(statements);
-      return json({ ok: true, status: 'submitted', message: 'تم إرسال بيانات المعرض للمراجعة. لن تظهر الصفحة للعامة قبل موافقة الإدارة.' });
+      return json({
+        ok: true,
+        status: 'submitted',
+        message: 'تم إرسال بيانات النشاط للمراجعة. لن تظهر أي تغييرات قبل موافقة الإدارة.',
+        matchedExistingBusiness: canonicalBusinessMatched,
+      });
     }
 
     return json({ error: 'إجراء غير مدعوم' }, 400);

@@ -120,6 +120,18 @@ export default async function VendorProspectGroupPage({
         </p>
       </header>
 
+      {group.review_status === 'confirmed' &&
+        !['accepted', 'declined', 'do_not_contact'].includes(group.campaign_status) && (
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/admin/platform/vendor-prospects/blast?groupId=${encodeURIComponent(group.id)}&groupName=${encodeURIComponent(group.display_name)}`}
+            className="rounded-lg bg-green-700 px-4 py-2 text-sm font-bold text-white"
+          >
+            Prepare WhatsApp campaign for this company
+          </Link>
+        </div>
+      )}
+
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-black/10 bg-white p-4"><strong className="text-2xl">{members.length}</strong><p className="text-xs opacity-60">Preserved directory records</p></div>
         <div className="rounded-xl border border-black/10 bg-white p-4"><strong className="text-2xl">{new Set(members.map((member) => member.city).filter(Boolean)).size}</strong><p className="text-xs opacity-60">Distinct cities / possible branches</p></div>

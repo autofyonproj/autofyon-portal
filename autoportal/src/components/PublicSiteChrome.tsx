@@ -125,6 +125,7 @@ export default function PublicSiteChrome({
 
   const navLinks = [
     { href: localePath(locale, ['cars']),     label: isAr ? 'السيارات'  : 'Vehicles' },
+    { href: localePath(locale, ['electric-cars']), label: isAr ? 'الكهربائية' : 'Electric' },
     { href: localePath(locale, ['brands']),   label: isAr ? 'الماركات'  : 'Brands'   },
     { href: localePath(locale, ['dealers']),  label: isAr ? 'المعارض'   : 'Dealers'  },
     { href: localePath(locale, ['packages']), label: isAr ? 'الباقات والحلول' : 'Packages' },
@@ -285,6 +286,7 @@ export default function PublicSiteChrome({
           {/* Col 2 — Links */}
           <nav aria-label={isAr ? 'روابط إضافية' : 'Footer links'}>
             <Link href={localePath(locale, ['cars'])}>{isAr ? 'السيارات' : 'Vehicles'}</Link>
+            <Link href={localePath(locale, ['electric-cars'])}>{isAr ? 'السيارات الكهربائية' : 'Electric cars'}</Link>
             <Link href={localePath(locale, ['brands'])}>{isAr ? 'الماركات' : 'Brands'}</Link>
             <Link href={localePath(locale, ['dealers'])}>{isAr ? 'المعارض' : 'Dealers'}</Link>
             <Link href={localePath(locale, ['packages'])}>{isAr ? 'باقات وحلول المعارض' : 'Dealership Packages'}</Link>

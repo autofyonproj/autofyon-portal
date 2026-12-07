@@ -1,12 +1,12 @@
-# Dealer CRM onboarding
+# Free marketplace onboarding
 
-The onboarding workflow starts in the platform-admin CRM:
+The free offer includes a category-specific business landing page and the marketplace application. It does not include the standalone CRM or accounting modules.
 
-1. Filter prospects in `/admin/platform/vendor-prospects/blast` and generate WhatsApp invitation links.
+1. On a mobile browser, open `/admin/platform/vendor-prospects/blast`, filter eligible prospects, and generate WhatsApp invitation links.
 2. The system stores a one-use, seven-day invitation bound to the phone selected from that prospect's CRM record. Links carry the random invite token in the URL fragment; the raw token is not stored in D1.
-3. Admins send the generated `wa.me` links manually. Generating links marks records as queued, not contacted.
-4. The dealer verifies the bound phone with a WhatsApp OTP, edits a private profile draft, reviews the page, and records publication/contact consent.
-5. Submitted applications appear in `/admin/platform/vendor-onboarding`. Approval publishes the business and landing page; requesting changes keeps both private.
+3. Tap **إرسال العرض عبر WhatsApp** for each prospect. WhatsApp opens with a prepared message; review and send it manually. Generating links marks records as queued, not contacted.
+4. The prospect accepts by opening the invite, verifies the bound phone with a WhatsApp OTP, chooses a business category, completes a private landing-page draft, and submits publication consent. The marketplace application is included automatically.
+5. Submitted applications appear in `/admin/platform/vendor-onboarding`. Registration is reconciled against canonical automotive businesses before creating a new business. A unique match reuses the existing business ID; ambiguous matches stop for admin review. Admin approval activates the applicant's membership and marketplace access and merges only consented profile/contact details. For matched records, it preserves the canonical business's existing status/publication, other memberships, and unrelated licenses. New businesses are activated and published only after approval and publication consent. Requesting changes or rejecting a matched application does not suspend the canonical business or its existing access.
 
 ## Forwarded invitations and dealer referrals
 

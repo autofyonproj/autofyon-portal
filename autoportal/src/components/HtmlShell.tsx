@@ -24,7 +24,12 @@ export default function HtmlShell({
   children: ReactNode;
 }) {
   return (
-    <html lang={locale} dir={localeDir(locale)} className={fontVars}>
+    <html
+      lang={locale}
+      dir={localeDir(locale)}
+      className={fontVars}
+      data-scroll-behavior="smooth"
+    >
       <body className={BODY}>{children}</body>
     </html>
   );

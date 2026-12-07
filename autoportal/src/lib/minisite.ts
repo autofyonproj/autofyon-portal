@@ -12,10 +12,11 @@
  * All bilingual: every localized read carries both the EN and AR string and lets
  * the view pick by locale.
  */
-import { query, queryOne, parseJson } from '@/lib/db';
+import { cachePublicRead, query, queryOne, parseJson } from '@/lib/db';
 import { headers } from 'next/headers';
 import { getAncestry, type AncestryNode } from '@/lib/topology';
 import { localePath, type SiteLocale } from '@/lib/site-locale';
+import { listRelatedBlogArticles, type RelatedBlogArticle } from '@/lib/global-blog';
 import {
   loadCustomSiteProfile, loadSiteProfile, SITE_TEMPLATES,
   type CustomSiteProfile, type SiteProfile,
@@ -213,6 +214,11 @@ export interface Slide extends SlideMedia {
   eyebrow: string;        // field label, locale-resolved
   title: string;          // the VALUE (or the label when nothing is authored yet)
   note: string | null;
+  imageAlt?: string | null;
+  sourceName?: string | null;
+  sourceUrl?: string | null;
+  sourcePublishedAt?: string | null;
+  readingTime?: number;
   url: string | null;
   isHero: number;
   placeholder: boolean;
@@ -282,6 +288,7 @@ export interface MinisiteView {
   claimed: ClaimedKeys;
   /** Carousel behaviour for the active shelf, from `sections.options.carousel`. */
   carousel: CarouselDefaults;
+  relatedArticles: RelatedBlogArticle[];
 }
 
 // ── small localizers ─────────────────────────────────────────────────────────
@@ -1532,28 +1539,30 @@ export interface FeaturedItem {
  * Pure-infrastructure kinds (factory) are excluded from the landing.
  */
 export async function listFeatured(): Promise<FeaturedItem[]> {
-  const rows = await query<FeaturedItem>(
-    `SELECT b.id, b.slug, b.name, b.name_ar, b.type_id,
-            bt.name AS typeName, bt.name_ar AS typeName_ar
-       FROM businesses b
-       LEFT JOIN business_types bt ON bt.id = b.type_id
-      WHERE b.parent_business_id IS NULL AND b.published = 1 AND b.status = 'active'
-        AND b.type_id <> 'factory'
-      ORDER BY
-        CASE b.type_id
-          WHEN 'vehicle_brand'   THEN 0
-          WHEN 'main_agency'      THEN 1
-          WHEN 'showroom'         THEN 2
-          WHEN 'distributor'      THEN 3
-          WHEN 'used_car_dealer'  THEN 4
-          WHEN 'agent_broker'     THEN 5
-          WHEN 'service_center'   THEN 6
-          WHEN 'spare_parts'      THEN 7
-          ELSE 8
-        END,
-        b.name`,
-  );
-  return rows;
+  return cachePublicRead('home:featured:v1', 300, async () => {
+    const rows = await query<FeaturedItem>(
+      `SELECT b.id, b.slug, b.name, b.name_ar, b.type_id,
+              bt.name AS typeName, bt.name_ar AS typeName_ar
+         FROM businesses b
+         LEFT JOIN business_types bt ON bt.id = b.type_id
+        WHERE b.parent_business_id IS NULL AND b.published = 1 AND b.status = 'active'
+          AND b.type_id <> 'factory'
+        ORDER BY
+          CASE b.type_id
+            WHEN 'vehicle_brand'   THEN 0
+            WHEN 'main_agency'      THEN 1
+            WHEN 'showroom'         THEN 2
+            WHEN 'distributor'      THEN 3
+            WHEN 'used_car_dealer'  THEN 4
+            WHEN 'agent_broker'     THEN 5
+            WHEN 'service_center'   THEN 6
+            WHEN 'spare_parts'      THEN 7
+            ELSE 8
+          END,
+          b.name`,
+    );
+    return rows;
+  });
 }
 
 export async function loadMinisite(
@@ -1704,6 +1713,13 @@ export async function loadMinisite(
     ? await loadModelServiceLinks(business.id, locale)
     : [];
   const socialLinks = await loadSocialLinks(business.id, null, true);
+  const relatedArticles = [
+    'vehicle_brand', 'vehicle_model', 'vehicle_trim',
+    'main_agency', 'distributor', 'showroom', 'agent_broker', 'used_car_dealer',
+  ].includes(business.type_id) &&
+    activeSection?.id === 'sec_1_identity'
+    ? await listRelatedBlogArticles(business.id, locale)
+    : [];
 
   return {
     locale,
@@ -1725,6 +1741,7 @@ export async function loadMinisite(
     specifications,
     active,
     activeSectionId: activeSection?.id ?? null,
+    relatedArticles,
     ancestry,
     fieldsIndex,
     claimed,

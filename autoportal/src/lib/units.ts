@@ -12,7 +12,7 @@
  *  - a missing fact reads as missing. Inventing a plausible number is how a
  *    marketplace teaches buyers to distrust it.
  */
-import { query, queryOne, parseJson } from '@/lib/db';
+import { cachePublicRead, query, queryOne, parseJson } from '@/lib/db';
 import {
   loadAuthoredShelves, contactFor,
   type AuthoredReading,
@@ -820,6 +820,8 @@ export interface SearchOpts {
   kind?: string;
   /** car | motorcycle | scooter | commercial */
   category?: string;
+  /** Sourced engine/powertrain type on a model or its trim. */
+  powertrain?: 'electric' | 'hybrid' | 'plug_in_hybrid' | 'diesel' | 'petrol' | 'lpg_cng';
   /** a vehicle seller type_id: showroom | used_car_dealer | agent_broker | distributor | main_agency. */
   sellerType?: string;
   yearFrom?: number;
@@ -838,6 +840,71 @@ interface SearchRow extends CardRow {
   brand_slug: string | null; brand_name: string | null; brand_name_ar: string | null;
   seller_type: string;
   vehicle_category: string;
+}
+
+type PowertrainFilter = NonNullable<SearchOpts['powertrain']>;
+
+const POWERTRAIN_PATTERNS: Record<PowertrainFilter, { include: string[]; exclude?: string[] }> = {
+  electric: { include: ['%electric%', '%bev%', '%كهربائي%', '%كهربائية%'] },
+  hybrid: { include: ['%hybrid%', '%hev%', '%mhev%', '%هايبرد%', '%هجين%'] },
+  plug_in_hybrid: { include: ['%phev%', '%plug-in hybrid%', '%plug in hybrid%', '%هايبرد قابل للشحن%', '%هجين قابل للشحن%'] },
+  diesel: { include: ['%diesel%', '%ديزل%'] },
+  petrol: {
+    include: ['%petrol%', '%gasoline%', '%بنزين%'],
+    exclude: ['%hybrid%', '%hev%', '%mhev%', '%phev%', '%هايبرد%', '%هجين%'],
+  },
+  lpg_cng: { include: ['%lpg%', '%cng%', '%غاز طبيعي%', '%غاز مسال%'] },
+};
+
+function powertrainText(alias: string): string {
+  const fields = [
+    '$.sec_auto_specs.fuel_type',
+    '$.sec_auto_specs.fuel_type_ar',
+    '$.sec_auto_specs.engine_type',
+    '$.sec_auto_specs.engine_type_ar',
+    '$.sec_auto_specs.engine',
+    '$.sec_auto_specs.engine_ar',
+    '$.sec_auto_specs.powertrain',
+    '$.sec_auto_engine.fuel_type',
+    '$.sec_auto_engine.engine_type',
+    '$.sec_auto_engine.powertrain',
+  ];
+  return `LOWER(${fields.map((field) => `COALESCE(json_extract(${alias}.custom_data, '${field}'), '')`).join(" || ' ' || ")})`;
+}
+
+function powertrainMatch(alias: string, filter: PowertrainFilter): { sql: string; params: string[] } {
+  const text = powertrainText(alias);
+  const pattern = POWERTRAIN_PATTERNS[filter];
+  const include = pattern.include.map(() => `${text} LIKE ?`).join(' OR ');
+  const exclude = (pattern.exclude ?? []).map(() => `${text} NOT LIKE ?`).join(' AND ');
+  return {
+    sql: `(${include})${exclude ? ` AND (${exclude})` : ''}`,
+    params: [...pattern.include, ...(pattern.exclude ?? [])],
+  };
+}
+
+function addModelPowertrainFilter(where: string[], params: unknown[], modelAlias: string, filter?: PowertrainFilter): void {
+  if (!filter) return;
+  const modelMatch = powertrainMatch(modelAlias, filter);
+  const trimMatch = powertrainMatch('pt', filter);
+  where.push(`(${modelMatch.sql} OR EXISTS (
+    SELECT 1 FROM businesses pt
+    WHERE pt.parent_business_id = ${modelAlias}.id
+      AND pt.type_id = 'vehicle_trim' AND pt.published = 1
+      AND ${trimMatch.sql}
+  ))`);
+  params.push(...modelMatch.params, ...trimMatch.params);
+}
+
+function addUnitPowertrainFilter(where: string[], params: unknown[], filter?: PowertrainFilter): void {
+  if (!filter) return;
+  const modelMatch = powertrainMatch('pt_model', filter);
+  const trimMatch = powertrainMatch('pt_trim', filter);
+  where.push(`(
+    EXISTS (SELECT 1 FROM businesses pt_model WHERE pt_model.id = u.model_business_id AND ${modelMatch.sql})
+    OR EXISTS (SELECT 1 FROM businesses pt_trim WHERE pt_trim.id = u.trim_business_id AND ${trimMatch.sql})
+  )`);
+  params.push(...modelMatch.params, ...trimMatch.params);
 }
 
 const SEARCH_SELECT = `SELECT u.id, u.slug, u.title, u.title_ar, u.unit_kind, u.status, u.vehicle_category,
@@ -861,6 +928,7 @@ function buildWhere(opts: SearchOpts): { sql: string; params: unknown[] } {
   if (opts.kind)    { w.push('u.unit_kind = ?'); p.push(opts.kind); }
   if (opts.category) { w.push('u.vehicle_category = ?'); p.push(opts.category); }
   if (opts.sellerType) { w.push('s.type_id = ?'); p.push(opts.sellerType); }
+  addUnitPowertrainFilter(w, p, opts.powertrain);
   if (opts.yearFrom)   { w.push('u.year >= ?'); p.push(opts.yearFrom); }
   if (opts.yearTo)     { w.push('u.year <= ?'); p.push(opts.yearTo); }
   if (opts.priceFrom)  { w.push('u.price_egp >= ?'); p.push(opts.priceFrom); }
@@ -891,6 +959,7 @@ export interface CatalogCard extends UnitCard {
   brandName: string | null;
   sellerType: string;
   vehicleCategory: string;
+  trimCount?: number;
 }
 
 async function toCatalogCards(rows: SearchRow[], locale: SiteLocale): Promise<CatalogCard[]> {
@@ -961,15 +1030,36 @@ export interface Facets {
   priceMax: number | null;
 }
 
-export async function catalogFacets(locale: SiteLocale): Promise<Facets> {
+export async function catalogFacets(locale: SiteLocale, powertrain?: PowertrainFilter): Promise<Facets> {
   const ar = locale === 'ar';
+  const brandsPromise = powertrain
+    ? (() => {
+        const where = [
+          "br.type_id = 'vehicle_brand'",
+          "br.published = 1",
+          "br.status = 'active'",
+          "m.type_id = 'vehicle_model'",
+          "m.published = 1",
+        ];
+        const params: unknown[] = [];
+        addModelPowertrainFilter(where, params, 'm', powertrain);
+        return query<{ slug: string; name: string; name_ar: string | null }>(
+          `SELECT DISTINCT br.slug, br.name, br.name_ar
+             FROM businesses br
+             JOIN businesses m ON m.parent_business_id = br.id
+            WHERE ${where.join(' AND ')}
+            ORDER BY COALESCE(br.name_ar, br.name)`,
+          params,
+        );
+      })()
+    : query<{ slug: string; name: string; name_ar: string | null }>(
+        `SELECT slug, name, name_ar
+           FROM businesses
+          WHERE type_id = 'vehicle_brand' AND published = 1 AND status = 'active'
+          ORDER BY COALESCE(name_ar, name)`,
+      );
   const [brands, kinds, categories, sellerTypes, bounds] = await Promise.all([
-    query<{ slug: string; name: string; name_ar: string | null }>(
-      `SELECT slug, name, name_ar
-         FROM businesses
-        WHERE type_id = 'vehicle_brand' AND published = 1
-        ORDER BY COALESCE(name_ar, name)`,
-    ),
+    brandsPromise,
     query<{ v: string }>(`SELECT DISTINCT unit_kind AS v FROM units WHERE published = 1 AND status <> 'inactive'`),
     query<{ v: string }>(`SELECT DISTINCT vehicle_category AS v FROM units WHERE published = 1 AND status <> 'inactive'`),
     query<{ v: string }>(
@@ -1010,6 +1100,7 @@ export async function searchCatalogModels(opts: SearchOpts): Promise<{ cards: Ca
   const ar = opts.locale === 'ar';
   const w: string[] = ["m.type_id = 'vehicle_model'", "m.published = 1"];
   const p: unknown[] = [];
+  addModelPowertrainFilter(w, p, 'm', opts.powertrain);
 
   if (opts.brand) {
     w.push("br.slug = ?");
@@ -1109,7 +1200,11 @@ export async function searchCatalogModels(opts: SearchOpts): Promise<{ cards: Ca
     const cat = (customData?.sec_1_identity?.category as string) || 'Sedan';
     const brandName = ar ? (r.brand_name_ar?.trim() || r.brand_name) : r.brand_name;
     const modelName = ar ? (r.name_ar?.trim() || r.name) : r.name;
-    const title = ar ? `${brandName} ${modelName}` : `${r.brand_name} ${r.name}`;
+    const hasBrandPrefix =
+      modelName.toLocaleLowerCase().startsWith(brandName.toLocaleLowerCase()) &&
+      (modelName.length === brandName.length || /\s/.test(modelName[brandName.length]));
+    const displayModelName = hasBrandPrefix ? modelName.slice(brandName.length).trim() : modelName;
+    const title = displayModelName ? `${brandName} ${displayModelName}` : brandName;
     const photoUrl = photoMap.get(r.id) ?? null;
 
     return {
@@ -1134,6 +1229,7 @@ export async function searchCatalogModels(opts: SearchOpts): Promise<{ cards: Ca
       brandName,
       sellerType: 'main_agency',
       vehicleCategory: cat,
+      trimCount: r.trim_count,
     };
   });
 
@@ -1151,6 +1247,10 @@ export interface BrandSummary {
 
 /** The public A→Z brand directory. Lists all verified automotive makes with their logos and stock. */
 export async function listBrands(locale: SiteLocale): Promise<BrandSummary[]> {
+  return cachePublicRead(`directory:brands:${locale}`, 300, () => listBrandsUncached(locale));
+}
+
+async function listBrandsUncached(locale: SiteLocale): Promise<BrandSummary[]> {
   const ar = locale === 'ar';
   const rows = await query<{
     slug: string;
@@ -1275,6 +1375,7 @@ export async function searchCatalogBrands(opts: SearchOpts): Promise<{ brands: B
     "m.published = 1",
   ];
   const modelP: unknown[] = [];
+  addModelPowertrainFilter(modelW, modelP, 'm', opts.powertrain);
 
   if (opts.brand) {
     brandW.push("br.slug = ?");
@@ -1368,6 +1469,7 @@ export async function searchCatalogBrands(opts: SearchOpts): Promise<{ brands: B
     "m.published = 1",
   ];
   const activeModelP: unknown[] = [...brandIds];
+  addModelPowertrainFilter(activeModelW, activeModelP, 'm', opts.powertrain);
 
   if (opts.category) {
     activeModelW.push("m.custom_data LIKE ?");
@@ -1454,7 +1556,7 @@ export async function searchCatalogBrands(opts: SearchOpts): Promise<{ brands: B
     slug: b.slug,
     name: b.name,
     nameAr: b.name_ar,
-    logoUrl: `https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset/logos/optimized/${b.slug}.svg`,
+    logoUrl: null,
     origin: null,
     models: modelsByBrand.get(b.id) || [],
     href: localePath(opts.locale, [b.slug]),

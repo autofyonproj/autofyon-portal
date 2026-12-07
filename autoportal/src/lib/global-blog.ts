@@ -1,5 +1,5 @@
 import { query, queryOne } from '@/lib/db';
-import type { SiteLocale } from '@/lib/site-locale';
+import { localePath, type SiteLocale } from '@/lib/site-locale';
 
 export interface GlobalBlogCategory {
   id: string;
@@ -30,6 +30,18 @@ export interface GlobalBlogPost {
   content: string;
   content_ar: string;
   featured_image_url: string | null;
+  featured_image_alt: string | null;
+  featured_image_alt_ar: string | null;
+  image_credit: string | null;
+  image_license: string | null;
+  source_name: string | null;
+  source_name_ar: string | null;
+  source_url: string | null;
+  source_published_at: string | null;
+  verified_at: string | null;
+  key_takeaways: string;
+  key_takeaways_ar: string;
+  carousel_order: number;
   author_name: string;
   category_id: string | null;
   status: 'draft' | 'published' | 'scheduled';
@@ -39,6 +51,8 @@ export interface GlobalBlogPost {
   seo_description: string | null;
   seo_description_ar: string | null;
   meta_keywords: string | null;
+  article_detail_url: string | null;
+  article_detail_url_ar: string | null;
   reading_time: number;
   view_count: number;
   created_at: string;
@@ -125,6 +139,83 @@ export async function listPublishedPosts(
       LIMIT ?`,
     params,
   );
+}
+
+export interface RelatedBlogArticle {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  publishedAt: string | null;
+  category: string | null;
+  featuredImageUrl: string | null;
+  featuredImageAlt: string | null;
+  sourceName: string | null;
+  sourceUrl: string | null;
+  sourcePublishedAt: string | null;
+  verifiedAt: string | null;
+  readingTime: number;
+  detailUrl: string;
+}
+
+function toRelatedArticle(post: GlobalBlogPost, locale: SiteLocale): RelatedBlogArticle {
+  return {
+    id: post.id,
+    slug: post.slug,
+    title: localized(post, 'title', 'title_ar', locale) || post.title,
+    excerpt: excerptFor(post, locale),
+    publishedAt: post.published_at,
+    category: (locale === 'ar'
+      ? post.category_name_ar?.trim() || post.category_name
+      : post.category_name) ?? null,
+    featuredImageUrl: post.featured_image_url,
+    featuredImageAlt: localized(post, 'featured_image_alt', 'featured_image_alt_ar', locale) || null,
+    sourceName: localized(post, 'source_name', 'source_name_ar', locale) || null,
+    sourceUrl: post.source_url,
+    sourcePublishedAt: post.source_published_at,
+    verifiedAt: post.verified_at,
+    readingTime: post.reading_time,
+    detailUrl: (locale === 'ar'
+      ? post.article_detail_url_ar || post.article_detail_url
+      : post.article_detail_url || post.article_detail_url_ar)
+      || localePath(locale, ['blog', post.slug]),
+  };
+}
+
+export async function listRelatedBlogArticles(
+  businessId: string,
+  locale: SiteLocale,
+  limit = 5,
+): Promise<RelatedBlogArticle[]> {
+  const posts = await query<GlobalBlogPost>(
+    `SELECT p.*, c.name AS category_name, c.name_ar AS category_name_ar, c.slug AS category_slug
+       FROM global_blog_post_business_targets target
+       JOIN global_blog_posts p ON p.id = target.post_id
+       LEFT JOIN global_blog_categories c ON c.id = p.category_id
+      WHERE target.business_id = ? AND ${visiblePostClause('p')}
+      ORDER BY COALESCE(p.published_at, p.created_at) DESC
+      LIMIT ?`,
+    [businessId, Math.min(Math.max(limit, 1), 20)],
+  );
+  return posts.map((post) => toRelatedArticle(post, locale));
+}
+
+export async function listHomepageCarouselArticles(
+  locale: SiteLocale,
+  limit = 8,
+): Promise<RelatedBlogArticle[]> {
+  const posts = await query<GlobalBlogPost>(
+    `SELECT p.*, c.name AS category_name, c.name_ar AS category_name_ar, c.slug AS category_slug
+       FROM global_blog_posts p
+       LEFT JOIN global_blog_categories c ON c.id = p.category_id
+      WHERE p.featured_in_home_carousel = 1 AND ${visiblePostClause('p')}
+      ORDER BY CASE WHEN p.carousel_order > 0 THEN 0 ELSE 1 END,
+               p.carousel_order ASC,
+               COALESCE(p.published_at, p.created_at) DESC
+      LIMIT ?`,
+    [Math.min(Math.max(limit, 1), 20)],
+  );
+  return posts.map((post) => toRelatedArticle(post, locale));
 }
 
 export async function getPublishedPost(slug: string): Promise<GlobalBlogPost | null> {

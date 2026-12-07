@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { BUSINESS_APPLICATIONS } from '@/lib/business-app-catalog';
+import { VENDOR_TYPE_GROUPS } from '@/lib/vendor-business-types';
 
 type Stage = 'loading' | 'invite' | 'otp' | 'profile' | 'review' | 'pending' | 'approved' | 'referral' | 'referral_success' | 'invalid';
 
@@ -28,6 +28,7 @@ interface InviteResponse {
   status: string;
   error?: string;
   prospectName?: string;
+  prospectCategoryKey?: string;
   prospectCity?: string;
   maskedPhone?: string;
   slug?: string | null;
@@ -54,12 +55,25 @@ const EMPTY_DRAFT: DraftData = {
   tagline: '',
   description: '',
   slug: '',
-  applicationIds: [],
+  applicationIds: ['marketplace'],
   publishConsent: false,
   phoneConsent: false,
   whatsappConsent: false,
   emailConsent: false,
 };
+
+const PROSPECT_TYPE_BY_CATEGORY: Record<string, string> = {
+  dealer: 'showroom',
+  showroom: 'showroom',
+  authorized_agent: 'main_agency',
+  distributor: 'distributor',
+  agent: 'agent_broker',
+  service_center: 'service_center',
+};
+
+function suggestedBusinessType(categoryKey?: string): string {
+  return PROSPECT_TYPE_BY_CATEGORY[categoryKey ?? ''] || 'showroom';
+}
 
 function initialSlug(name: string): string {
   const slug = name.toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim().replace(/[\s-]+/g, '-').slice(0, 50);
@@ -118,6 +132,7 @@ export default function VendorRegistrationPage() {
             ...current,
             companyName: data.prospectName || '',
             companyNameAr: data.prospectName || '',
+            typeId: suggestedBusinessType(data.prospectCategoryKey),
             city: data.prospectCity || '',
             slug: initialSlug(data.prospectName || ''),
           }));
@@ -260,17 +275,20 @@ export default function VendorRegistrationPage() {
 
         {stage === 'invite' && (
           <section className={cardClass}>
-            <p className="mb-3 inline-flex rounded-full bg-[#c4a265]/10 px-3 py-1 text-xs font-bold text-[#8b7340]">دعوة خاصة من AutoFyon</p>
-            <h1 className="text-2xl font-bold">ابدأ إعداد صفحة معرضكم</h1>
+            <p className="mb-3 inline-flex rounded-full bg-[#c4a265]/10 px-3 py-1 text-xs font-bold text-[#8b7340]">عرض مجاني خاص من AutoFyon</p>
+            <h1 className="text-2xl font-bold">اقبل العرض وأنشئ صفحة نشاطكم المجانية</h1>
             <p className="mt-3 text-sm leading-7 text-neutral-600">
               الدعوة مخصصة لـ <strong>{invite?.prospectName}</strong>{invite?.prospectCity ? ` في ${invite.prospectCity}` : ''}.
               سنرسل رمز التحقق إلى رقم التواصل المعتمد في سجل CRM: <bdi dir="ltr" className="font-mono">{invite?.maskedPhone}</bdi>.
               لا يمكن تغيير الرقم من هذا الرابط.
             </p>
+            <p className="mt-3 rounded-xl border border-emerald-700/20 bg-emerald-50 p-4 text-sm leading-6 text-emerald-950">
+              يشمل العرض صفحة مجانية مصممة حسب فئة نشاطكم والظهور في سوق AutoFyon. بعد تأكيد الرقم وإكمال الطلب، تراجع الإدارة البيانات وتفعّل المزايا المجانية؛ لا تُنشر الصفحة إلا بعد موافقتكم ومراجعة الإدارة.
+            </p>
             {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
             <form onSubmit={(event) => void sendOtp(event)} className="mt-6">
               <button disabled={loading} className="w-full rounded-xl bg-[#9b7131] px-5 py-4 font-bold text-white disabled:opacity-50">
-                {loading ? 'جارٍ إرسال الرمز...' : 'إرسال رمز التحقق إلى واتساب'}
+                {loading ? 'جارٍ إرسال الرمز...' : 'قبول العرض والمتابعة لتأكيد واتساب'}
               </button>
             </form>
           </section>
@@ -318,10 +336,11 @@ export default function VendorRegistrationPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-xs font-bold">نوع النشاط
                   <select value={draft.typeId} onChange={(event) => updateDraft('typeId', event.target.value)} className={inputClass}>
-                    <option value="showroom">معرض سيارات</option>
-                    <option value="distributor">موزع معتمد / وكالة</option>
-                    <option value="service_center">مركز صيانة</option>
-                    <option value="spare_parts">قطع غيار</option>
+                    {VENDOR_TYPE_GROUPS.map((group) => (
+                      <optgroup key={group.groupId} label={group.groupNameAr}>
+                        {group.types.map((type) => <option key={type.id} value={type.id}>{type.nameAr}</option>)}
+                      </optgroup>
+                    ))}
                   </select>
                 </label>
                 <label className="block text-xs font-bold">المدينة / المحافظة
@@ -346,25 +365,10 @@ export default function VendorRegistrationPage() {
                   <input required maxLength={60} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={draft.slug} onChange={(event) => updateDraft('slug', event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))} className="w-full px-3 py-3 text-sm focus:outline-none" />
                 </div>
               </label>
-              <fieldset className="space-y-3 rounded-xl border border-[#c4a265]/20 p-4">
-                <legend className="px-1 text-xs font-bold">تطبيقات إضافية (اختياري)</legend>
-                {BUSINESS_APPLICATIONS.map((application) => (
-                  <label key={application.id} className="flex items-start gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={draft.applicationIds.includes(application.id)}
-                      onChange={(event) => updateDraft(
-                        'applicationIds',
-                        event.target.checked
-                          ? [...draft.applicationIds, application.id]
-                          : draft.applicationIds.filter((id) => id !== application.id),
-                      )}
-                      className="mt-1"
-                    />
-                    <span>{application.nameAr}<small className="block text-neutral-500">{application.name}</small></span>
-                  </label>
-                ))}
-              </fieldset>
+              <div className="rounded-xl border border-emerald-700/20 bg-emerald-50 p-4 text-sm leading-6 text-emerald-950">
+                <strong>السوق مشمول مجاناً في هذا العرض.</strong>
+                <p className="mt-1">بعد موافقة الإدارة، يُفعّل تطبيق سوق المركبات ضمن باقتكم المجانية. لا يتضمن هذا العرض وحدات ERP المدفوعة.</p>
+              </div>
               <button disabled={loading} className="w-full rounded-xl bg-[#9b7131] px-5 py-4 font-bold text-white disabled:opacity-50">
                 {loading ? 'جارٍ حفظ المسودة...' : 'حفظ ومراجعة النشر'}
               </button>

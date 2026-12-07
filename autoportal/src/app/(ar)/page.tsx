@@ -3,15 +3,16 @@ import { headers } from 'next/headers';
 import { requirePlatformAdmin } from '@/lib/admin-auth';
 import { listFeatured } from '@/lib/minisite';
 import { loadPortalPageState, loadPublishedPortalContent } from '@/lib/portal-site';
+import { loadMarketInsights } from '@/lib/market-insights';
 import HomeListing from '@/components/HomeListing';
 
 // Data comes from D1 at request time; nothing here is statically prerendered.
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'أوتوفيون | AutoFyon — المنصة الأولى للسيارات ومعارض السيارات في مصر',
+  title: { absolute: 'أوتوفيون | سيارات ومعارض وحلول السيارات في مصر' },
   description:
-    'البوابة المركزية الأولى لسوق ومعارض السيارات في مصر: تصفح أحدث السيارات وأسعارها، اعثر على المعارض والوكلاء المعتمدين، وحلول إدارة المعارض المتطورة.',
+    'اكتشف أحدث السيارات والمعارض والوكلاء في مصر، وقارن المواصفات والأسعار، وتواصل مباشرة مع البائعين عبر AutoFyon.',
   alternates: {
     canonical: '/',
     languages: {
@@ -20,15 +21,28 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'أوتوفيون | AutoFyon — المنصة الأولى للسيارات ومعارض السيارات في مصر',
+    title: 'أوتوفيون | سيارات ومعارض وحلول السيارات في مصر',
     description:
-      'البوابة المركزية الأولى لسوق ومعارض السيارات في مصر: تصفح أحدث السيارات وأسعارها، اعثر على المعارض والوكلاء المعتمدين.',
+      'اكتشف أحدث السيارات والمعارض والوكلاء في مصر، وقارن المواصفات والأسعار، وتواصل مباشرة مع البائعين عبر AutoFyon.',
     url: 'https://autofyon.com',
+    images: [
+      {
+        url: '/brand/autofyon-logo-hd.jpg',
+        width: 1376,
+        height: 768,
+        alt: 'أوتوفيون — سيارات ومعارض السيارات في مصر',
+      },
+    ],
   },
 };
 
 export default async function ArabicHome({ searchParams }: { searchParams: Promise<{ preview?: string }> }) {
-  const [items, search, requestHeaders] = await Promise.all([listFeatured(), searchParams, headers()]);
+  const [items, marketInsights, search, requestHeaders] = await Promise.all([
+    listFeatured(),
+    loadMarketInsights('ar'),
+    searchParams,
+    headers(),
+  ]);
   const request = new Request('http://localhost/', { headers: Object.fromEntries(requestHeaders.entries()) });
   const isPreview = search.preview === '1' && !(await requirePlatformAdmin(request) instanceof Response);
   const content = isPreview ? (await loadPortalPageState()).draft : await loadPublishedPortalContent();
@@ -56,7 +70,7 @@ export default async function ArabicHome({ searchParams }: { searchParams: Promi
         '@type': 'Organization',
         '@id': 'https://autofyon.com/#organization',
         name: 'AutoFyon',
-        alternateName: 'أوتوفيون',
+        alternateName: 'أوتوفاي أون',
         url: 'https://autofyon.com',
         logo: {
           '@type': 'ImageObject',
@@ -73,7 +87,7 @@ export default async function ArabicHome({ searchParams }: { searchParams: Promi
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <HomeListing locale="ar" items={items} content={content} preview={isPreview} />
+      <HomeListing locale="ar" items={items} content={content} marketInsights={marketInsights} preview={isPreview} />
     </>
   );
 }

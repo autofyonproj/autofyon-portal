@@ -18,6 +18,7 @@ const CATEGORIES = [
 interface ParsedRow {
   name: string;
   phones: string;
+  mobile: string;
   whatsapp: string;
   city: string;
   category_key: string;
@@ -39,11 +40,12 @@ function parseCSV(raw: string, defaultCategory: string): ParsedRow[] {
 
   return dataLines.map((line) => {
     const cols = line.split(/\t|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map((c) => c.replace(/^"|"$/g, '').trim());
-    const [name = '', phones = '', whatsapp = '', city = '', category_key = '', brand = '', email = '', address = ''] = cols;
+    const [name = '', phones = '', whatsapp = '', city = '', category_key = '', brand = '', email = '', address = '', mobile = ''] = cols;
     const valid = name.length > 0 && name.length <= 200;
     return {
       name,
       phones,
+      mobile,
       whatsapp,
       city,
       category_key: category_key || defaultCategory,
@@ -69,6 +71,7 @@ export default function VendorImportPage() {
   // Manual form
   const [manualName, setManualName] = useState('');
   const [manualPhone, setManualPhone] = useState('');
+  const [manualMobile, setManualMobile] = useState('');
   const [manualWhatsapp, setManualWhatsapp] = useState('');
   const [manualCity, setManualCity] = useState('');
   const [manualCategory, setManualCategory] = useState('showroom');
@@ -122,6 +125,7 @@ export default function VendorImportPage() {
         body: JSON.stringify([{
           name: manualName,
           phones: manualPhone,
+          mobile: manualMobile,
           whatsapp: manualWhatsapp,
           city: manualCity,
           category_key: manualCategory,
@@ -135,7 +139,7 @@ export default function VendorImportPage() {
       if (!res.ok) throw new Error('فشل الحفظ');
       setManualResult(data.imported > 0 ? '✅ تم إضافة المعرض بنجاح' : '⚠️ المعرض موجود مسبقاً (مكرر)');
       if (data.imported > 0) {
-        setManualName(''); setManualPhone(''); setManualWhatsapp('');
+        setManualName(''); setManualPhone(''); setManualMobile(''); setManualWhatsapp('');
         setManualCity(''); setManualBrand(''); setManualEmail('');
       }
     } catch (e) {
@@ -189,7 +193,7 @@ export default function VendorImportPage() {
         <div>
           <h2 className="font-bold text-lg">استيراد CSV / Excel</h2>
           <p className="text-xs text-neutral-500 mt-1">
-            الأعمدة (بالترتيب): <code className="bg-black/5 px-1 rounded">اسم المعرض, هاتف, واتساب, مدينة, تصنيف, براند, إيميل, عنوان</code>
+            الأعمدة (بالترتيب): <code className="bg-black/5 px-1 rounded">اسم المعرض, هاتف, واتساب, مدينة, تصنيف, براند, إيميل, عنوان, جوال</code>
           </p>
           <p className="text-xs text-neutral-400 mt-0.5">يمكن الفصل بفاصلة أو TAB — السطر الأول يمكن أن يكون header</p>
         </div>
@@ -198,7 +202,7 @@ export default function VendorImportPage() {
           value={csv}
           onChange={(e) => setCsv(e.target.value)}
           rows={10}
-          placeholder={'معرض أوتو ون إيجيبت,01000000000,01000000000,القاهرة,showroom,مرسيدس,,\nمعرض النيل للسيارات,01111111111,,الجيزة,dealer,هيونداي,,'}
+          placeholder={'معرض أوتو ون إيجيبت,01000000000,01000000000,القاهرة,showroom,مرسيدس,,,01000000000\nمعرض النيل للسيارات,01111111111,,الجيزة,dealer,هيونداي,,,'}
           className="w-full rounded-lg border border-black/15 bg-black/[.02] px-4 py-3 font-mono text-sm"
           dir="ltr"
         />
@@ -262,7 +266,7 @@ export default function VendorImportPage() {
                     <tr key={i} className={`border-t border-black/5 ${row.valid ? '' : 'bg-red-50'}`}>
                       <td className="p-2 opacity-40">{i + 1}</td>
                       <td className="p-2 font-medium">{row.name || <span className="text-red-500">فارغ</span>}</td>
-                      <td className="p-2 font-mono opacity-70">{row.phones || row.whatsapp || '—'}</td>
+                      <td className="p-2 font-mono opacity-70">{[row.phones, row.mobile, row.whatsapp].filter(Boolean).join(' · ') || '—'}</td>
                       <td className="p-2 opacity-70">{row.city || '—'}</td>
                       <td className="p-2 opacity-70">{row.category_key}</td>
                       <td className="p-2">{row.valid ? <span className="text-green-600 font-bold">✓</span> : <span className="text-red-600 text-xs">{row.error}</span>}</td>
@@ -289,6 +293,10 @@ export default function VendorImportPage() {
           <label className="text-xs font-bold">
             رقم الهاتف
             <input value={manualPhone} onChange={(e) => setManualPhone(e.target.value)} className="mt-1 w-full rounded border px-3 py-2 text-sm font-normal" dir="ltr" placeholder="01000000000" />
+          </label>
+          <label className="text-xs font-bold">
+            رقم الجوال
+            <input value={manualMobile} onChange={(e) => setManualMobile(e.target.value)} className="mt-1 w-full rounded border px-3 py-2 text-sm font-normal" dir="ltr" placeholder="01000000000" />
           </label>
           <label className="text-xs font-bold">
             واتساب

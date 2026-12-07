@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="140" y1="50" x2="1420" y2="850" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#172B39"/>
+      <stop offset=".52" stop-color="#0B141D"/>
+      <stop offset="1" stop-color="#070A0E"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(650 0 0 400 1110 265)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C4A265" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#C4A265" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="road" x1="790" y1="557" x2="840" y2="900" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#17222B"/>
+      <stop offset="1" stop-color="#06080B"/>
+    </linearGradient>
+    <linearGradient id="car" x1="550" y1="565" x2="1190" y2="730" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#243746"/>
+      <stop offset=".58" stop-color="#111B24"/>
+      <stop offset="1" stop-color="#080D12"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="760" y1="563" x2="1040" y2="630" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9CB4BE" stop-opacity=".56"/>
+      <stop offset="1" stop-color="#426071" stop-opacity=".32"/>
+    </linearGradient>
+    <filter id="blur" x="550" y="350" width="1000" height="300" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="30"/>
+    </filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1600v900H0z"/>
+  <path fill="url(#glow)" d="M0 0h1600v900H0z"/>
+  <circle cx="1195" cy="292" r="106" fill="#D5B77F" fill-opacity=".12"/>
+  <circle cx="1195" cy="292" r="68" fill="#D5B77F" fill-opacity=".13"/>
+  <path d="M0 566h1600" stroke="#C4A265" stroke-opacity=".15"/>
+  <path d="m0 566 310-87 162 87 176-128 158 128 210-94 145 94 204-112 235 112v122H0V566Z" fill="#111B22" fill-opacity=".8"/>
+  <path d="M0 566h102v-66h48v66h45v-93h91v93h47v-48h72v48h44v-82h69v82h44v-58h87v58h50v-102h68v102h46v-72h82v72h53v-46h88v46h54v-85h71v85h53v-58h67v58h48v-97h82v97h57v-72h79v72h87v116H0V566Z" fill="#1C2A33" fill-opacity=".8"/>
+  <path d="M0 641c244-54 481-65 718-40 263 28 529 17 882-68v367H0V641Z" fill="url(#road)"/>
+  <path d="M0 690c327-45 567-41 810-4 224 34 466 24 790-42" stroke="#C4A265" stroke-opacity=".17" stroke-width="3"/>
+  <path d="M97 810c262-44 475-43 673-16m218 15c192 11 362-6 538-40" stroke="#E8D6B2" stroke-opacity=".18" stroke-width="4" stroke-linecap="round" stroke-dasharray="68 48"/>
+  <ellipse cx="872" cy="727" rx="395" ry="43" fill="#C4A265" fill-opacity=".18" filter="url(#blur)"/>
+  <path d="m555 680 40-67c22-37 47-57 96-70l95-25c42-11 71-32 99-63l52-58c23-25 43-34 83-34h47c34 0 56 13 74 40l72 107 62 41c31 20 48 46 55 83l8 44c3 17-8 29-25 31l-85 9H594c-25 0-48-15-39-38Z" fill="url(#car)" stroke="#D0B276" stroke-opacity=".48" stroke-width="4"/>
+  <path d="m763 537 83-24c34-10 55-27 79-54l40-46c14-16 29-22 52-22h47c20 0 33 8 45 26l67 102-413 18Z" fill="url(#glass)" stroke="#D6C08F" stroke-opacity=".33" stroke-width="3"/>
+  <path d="m983 414-59 70c-15 18-30 30-54 37l-47 14 29-14c25-12 42-29 60-50l45-54c9-11 18-16 32-19h-6Z" fill="#DBE2E2" fill-opacity=".2"/>
+  <path d="m1084 418 54 100 79 4-61-92c-13-19-29-28-51-28h-28l7 16Z" fill="#C4A265" fill-opacity=".24"/>
+  <path d="m574 648 52 5-23 27h-45l16-32Zm562 42 100-4 26 26-121 9-5-31Z" fill="#E4C987"/>
+  <path d="M642 697c0-57 43-100 98-100s99 43 99 100-44 101-99 101-98-44-98-101Zm429 0c0-57 43-100 98-100s99 43 99 100-44 101-99 101-98-44-98-101Z" fill="#080C10" stroke="#A8B3B7" stroke-opacity=".66" stroke-width="9"/>
+  <path d="M686 697c0-32 24-57 54-57 31 0 55 25 55 57s-24 57-55 57c-30 0-54-25-54-57Zm429 0c0-32 24-57 54-57 31 0 55 25 55 57s-24 57-55 57c-30 0-54-25-54-57Z" fill="#18232A" stroke="#C4A265" stroke-opacity=".64" stroke-width="5"/>
+  <path d="M740 659v76m-38-38h76m337-38v76m-38-38h76" stroke="#CAD1D0" stroke-opacity=".35" stroke-width="4"/>
+  <path d="M0 0h1600v900H0z" fill="url(#glow)" opacity=".28"/>
+</svg>

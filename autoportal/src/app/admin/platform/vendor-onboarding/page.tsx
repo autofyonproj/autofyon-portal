@@ -30,10 +30,14 @@ export default async function VendorOnboardingPage() {
             p.name AS prospect_name,
             d.company_name, d.company_name_ar, d.type_id, d.city, d.address, d.email,
             d.slug, d.tagline, d.description, d.publish_consent, d.phone_consent,
-            d.whatsapp_consent, d.email_consent
+            d.whatsapp_consent, d.email_consent, b.published AS business_published,
+            l.published AS landing_published,
+            CASE WHEN l.business_id IS NULL THEN 0 ELSE 1 END AS landing_exists
        FROM vendor_registration_invites i
        JOIN vendor_prospects p ON p.id = i.prospect_id
   LEFT JOIN vendor_onboarding_drafts d ON d.invite_id = i.id
+  LEFT JOIN businesses b ON b.id = i.business_id
+  LEFT JOIN autofyon_media_landings l ON l.business_id = b.id
       ORDER BY CASE i.status
         WHEN 'submitted' THEN 0
         WHEN 'changes_requested' THEN 1
@@ -75,7 +79,7 @@ export default async function VendorOnboardingPage() {
           <p className="text-sm text-neutral-500">Platform admin · private CRM workflow</p>
           <h1 className="mt-1 text-2xl font-bold">Dealer invitations &amp; onboarding</h1>
           <p className="mt-2 max-w-3xl text-sm text-neutral-600">
-            Review verified dealer submissions, consent choices, and page details. A page is published only when you approve it.
+            Review verified submissions, consent choices, and category-specific page details. Approval activates the free tier and marketplace access, then publishes the page only when the dealer has consented.
           </p>
         </div>
         <div className="rounded-xl border border-amber-700/20 bg-amber-50 px-4 py-3 text-sm">

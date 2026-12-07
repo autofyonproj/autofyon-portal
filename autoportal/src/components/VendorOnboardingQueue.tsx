@@ -26,6 +26,9 @@ export interface VendorOnboardingRow {
   phone_consent: number | null;
   whatsapp_consent: number | null;
   email_consent: number | null;
+  business_published: number | null;
+  landing_published: number | null;
+  landing_exists: number;
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -33,7 +36,7 @@ const STATUS_LABELS: Record<string, string> = {
   verified: 'تم التحقق من الهاتف',
   changes_requested: 'مطلوب استكمال تعديلات',
   submitted: 'بانتظار مراجعة الإدارة',
-  approved: 'معتمد ومنشور',
+  approved: 'معتمد',
   rejected: 'مرفوض',
   revoked: 'ملغي',
   expired: 'منتهي الصلاحية',
@@ -50,7 +53,7 @@ export default function VendorOnboardingQueue({ initialRows }: { initialRows: Ve
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
-  async function review(row: VendorOnboardingRow, action: 'approve' | 'request_changes' | 'reject' | 'revoke') {
+  async function review(row: VendorOnboardingRow, action: 'approve' | 'request_changes' | 'reject' | 'revoke' | 'publish' | 'unpublish') {
     setBusyId(row.id);
     setError('');
     setMessage('');
@@ -60,10 +63,28 @@ export default function VendorOnboardingQueue({ initialRows }: { initialRows: Ve
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, note: notes[row.id] || '' }),
       });
-      const data = await response.json() as { error?: string; status?: string };
+      const data = await response.json() as {
+        error?: string;
+        status?: string;
+        published?: boolean;
+        businessPublished?: number | null;
+        landingPublished?: number | null;
+        landingExists?: number;
+      };
       if (!response.ok) throw new Error(data.error || 'تعذر تحديث الطلب');
-      setRows((current) => current.map((item) => item.id === row.id ? { ...item, status: data.status || item.status, decision_note: notes[row.id] || '' } : item));
-      setMessage(action === 'approve' ? 'تم اعتماد الصفحة ونشرها.' : action === 'request_changes' ? 'تم طلب استكمال التعديلات.' : action === 'reject' ? 'تم رفض الطلب.' : 'تم إلغاء الدعوة.');
+      setRows((current) => current.map((item) => item.id === row.id ? {
+        ...item,
+        status: data.status || item.status,
+        business_published: data.businessPublished === undefined ? item.business_published : data.businessPublished,
+        landing_published: data.landingPublished === undefined ? item.landing_published : data.landingPublished,
+        landing_exists: data.landingExists === undefined ? item.landing_exists : data.landingExists,
+        decision_note: notes[row.id] || '',
+      } : item));
+      setMessage(action === 'approve' ? 'تم اعتماد طلب التسجيل.' :
+        action === 'publish' ? 'تم نشر صفحة النشاط للعامة.' :
+          action === 'unpublish' ? 'تم إخفاء صفحة النشاط عن العامة.' :
+            action === 'request_changes' ? 'تم طلب استكمال التعديلات.' :
+              action === 'reject' ? 'تم رفض الطلب.' : 'تم إلغاء الدعوة.');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'تعذر تحديث الطلب');
     } finally {
@@ -109,6 +130,14 @@ export default function VendorOnboardingQueue({ initialRows }: { initialRows: Ve
             {consentLabel(row.whatsapp_consent, 'إظهار واتساب')}
             {consentLabel(row.email_consent, 'إظهار البريد')}
           </ul>
+          {row.status === 'approved' && (
+            <p className="text-xs font-semibold">
+              الظهور العام:{' '}
+              {row.business_published === 1 && row.landing_published === 1
+                ? <span className="text-emerald-700">منشور</span>
+                : <span className="text-neutral-500">مخفي</span>}
+            </p>
+          )}
 
           {row.decision_note && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900"><strong>ملاحظة الإدارة:</strong> {row.decision_note}</p>}
           <label className="block text-xs font-bold">ملاحظة أو طلب تعديل
@@ -129,10 +158,33 @@ export default function VendorOnboardingQueue({ initialRows }: { initialRows: Ve
                 <button disabled={busyId === row.id} onClick={() => void review(row, 'reject')} className="rounded-lg border border-red-700/30 bg-red-50 px-4 py-2 text-xs font-bold text-red-800 disabled:opacity-50">رفض الطلب</button>
               </>
             )}
+            {row.status === 'approved' && row.landing_exists === 1 && (
+              row.business_published === 1 && row.landing_published === 1 ? (
+                <button
+                  disabled={busyId === row.id}
+                  onClick={() => void review(row, 'unpublish')}
+                  className="rounded-lg border border-amber-700/30 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-900 disabled:opacity-50"
+                >
+                  إخفاء الصفحة عن العامة
+                </button>
+              ) : (
+                <button
+                  disabled={busyId === row.id || row.publish_consent !== 1}
+                  onClick={() => void review(row, 'publish')}
+                  className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+                  title={row.publish_consent !== 1 ? 'يتطلب النشر موافقة البائع' : undefined}
+                >
+                  نشر الصفحة للعامة
+                </button>
+              )
+            )}
             {['invited', 'verified', 'changes_requested'].includes(row.status) && (
               <button disabled={busyId === row.id} onClick={() => void review(row, 'revoke')} className="rounded-lg border border-red-700/30 px-4 py-2 text-xs font-bold text-red-800 disabled:opacity-50">إلغاء الدعوة</button>
             )}
-            {row.status === 'approved' && row.slug && <a href={`/p/${encodeURIComponent(row.slug)}`} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-black px-4 py-2 text-xs font-bold text-white">فتح الصفحة المنشورة ↗</a>}
+            {row.status === 'approved' && row.slug &&
+              row.business_published === 1 && row.landing_published === 1 && row.landing_exists === 1 && (
+                <a href={`/p/${encodeURIComponent(row.slug)}`} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-black px-4 py-2 text-xs font-bold text-white">فتح الصفحة المنشورة ↗</a>
+              )}
           </div>
         </article>
       ))}

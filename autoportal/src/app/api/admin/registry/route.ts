@@ -5,6 +5,7 @@ import { assertNesting, loadTypeRule, TypologyError } from '@/lib/typology';
 import { resolveSections } from '@/lib/minisite';
 import { parseCustomDomain } from '@/lib/custom-domain';
 import { isVendorTierId } from '@/lib/tiers';
+import { canonicalVendorIdentityData, findCanonicalVendorMatch } from '@/lib/vendor-reconciliation';
 
 
 function slugify(text: string): string {
@@ -39,6 +40,10 @@ export async function POST(req: NextRequest) {
       published = 1,
       initial_values = {},
     } = body;
+    const initialValues: Record<string, unknown> =
+      initial_values && typeof initial_values === 'object' && !Array.isArray(initial_values)
+        ? initial_values as Record<string, unknown>
+        : {};
 
     if (!type_id || !name) {
       return NextResponse.json({ error: 'type_id and name are required' }, { status: 400 });
@@ -58,16 +63,6 @@ export async function POST(req: NextRequest) {
     const typeRule = await loadTypeRule(type_id);
     if (!typeRule) {
       return NextResponse.json({ error: `نوع النشاط أو المركبة "${type_id}" غير مسجل في النظام` }, { status: 400 });
-    }
-
-    if (parsedDomain.domain) {
-      const domainConflict = await queryOne<{ id: string }>(
-        'SELECT id FROM businesses WHERE lower(custom_domain) IN (?, ?) LIMIT 1',
-        [parsedDomain.domain, `www.${parsedDomain.domain}`],
-      );
-      if (domainConflict) {
-        return NextResponse.json({ error: 'This custom domain is already assigned to another site.' }, { status: 409 });
-      }
     }
 
     // 1. Enforce Nesting Policy
@@ -90,8 +85,116 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 2. Resolve Unique Slug
     const baseSlug = customSlug ? slugify(customSlug) : slugify(name);
+    const normalizedName = typeof name === 'string' ? name.trim() : '';
+    const readIdentityValue = (...values: unknown[]): string | undefined => {
+      const value = values.find((candidate) => typeof candidate === 'string' && candidate.trim());
+      return typeof value === 'string' ? value.trim() : undefined;
+    };
+    const legacyIdentity = initialValues.sec_1_identity && typeof initialValues.sec_1_identity === 'object'
+      ? initialValues.sec_1_identity as Record<string, unknown>
+      : {};
+    const vendorIdentity = initialValues.sec_vendor_identity && typeof initialValues.sec_vendor_identity === 'object'
+      ? initialValues.sec_vendor_identity as Record<string, unknown>
+      : {};
+    const showroomIdentity = initialValues.sec_auto_showroom && typeof initialValues.sec_auto_showroom === 'object'
+      ? initialValues.sec_auto_showroom as Record<string, unknown>
+      : {};
+    const isCanonicalVendorType = typeRule.vendor_claimable === 1 &&
+      ['main_agency', 'distributor', 'authorized_agent', 'showroom', 'service_center'].includes(type_id);
+    let canonicalMatch = null;
+    if (isCanonicalVendorType) {
+      try {
+        canonicalMatch = await findCanonicalVendorMatch({
+          name: normalizedName,
+          name_ar: typeof name_ar === 'string' ? name_ar : undefined,
+          slug: baseSlug || undefined,
+          type_id,
+          parent_business_id: parent_business_id || null,
+          phone: readIdentityValue(vendorIdentity.phone, legacyIdentity.phone, showroomIdentity.phone, showroomIdentity.whatsapp),
+          website: readIdentityValue(vendorIdentity.website, legacyIdentity.official_website),
+          address: readIdentityValue(vendorIdentity.address, legacyIdentity.address),
+          city: readIdentityValue(vendorIdentity.city, legacyIdentity.city),
+          governorate: readIdentityValue(vendorIdentity.governorate, legacyIdentity.governorate),
+        }, {
+          isBranch: ['showroom', 'service_center'].includes(type_id),
+          parentId: parent_business_id || null,
+        });
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : 'Vendor identity conflict';
+        return NextResponse.json({ error: detail }, { status: 409 });
+      }
+    }
+
+    if (parsedDomain.domain) {
+      const domainConflict = await queryOne<{ id: string }>(
+        `SELECT id FROM businesses
+          WHERE lower(custom_domain) IN (?, ?)
+            AND (? IS NULL OR id <> ?)
+          LIMIT 1`,
+        [parsedDomain.domain, `www.${parsedDomain.domain}`, canonicalMatch?.id ?? null, canonicalMatch?.id ?? null],
+      );
+      if (domainConflict) {
+        return NextResponse.json({ error: 'This custom domain is already assigned to another site.' }, { status: 409 });
+      }
+    }
+
+    if (canonicalMatch) {
+      const vendorData = await canonicalVendorIdentityData(
+        canonicalMatch.custom_data,
+        {
+          id: canonicalMatch.id,
+          name: normalizedName,
+          name_ar: typeof name_ar === 'string' ? name_ar : undefined,
+          slug: canonicalMatch.slug,
+          type_id,
+          parent_business_id: parent_business_id || null,
+          phone: readIdentityValue(vendorIdentity.phone, legacyIdentity.phone, showroomIdentity.phone, showroomIdentity.whatsapp),
+          website: readIdentityValue(vendorIdentity.website, legacyIdentity.official_website),
+          address: readIdentityValue(vendorIdentity.address, legacyIdentity.address),
+          city: readIdentityValue(vendorIdentity.city, legacyIdentity.city),
+          governorate: readIdentityValue(vendorIdentity.governorate, legacyIdentity.governorate),
+        },
+        ['main_agency', 'distributor', 'authorized_agent'].includes(type_id),
+      );
+      const customDataPatch = { ...initialValues, ...vendorData };
+      await execute(
+        `UPDATE businesses
+            SET name = ?, name_ar = COALESCE(?, name_ar),
+                custom_data = json_patch(COALESCE(custom_data, '{}'), ?),
+                updated_at = CURRENT_TIMESTAMP
+          WHERE id = ?`,
+        [
+          normalizedName,
+          typeof name_ar === 'string' && name_ar.trim() ? name_ar.trim() : null,
+          JSON.stringify(customDataPatch),
+          canonicalMatch.id,
+        ],
+      );
+      const resolvedShelves = await resolveSections(type_id);
+      const shelfIds = resolvedShelves.map((section) => section.id);
+      return NextResponse.json({
+        ok: true,
+        message: 'Existing canonical business matched and updated.',
+        matched_existing: true,
+        node: {
+          id: canonicalMatch.id,
+          name: normalizedName,
+          slug: canonicalMatch.slug,
+          type_id,
+          vendor_claimable: typeRule.vendor_claimable,
+          website_policy: {
+            minisite_mode: 'standalone',
+            shelves_count: shelfIds.length,
+            shelves: shelfIds,
+            public_url: `/${canonicalMatch.slug}`,
+            en_url: `/en/${canonicalMatch.slug}`,
+          },
+        },
+      });
+    }
+
+    // 2. Resolve Unique Slug
     let finalSlug = baseSlug || `node-${Date.now().toString().slice(-6)}`;
     const existingSlug = await queryOne<{ id: string }>('SELECT id FROM businesses WHERE slug = ?', [finalSlug]);
     if (existingSlug) {
@@ -111,7 +214,7 @@ export async function POST(req: NextRequest) {
         tagline: isVehicle ? 'طراز معتمد رسمياً في مصر' : 'عضو معتمد في شبكة السيارات المصرية',
         tagline_ar: isVehicle ? 'طراز معتمد رسمياً في مصر' : 'عضو معتمد في شبكة السيارات المصرية',
       },
-      ...initial_values,
+      ...initialValues,
     };
 
     const businessId = `biz_${type_id.slice(0, 4)}_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 6)}`;

@@ -3,14 +3,15 @@ import { headers } from 'next/headers';
 import { requirePlatformAdmin } from '@/lib/admin-auth';
 import { listFeatured } from '@/lib/minisite';
 import { loadPortalPageState, loadPublishedPortalContent } from '@/lib/portal-site';
+import { loadMarketInsights } from '@/lib/market-insights';
 import HomeListing from '@/components/HomeListing';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'AutoFyon — Premier Automotive & Dealerships Portal in Egypt',
+  title: { absolute: 'AutoFyon | Discover Cars and Dealerships in Egypt' },
   description:
-    'The premier central portal for Egypt\'s automotive market and car dealerships. Explore cars, verified showrooms, dealers, and automotive management solutions.',
+    'Explore cars, dealerships, and authorized agents across Egypt. Compare vehicle details and prices, then contact sellers directly through AutoFyon.',
   alternates: {
     canonical: '/en',
     languages: {
@@ -19,15 +20,28 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'AutoFyon — Premier Automotive & Dealerships Portal in Egypt',
+    title: 'AutoFyon | Discover Cars and Dealerships in Egypt',
     description:
-      'The premier central portal for Egypt\'s automotive market and car dealerships.',
+      'Explore cars, dealerships, and authorized agents across Egypt. Compare vehicle details and prices, then contact sellers directly through AutoFyon.',
     url: 'https://autofyon.com/en',
+    images: [
+      {
+        url: '/brand/autofyon-logo-hd.jpg',
+        width: 1376,
+        height: 768,
+        alt: 'AutoFyon — cars and dealerships in Egypt',
+      },
+    ],
   },
 };
 
 export default async function EnglishHome({ searchParams }: { searchParams: Promise<{ preview?: string }> }) {
-  const [items, search, requestHeaders] = await Promise.all([listFeatured(), searchParams, headers()]);
+  const [items, marketInsights, search, requestHeaders] = await Promise.all([
+    listFeatured(),
+    loadMarketInsights('en'),
+    searchParams,
+    headers(),
+  ]);
   const request = new Request('http://localhost/en', { headers: Object.fromEntries(requestHeaders.entries()) });
   const isPreview = search.preview === '1' && !(await requirePlatformAdmin(request) instanceof Response);
   const content = isPreview ? (await loadPortalPageState()).draft : await loadPublishedPortalContent();
@@ -47,7 +61,7 @@ export default async function EnglishHome({ searchParams }: { searchParams: Prom
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <HomeListing locale="en" items={items} content={content} preview={isPreview} />
+      <HomeListing locale="en" items={items} content={content} marketInsights={marketInsights} preview={isPreview} />
     </>
   );
 }

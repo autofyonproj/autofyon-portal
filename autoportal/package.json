@@ -19,6 +19,7 @@
         "db:migrate:local": "wrangler d1 migrations apply autoportal-d1 --local",
         "db:migrate:remote": "wrangler d1 migrations apply autoportal-d1 --remote",
         "db:seed:local": "wrangler d1 execute autoportal-d1 --local --file=./migrations/0003_demo_seed.sql",
+        "db:sync-public-catalog:local": "node scripts/sync_public_catalog_local.js --apply-local",
         "media:create": "wrangler r2 bucket create autoportal-media",
         "smoke:local": "wrangler d1 migrations apply autoportal-d1 --local && next dev",
         "db:count:local": "wrangler d1 execute autoportal-d1 --local --command \"SELECT (SELECT count(*) FROM businesses) AS businesses, (SELECT count(*) FROM business_relationships) AS edges, (SELECT count(*) FROM vendor_gallery) AS gallery\"",
@@ -27,7 +28,10 @@
         "typecheck": "tsc --noEmit",
         "gallery:check": "node scripts/gallery-integrity-check.mjs",
         "gallery:fix": "node scripts/gallery-integrity-check.mjs --fix",
-        "gallery:audit": "node scripts/gallery-integrity-check.mjs --verbose"
+        "gallery:audit": "node scripts/gallery-integrity-check.mjs --verbose",
+        "kia:convert": "node scripts/convert_kia_workbook.js",
+        "llm:local": "node scripts/llm_brand_ingestion.js --provider local",
+        "llm:production": "node scripts/llm_brand_ingestion.js --provider production"
     },
     "dependencies": {
         "@opennextjs/cloudflare": "^1.20.15",

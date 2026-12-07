@@ -21,6 +21,7 @@ interface SearchParams {
   city?: string;
   brand?: string;
   contact?: string;
+  mobile?: string;
   offer?: string;
   status?: string;
   duplicates?: string;
@@ -54,6 +55,14 @@ export default async function VendorProspectsPage({
   if (filters.brand) { where.push('brand = ?'); values.push(filters.brand); }
   if (filters.contact === 'yes') where.push('has_phone = 1');
   if (filters.contact === 'no') where.push('has_phone = 0');
+  const hasMobile = `(
+    COALESCE(json_extract(phones, '$.whatsapp'), '') <> ''
+    OR COALESCE(json_extract(phones, '$.mobile'), '') <> ''
+    OR COALESCE(json_extract(phones, '$.mobile1'), '') <> ''
+    OR COALESCE(json_extract(phones, '$.mobile2'), '') <> ''
+  )`;
+  if (filters.mobile === 'yes') where.push(hasMobile);
+  if (filters.mobile === 'no') where.push(`NOT ${hasMobile}`);
   if (filters.offer === 'eligible') where.push('free_offer_eligible = 1');
   if (filters.offer === 'not_eligible') where.push('free_offer_eligible = 0');
   if (validStatus) { where.push('campaign_status = ?'); values.push(filters.status); }
@@ -176,6 +185,11 @@ export default async function VendorProspectsPage({
             <option value="">Any</option><option value="yes">Yes</option><option value="no">No</option>
           </select>
         </label>
+        <label className="text-xs font-bold">Mobile / WhatsApp number
+          <select name="mobile" defaultValue={filters.mobile ?? ''} className="mt-1 w-full rounded border px-3 py-2 text-sm font-normal">
+            <option value="">Any</option><option value="yes">Available</option><option value="no">Not available</option>
+          </select>
+        </label>
         <label className="text-xs font-bold">Free-offer eligibility
           <select name="offer" defaultValue={filters.offer ?? ''} className="mt-1 w-full rounded border px-3 py-2 text-sm font-normal">
             <option value="">Any</option><option value="eligible">Eligible cohort</option><option value="not_eligible">Outside current cohort</option>
@@ -212,8 +226,12 @@ export default async function VendorProspectsPage({
               let phones: Record<string, string> = {};
               try { phones = JSON.parse(prospect.phones) as Record<string, string>; } catch { phones = {}; }
               const phoneText = Object.entries(phones)
-                .filter(([key, value]) => ['phone1', 'phone2', 'phone3', 'mobile1', 'mobile2'].includes(key) && Boolean(value))
+                .filter(([key, value]) => ['phone1', 'phone2', 'phone3'].includes(key) && Boolean(value))
                 .map(([, value]) => value)
+                .join(' · ');
+              const mobileText = Object.entries(phones)
+                .filter(([key, value]) => ['whatsapp', 'mobile', 'mobile1', 'mobile2'].includes(key) && Boolean(value))
+                .map(([key, value]) => `${key === 'whatsapp' ? 'WhatsApp' : 'Mobile'}: ${value}`)
                 .join(' · ');
               const supplementaryContact = Object.entries(phones)
                 .filter(([key, value]) => ['fax', 'other'].includes(key) && Boolean(value))
@@ -235,7 +253,9 @@ export default async function VendorProspectsPage({
                     {prospect.brand ? <p className="mt-1 text-xs opacity-60">Brand: {prospect.brand}</p> : null}
                   </td>
                   <td className="p-3 text-xs">
-                    {phoneText ? <p>{phoneText}</p> : <p className="text-amber-800">No phone</p>}
+                    {phoneText || mobileText ? null : <p className="text-amber-800">No phone</p>}
+                    {phoneText ? <p>{phoneText}</p> : null}
+                    {mobileText ? <p className="mt-1">{mobileText}</p> : null}
                     {supplementaryContact ? <p className="mt-1 opacity-70">{supplementaryContact}</p> : null}
                     {prospect.email ? <p className="mt-1">{prospect.email}</p> : null}
                     {prospect.contact_name ? <p className="mt-1 opacity-60">{prospect.contact_name}</p> : null}

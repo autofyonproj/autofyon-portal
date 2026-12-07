@@ -64,9 +64,9 @@ export const metadata: Metadata = {
       "البوابة المركزية الأولى لسوق ومعارض السيارات في مصر: استكشاف السيارات، شبكة المعارض المعتمدة، وبرامج إدارة المعارض المتطورة.",
     images: [
       {
-        url: "/brand/autofyon-logo-dark.png",
-        width: 1200,
-        height: 630,
+        url: "/brand/autofyon-logo-hd.jpg",
+        width: 1376,
+        height: 768,
         alt: "AutoFyon.com — منصة سوق ومعارض السيارات في مصر",
       },
     ],
@@ -76,7 +76,7 @@ export const metadata: Metadata = {
     title: "أوتوفيون | AutoFyon — المنصة الأولى للسيارات في مصر",
     description:
       "البوابة المركزية الأولى لسوق ومعارض السيارات في مصر. استكشف السيارات والمعارض وحلول الإدارة المتكاملة.",
-    images: ["/brand/autofyon-logo-dark.png"],
+    images: ["/brand/autofyon-logo-hd.jpg"],
   },
   robots: {
     index: true,

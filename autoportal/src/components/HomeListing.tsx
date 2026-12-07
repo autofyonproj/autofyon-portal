@@ -5,6 +5,10 @@ import Link from 'next/link';
 import { localePath, localeDir, type SiteLocale } from '@/lib/site-locale';
 import type { FeaturedItem } from '@/lib/minisite';
 import type { PortalPageContent } from '@/lib/portal-site';
+import type { MarketInsightsData } from '@/lib/market-insights';
+import MarketInsights from '@/components/MarketInsights';
+import GalleryCarousel from '@/components/GalleryCarousel';
+import type { Slide } from '@/lib/minisite';
 import {
   IconDiamond, IconStar, IconDownload, IconBuilding, IconTag,
   IconCar, IconLock, IconCheck, IconSearch, IconGlobe, IconUsers,
@@ -15,11 +19,13 @@ export default function HomeListing({
   locale,
   items,
   content,
+  marketInsights,
   preview = false,
 }: {
   locale: SiteLocale;
   items: FeaturedItem[];
   content: PortalPageContent;
+  marketInsights: MarketInsightsData;
   preview?: boolean;
 }) {
   const isAr = locale === 'ar';
@@ -28,6 +34,29 @@ export default function HomeListing({
   const brands = items.filter((item) => item.type_id === 'vehicle_brand');
   const showrooms = items.filter((item) => item.type_id !== 'vehicle_brand');
   const copy = content[locale];
+  const homepageStorySlides: Slide[] = marketInsights.homepageCarouselArticles.map((article, index) => ({
+    id: `homepage-article-${article.id}`,
+    mediaType: 'image',
+    videoId: null,
+    animation: 'kenburns',
+    contentPosition: 'bottom-start',
+    fieldKey: '',
+    fieldSectionId: '',
+    eyebrow: article.category || (isAr ? 'أخبار وتحليلات' : 'News & Analysis'),
+    title: article.title,
+    note: article.excerpt || null,
+    imageAlt: article.featuredImageAlt || article.title,
+    sourceName: article.sourceName,
+    sourceUrl: article.sourceUrl,
+    sourcePublishedAt: article.sourcePublishedAt || article.publishedAt,
+    readingTime: article.readingTime,
+    url: article.featuredImageUrl || '/images/market-news-egypt.svg',
+    isHero: index === 0 ? 1 : 0,
+    placeholder: false,
+    ctaLink: article.detailUrl,
+    ctaText: isAr ? 'اقرأ التحليل كاملاً' : 'Read the full story',
+    watermark: 'AutoFyon · autofyon.com',
+  }));
 
   return (
     <main dir={localeDir(locale)} lang={locale} style={{ backgroundColor: content.backgroundColor, '--portal-accent': content.accentColor } as React.CSSProperties} className="min-h-screen bg-[#07090c] text-[#f0f4f8] selection:bg-[#c4a265] selection:text-black font-['Cairo',sans-serif]">
@@ -39,6 +68,23 @@ export default function HomeListing({
         {/* Subtle Gold Glow Ornaments */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[300px] bg-[#c4a265]/10 blur-[120px] pointer-events-none rounded-full" />
         <div className="absolute -top-32 right-10 w-96 h-96 bg-[#c4a265]/5 blur-[100px] pointer-events-none rounded-full" />
+
+        {homepageStorySlides.length ? (
+          <div className="homepage-news-hero relative z-10 mx-auto max-w-7xl px-6 pb-10">
+            <GalleryCarousel
+              slides={homepageStorySlides}
+              locale={locale}
+              label={isAr ? 'أخبار وتحليلات أوتوفيون' : 'AutoFyon news and analysis'}
+              defaults={{
+                carouselType: 'cinematic',
+                aspect: '21 / 9',
+                interval: 8000,
+                accent: content.accentColor,
+                autoPlay: true,
+              }}
+            />
+          </div>
+        ) : null}
 
         <div className="max-w-7xl mx-auto px-6 relative z-10 text-center">
           {/* Eyebrow Badge */}
@@ -55,6 +101,28 @@ export default function HomeListing({
           <p className="mt-6 text-base md:text-lg text-[#94a3b8] max-w-2xl mx-auto leading-relaxed">
             {copy.description}
           </p>
+
+          <div className="mx-auto mt-7 grid max-w-3xl grid-cols-1 gap-3 text-start sm:grid-cols-3">
+            {[
+              {
+                value: marketInsights.inventoryCount.toLocaleString(isAr ? 'ar-EG' : 'en-EG'),
+                label: isAr ? 'إعلان منشور قابل للبحث' : 'published searchable listings',
+              },
+              {
+                value: marketInsights.pricedListingCount.toLocaleString(isAr ? 'ar-EG' : 'en-EG'),
+                label: isAr ? 'إعلان يتضمن سعر طلب' : 'listings with seller asking prices',
+              },
+              {
+                value: marketInsights.briefing ? '10' : '—',
+                label: isAr ? 'إجابات سوق موثقة بالمصادر' : 'source-cited market answers',
+              },
+            ].map((indicator) => (
+              <div key={indicator.label} className="rounded-xl border border-white/10 bg-white/[0.035] px-4 py-3 backdrop-blur">
+                <div className="text-xl font-black tabular-nums text-[#dfbe7e]">{indicator.value}</div>
+                <div className="mt-0.5 text-[11px] leading-4 text-white/55">{indicator.label}</div>
+              </div>
+            ))}
+          </div>
 
           {/* Unified Search Bar */}
           <div className="mt-10 max-w-2xl mx-auto">
@@ -78,56 +146,71 @@ export default function HomeListing({
             </form>
           </div>
 
-          {/* Quick Direct Links */}
-          <div className="mt-8 flex flex-wrap justify-center items-center gap-3 text-xs">
+          <div className="mt-7 flex flex-wrap justify-center gap-3 text-xs">
             <Link
-              href={localePath(locale, ['packages'])}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#dfbe7e]/20 to-[#c4a265]/30 border border-[#dfbe7e]/50 text-[#fcedc7] hover:brightness-125 transition-all font-black shadow-md shadow-[#c4a265]/20 flex items-center gap-2"
+              href={localePath(locale, ['cars'])}
+              className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#dfbe7e] to-[#c4a265] px-5 py-3 font-black text-black shadow-lg shadow-[#c4a265]/15 transition hover:brightness-110"
             >
-              <IconDiamond size={15} className="text-[#dfbe7e]" />
-              <span>{isAr ? 'الباقات والحلول (4 باقات)' : 'Packages & Solutions'}</span>
+              <IconSearch size={15} />
+              <span>{isAr ? 'استعرض السيارات والأسعار' : 'Browse cars and prices'}</span>
+            </Link>
+            <Link
+              href={localePath(locale, ['dealers'])}
+              className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-5 py-3 font-bold text-white transition hover:border-[#dfbe7e]/60 hover:text-[#dfbe7e]"
+            >
+              <IconBuilding size={15} />
+              <span>{isAr ? 'تواصل مع المعارض' : 'Find and contact dealers'}</span>
             </Link>
             <Link
               href={localePath(locale, ['packages'])}
-              className="px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25 transition-all font-bold flex items-center gap-2 shadow-sm"
+              className="flex items-center gap-2 rounded-xl border border-[#c4a265]/30 bg-[#c4a265]/[0.06] px-5 py-3 font-bold text-[#dfbe7e] transition hover:bg-[#c4a265]/[0.12]"
             >
-              <IconStar size={15} className="text-emerald-400" />
-              <span>{isAr ? 'تجربة حية 30 يوماً' : '30-Day Free Trial'}</span>
+              <IconDiamond size={15} />
+              <span>{isAr ? 'حلول المعارض والباقات' : 'Dealer tools and plans'}</span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <MarketInsights locale={locale} data={marketInsights} />
+
+      <section aria-labelledby="electric-market-title" className="relative overflow-hidden border-b border-emerald-300/10 bg-[#07120f] py-16 md:py-20">
+        <div className="pointer-events-none absolute -end-24 -top-28 h-80 w-80 rounded-full bg-emerald-400/[0.08] blur-3xl" />
+        <div className="relative mx-auto grid max-w-7xl gap-8 px-6 md:grid-cols-[1fr_auto] md:items-center">
+          <div className="max-w-3xl">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/[0.07] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-200">
+              <span aria-hidden="true">⚡</span>
+              {isAr ? 'مسار جديد في سوق السيارات المصري' : 'A dedicated Egypt-market vertical'}
+            </div>
+            <h2 id="electric-market-title" className="text-3xl font-black tracking-tight text-white md:text-4xl">
+              {isAr ? 'سوق السيارات الكهربائية والهجينة القابلة للشحن' : 'Electric & plug-in hybrid cars'}
+            </h2>
+            <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-300 md:text-base">
+              {isAr
+                ? 'استكشف السيارات الكهربائية بالكامل والهجينة القابلة للشحن كلٌّ على حدة، ضمن نفس كتالوج السيارات وأسعارها المتاحة.'
+                : 'Explore battery-electric cars and plug-in hybrids separately, using the same vehicle catalog and available price data.'}
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 md:min-w-[380px] md:grid-cols-1">
+            <Link
+              href={`${localePath(locale, ['electric-cars'])}?ev_type=bev`}
+              className="flex items-center justify-between gap-4 rounded-xl border border-emerald-200/20 bg-white/[0.04] px-5 py-4 text-white transition hover:border-emerald-200/50 hover:bg-emerald-300/[0.08]"
+            >
+              <span>
+                <strong className="block text-sm">{isAr ? 'كهربائية بالكامل' : 'Battery electric'}</strong>
+                <span className="mt-1 block text-xs text-white/55">{isAr ? 'BEV · تعمل بالبطارية' : 'BEV · battery only'}</span>
+              </span>
+              <span aria-hidden="true" className="text-xl text-emerald-200">⚡</span>
             </Link>
             <Link
-              href="/download"
-              className="px-4 py-2.5 rounded-xl bg-blue-500/15 border border-blue-500/40 text-blue-300 hover:bg-blue-500/25 transition-all font-bold flex items-center gap-2"
+              href={`${localePath(locale, ['electric-cars'])}?ev_type=phev`}
+              className="flex items-center justify-between gap-4 rounded-xl border border-emerald-200/20 bg-white/[0.04] px-5 py-4 text-white transition hover:border-emerald-200/50 hover:bg-emerald-300/[0.08]"
             >
-              <IconDownload size={15} className="text-blue-400" />
-              <span>{isAr ? 'مركز التحميل والتثبيت' : 'Download Portal'}</span>
-            </Link>
-            <Link
-              href="/dealers"
-              className="px-4 py-2.5 rounded-xl bg-red-600/20 border border-red-500/40 text-red-300 hover:bg-red-600/30 transition-all font-black shadow-md shadow-red-600/20 flex items-center gap-2"
-            >
-              <IconBuilding size={15} className="text-red-400" />
-              <span>{isAr ? 'دليل المعارض والوكلاء (2,800+)' : 'Dealers & Agencies (2,800+)'}</span>
-            </Link>
-            <Link
-              href={localePath(locale, ['brands'])}
-              className="px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/15 hover:border-[#c4a265]/50 text-white hover:text-amber-300 transition-all font-bold flex items-center gap-2"
-            >
-              <IconTag size={15} className="text-amber-400" />
-              <span>{isAr ? 'دليل الماركات واللوجو (30+)' : 'Car Makes & Logos'}</span>
-            </Link>
-            <Link
-              href={localePath(locale, ['almostashar'])}
-              className="px-4 py-2 rounded-xl bg-white/[0.03] border border-white/10 hover:border-[#c4a265]/50 text-white/80 hover:text-white transition-all flex items-center gap-2"
-            >
-              <IconCar size={15} className="text-[#dfbe7e]" />
-              <span>{isAr ? 'معرض المستشار أوتو' : 'Almostashar Auto'}</span>
-            </Link>
-            <Link
-              href="/admin/platform"
-              className="px-4 py-2 rounded-xl bg-[#c4a265]/10 border border-[#c4a265]/30 text-[#dfbe7e] hover:bg-[#c4a265]/20 transition-all font-semibold flex items-center gap-2"
-            >
-              <IconLock size={15} className="text-[#dfbe7e]" />
-              <span>{isAr ? 'لوحة تحكم المنصة المركزية' : 'Platform Central Admin'}</span>
+              <span>
+                <strong className="block text-sm">{isAr ? 'هجينة قابلة للشحن' : 'Plug-in hybrid'}</strong>
+                <span className="mt-1 block text-xs text-white/55">{isAr ? 'PHEV · بطارية ومحرك وقود' : 'PHEV · battery and fuel engine'}</span>
+              </span>
+              <span aria-hidden="true" className="text-xl text-emerald-200">🔌</span>
             </Link>
           </div>
         </div>
@@ -679,6 +762,7 @@ export default function HomeListing({
 
           <div className="flex flex-wrap items-center gap-6">
             <Link href={localePath(locale, ['cars'])} className="hover:text-white transition-colors">{isAr ? 'السيارات' : 'Cars'}</Link>
+            <Link href={localePath(locale, ['electric-cars'])} className="hover:text-emerald-200 transition-colors">{isAr ? 'السيارات الكهربائية' : 'Electric cars'}</Link>
             <Link href={localePath(locale, ['brands'])} className="hover:text-white transition-colors">{isAr ? 'الماركات' : 'Brands'}</Link>
             <Link href={localePath(locale, ['dealers'])} className="hover:text-white transition-colors">{isAr ? 'دليل المعارض' : 'Dealers'}</Link>
             <Link href={localePath(locale, ['packages'])} className="hover:text-[#dfbe7e] text-[#dfbe7e] font-semibold transition-colors">{isAr ? 'الباقات والحلول' : 'Packages'}</Link>

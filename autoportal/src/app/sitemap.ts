@@ -40,6 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { segments: [], priority: 1.0, freq: 'daily' as const },
     { segments: ['packages'], priority: 0.95, freq: 'daily' as const },
     { segments: ['cars'], priority: 0.9, freq: 'hourly' as const },
+    { segments: ['electric-cars'], priority: 0.9, freq: 'hourly' as const },
     { segments: ['dealers'], priority: 0.9, freq: 'daily' as const },
     { segments: ['brands'], priority: 0.85, freq: 'daily' as const },
     { segments: ['blog'], priority: 0.8, freq: 'daily' as const },

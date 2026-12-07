@@ -13,7 +13,8 @@
  * clause. The `q` free-text goes across title / title_ar / seller name.
  */
 import Link from 'next/link';
-import { searchUnits, searchCatalogModels, searchCatalogBrands, catalogFacets, type SearchOpts } from '@/lib/units';
+import { cachePublicRead } from '@/lib/db';
+import { searchUnits, searchCatalogModels, searchCatalogBrands, catalogFacets, type CatalogCard, type SearchOpts } from '@/lib/units';
 import { localePath, localeDir, type SiteLocale } from '@/lib/site-locale';
 import { VEHICLE_CATEGORIES, vehicleCategoryLabel } from '@/lib/unit-terms';
 import AnalyticsTracker from '@/components/AnalyticsTracker';
@@ -21,10 +22,13 @@ import BrandMiniCarouselCard, { type BrandCardData } from '@/components/BrandMin
 
 export interface CarsSearchParams {
   tab?: string;
+  view?: string; // 'models' | 'brands'
   brand?: string;
   model?: string;
   kind?: string;
   category?: string;
+  powertrain?: string;
+  ev_type?: string;
   seller_type?: string;
   year_from?: string;
   year_to?: string;
@@ -57,6 +61,25 @@ const KIND_LABEL: Record<SiteLocale, Record<string, string>> = {
   ar: { new: 'جديد', used: 'مستعمل', demo: 'تجريبي', lease_return: 'إرجاع تأجير' },
   en: { new: 'New', used: 'Used', demo: 'Demo', lease_return: 'Lease return' },
 };
+const POWERTRAIN_LABEL: Record<SiteLocale, Record<string, string>> = {
+  ar: {
+    electric: 'كهربائي',
+    hybrid: 'هجين',
+    plug_in_hybrid: 'هجين قابل للشحن',
+    diesel: 'ديزل',
+    petrol: 'بنزين',
+    lpg_cng: 'غاز طبيعي / غاز مسال',
+  },
+  en: {
+    electric: 'Electric',
+    hybrid: 'Hybrid',
+    plug_in_hybrid: 'Plug-in hybrid',
+    diesel: 'Diesel',
+    petrol: 'Petrol / gasoline',
+    lpg_cng: 'CNG / LPG',
+  },
+};
+const POWERTRAIN_FILTERS = ['electric', 'hybrid', 'plug_in_hybrid', 'diesel', 'petrol', 'lpg_cng'] as const;
 
 function num(v: string | undefined): number | undefined {
   if (!v) return undefined;
@@ -67,6 +90,10 @@ function str(v: string | undefined): string | undefined {
   return v && v.trim() ? v.trim() : undefined;
 }
 
+function brandMonogram(name: string | null | undefined): string {
+  return Array.from(name?.trim() || 'AF').slice(0, 2).join('');
+}
+
 function toOpts(p: CarsSearchParams, locale: SiteLocale, page: number): SearchOpts {
   return {
     locale,
@@ -74,6 +101,9 @@ function toOpts(p: CarsSearchParams, locale: SiteLocale, page: number): SearchOp
     model: str(p.model),
     kind: str(p.kind),
     category: str(p.category),
+    powertrain: POWERTRAIN_FILTERS.includes(p.powertrain as (typeof POWERTRAIN_FILTERS)[number])
+      ? p.powertrain as NonNullable<SearchOpts['powertrain']>
+      : undefined,
     sellerType: str(p.seller_type),
     yearFrom: num(p.year_from),
     yearTo: num(p.year_to),
@@ -98,6 +128,8 @@ const T = (locale: SiteLocale) => ({
   allKinds: locale === 'ar' ? 'الكل' : 'All',
   category: locale === 'ar' ? 'نوع المركبة' : 'Vehicle type',
   allCategories: locale === 'ar' ? 'كل المركبات' : 'All vehicles',
+  powertrain: locale === 'ar' ? 'نوع المحرك / الوقود' : 'Powertrain / fuel',
+  allPowertrains: locale === 'ar' ? 'كل أنواع المحركات' : 'All powertrains',
   sellerType: locale === 'ar' ? 'نوع البائع' : 'Seller type',
   allSellers: locale === 'ar' ? 'كل الأنواع' : 'All types',
   yearRange: locale === 'ar' ? 'سنة الصنع' : 'Model year',
@@ -136,26 +168,77 @@ function qs(p: CarsSearchParams, over: Record<string, string | undefined>): stri
 export default async function CarsView({
   locale,
   searchParams,
+  marketMode = 'general',
 }: {
   locale: SiteLocale;
   searchParams: CarsSearchParams;
+  marketMode?: 'general' | 'electrified';
 }) {
   const t = T(locale);
   const dir = localeDir(locale);
   const isAr = locale === 'ar';
+  const isElectrified = marketMode === 'electrified';
+  const evType = searchParams.ev_type === 'phev' ? 'phev' : 'bev';
+  const selectedPowertrain = evType === 'phev' ? 'plug_in_hybrid' : 'electric';
+  const listingPath = localePath(locale, [isElectrified ? 'electric-cars' : 'cars']);
+  const electricTypeHref = (type: 'bev' | 'phev') =>
+    `${listingPath}${qs(searchParams, {
+      ev_type: type,
+      brand: undefined,
+      model: undefined,
+      view: undefined,
+      tab: 'models',
+      page: '1',
+    })}`;
+  const pageTitle = isElectrified
+    ? (isAr ? 'السيارات الكهربائية والهجينة القابلة للشحن في مصر' : 'Electric & Plug-in Hybrid Cars in Egypt')
+    : t.title;
+  const pageDescription = isElectrified
+    ? (isAr
+      ? 'استكشف السيارات الكهربائية بالكامل والهجينة القابلة للشحن المتاحة في دليل أوتوفيون، مع فصل واضح بين النوعين.'
+      : 'Explore battery-electric and plug-in hybrid models in AutoFyon’s catalog, with a clear distinction between both powertrains.')
+    : (isAr
+      ? 'استعرض كتالوج جميع موديلات السيارات المتاحة في مصر بجميع الفئات والمواصفات الرسمية والمخزون.'
+      : 'Browse the full catalog of car models in Egypt with official trims, specs, and showroom stock.');
   const tab = searchParams.tab === 'units' ? 'units' : 'models';
   const page = Math.max(1, Number(searchParams.page ?? '1') || 1);
-  const opts = toOpts(searchParams, locale, page);
+  const opts = toOpts(
+    isElectrified ? { ...searchParams, powertrain: selectedPowertrain } : searchParams,
+    locale,
+    page,
+  );
 
-  const [dataResult, facets] = await Promise.all([
-    tab === 'models' ? searchCatalogBrands(opts) : searchUnits(opts),
-    catalogFacets(locale),
-  ]);
+  // When tab is 'models':
+  // If the user has filtered by brand (e.g. brand=mg), search query, category, or price,
+  // OR if they haven't explicitly requested 'brands' view, we show the actual car models!
+  const isModelsView = tab === 'models' && (
+    Boolean(opts.brand || opts.q || opts.category || opts.powertrain || opts.priceFrom || opts.priceTo) ||
+    searchParams.view !== 'brands'
+  );
 
-  const brands: BrandCardData[] = tab === 'models' ? (dataResult as { brands: BrandCardData[]; total: number }).brands : [];
-  const cards = tab === 'units' ? (dataResult as { cards: any[]; total: number }).cards : [];
+  const facetsPromise = cachePublicRead(
+    `cars:facets:${locale}:${opts.powertrain ?? 'all'}`,
+    600,
+    () => catalogFacets(locale, opts.powertrain),
+  );
+  const searchKey = `cars:${tab}:${isModelsView ? 'models' : 'brands'}:${JSON.stringify(opts)}`;
+  const dataPromise = cachePublicRead<{ cards?: CatalogCard[]; brands?: BrandCardData[]; total: number }>(searchKey, 300, () => {
+    if (tab === 'units') return searchUnits(opts);
+    if (isModelsView) return searchCatalogModels(opts);
+    return searchCatalogBrands(opts);
+  });
+  const [dataResult, facets] = await Promise.all([dataPromise, facetsPromise]);
+
+  const brands: BrandCardData[] = (!isModelsView && tab === 'models') ? (dataResult.brands ?? []) : [];
+  const cards = (isModelsView || tab === 'units') ? (dataResult.cards ?? []) : [];
   const total = dataResult.total;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  const activeBrandFacet = opts.brand ? facets.brands.find((b) => b.slug.toLowerCase() === opts.brand?.toLowerCase()) : null;
+  const quickBrands = facets.brands.slice(0, 12);
+  if (activeBrandFacet && !quickBrands.some((brand) => brand.slug === activeBrandFacet.slug)) {
+    quickBrands.push(activeBrandFacet);
+  }
 
   const inputCls = 'catalog-input';
   const labelCls = 'catalog-label';
@@ -168,16 +251,58 @@ export default async function CarsView({
         <nav className="catalog-breadcrumb">
           <Link href={localePath(locale, [])} className="hover:underline">{t.home}</Link>
           <span>/</span>
-          <span className="font-bold">{t.title}</span>
+          <span className="font-bold">{pageTitle}</span>
         </nav>
-        <h1>{t.title}</h1>
-        <p>{isAr ? 'استعرض كتالوج جميع موديلات السيارات المتاحة في مصر بجميع الفئات والمواصفات الرسمية والمخزون.' : 'Browse the full catalog of car models in Egypt with official trims, specs, and showroom stock.'}</p>
+        <div className="catalog-heading-kicker">
+          <span>{isElectrified
+            ? (isAr ? 'سوق السيارات الكهربائية في مصر' : 'ELECTRIFIED CARS IN EGYPT')
+            : (isAr ? 'سوق السيارات في مصر' : 'EGYPT AUTO MARKETPLACE')}</span>
+          <span>{isElectrified
+            ? (isAr ? 'كهربائية بالكامل وهجينة قابلة للشحن' : 'Battery electric and plug-in hybrid')
+            : (isAr ? 'موديلات ومخزون موثّق' : 'Models and verified inventory')}</span>
+        </div>
+        <h1>{pageTitle}</h1>
+        <p>{pageDescription}</p>
       </header>
 
+      {isElectrified && (
+        <section className="electric-market-panel" aria-label={isAr ? 'اختر نوع منظومة الدفع' : 'Choose an electrified powertrain'}>
+          <div className="electric-market-switch">
+            <Link
+              href={electricTypeHref('bev')}
+              className={`electric-market-choice ${evType === 'bev' ? 'is-selected' : ''}`}
+              aria-current={evType === 'bev' ? 'page' : undefined}
+            >
+              <span className="electric-market-choice-icon" aria-hidden="true">⚡</span>
+              <span>
+                <strong>{isAr ? 'كهربائية بالكامل' : 'Battery electric'}</strong>
+                <small>{isAr ? 'BEV · تعمل بالبطارية' : 'BEV · battery only'}</small>
+              </span>
+            </Link>
+            <Link
+              href={electricTypeHref('phev')}
+              className={`electric-market-choice ${evType === 'phev' ? 'is-selected' : ''}`}
+              aria-current={evType === 'phev' ? 'page' : undefined}
+            >
+              <span className="electric-market-choice-icon" aria-hidden="true">🔌</span>
+              <span>
+                <strong>{isAr ? 'هجينة قابلة للشحن' : 'Plug-in hybrid'}</strong>
+                <small>{isAr ? 'PHEV · بطارية ومحرك وقود' : 'PHEV · battery and fuel engine'}</small>
+              </span>
+            </Link>
+          </div>
+          <p>
+            {isAr
+              ? 'تُعرض الفئات وفق بيانات منظومة الدفع المتاحة لكل موديل أو فئة. السيارات الهجينة غير القابلة للشحن ليست ضمن هذين الخيارين.'
+              : 'Results use the powertrain data available for each model or trim. Conventional hybrids are not included in either option.'}
+          </p>
+        </section>
+      )}
+
       {/* Tabs: Models Catalog vs Showroom Units */}
-      <div className="flex gap-2 border-b border-[var(--line)] mb-6">
+      <nav className="catalog-view-switcher" aria-label={isAr ? 'نوع نتائج السيارات' : 'Vehicle result type'}>
         <Link
-          href={`${localePath(locale, ['cars'])}${qs(searchParams, { tab: 'models', page: '1' })}`}
+          href={`${listingPath}${qs(searchParams, { tab: 'models', page: '1' })}`}
           className={`px-5 py-3 font-bold text-sm border-b-2 transition-colors flex items-center gap-2 ${
             tab === 'models'
               ? 'border-[#c4a265] text-[#8b7340] dark:text-[#e6cb97]'
@@ -188,12 +313,12 @@ export default async function CarsView({
           <span>{isAr ? 'دليل وكتالوج موديلات السيارات' : 'Car Models Catalog'}</span>
           {tab === 'models' && (
             <span className="text-xs px-2 py-0.5 rounded-full bg-[#c4a265]/15 text-[#8b7340] dark:text-[#e6cb97] font-mono">
-              {total} {isAr ? 'علامة' : 'brands'}
+              {total} {isModelsView ? (isAr ? 'طراز' : 'models') : (isAr ? 'علامة' : 'brands')}
             </span>
           )}
         </Link>
         <Link
-          href={`${localePath(locale, ['cars'])}${qs(searchParams, { tab: 'units', page: '1' })}`}
+          href={`${listingPath}${qs(searchParams, { tab: 'units', page: '1' })}`}
           className={`px-5 py-3 font-bold text-sm border-b-2 transition-colors flex items-center gap-2 ${
             tab === 'units'
               ? 'border-[#c4a265] text-[#8b7340] dark:text-[#e6cb97]'
@@ -204,13 +329,72 @@ export default async function CarsView({
           <span>{isAr ? 'عروض وسيارات المعارض' : 'Showroom Inventory'}</span>
           {tab === 'units' && <span className="text-xs px-2 py-0.5 rounded-full bg-[#c4a265]/15 text-[#8b7340] dark:text-[#e6cb97] font-mono">{total}</span>}
         </Link>
-      </div>
+      </nav>
 
       <div className="catalog-result-count">{t.resultsCount(total)}</div>
+
+      {/* Brand Fast Selector Chips Bar */}
+      <div className="catalog-brand-strip" role="group" aria-label={isAr ? 'تصفية سريعة حسب العلامة' : 'Quick filter by brand'}>
+        <Link
+          href={`${listingPath}${qs(searchParams, { brand: undefined, page: '1' })}`}
+          className={`catalog-brand-chip ${
+            !opts.brand
+              ? 'is-selected'
+              : ''
+          }`}
+        >
+          {t.allBrands}
+        </Link>
+        {quickBrands.map((b) => {
+          const isSelected = opts.brand?.toLowerCase() === b.slug.toLowerCase();
+          return (
+            <Link
+              key={b.slug}
+              href={`${listingPath}${qs(searchParams, { brand: b.slug, page: '1' })}`}
+              className={`catalog-brand-chip ${isSelected ? 'is-selected' : ''}`}
+            >
+              <span className="catalog-brand-monogram" aria-hidden="true">{brandMonogram(b.name)}</span>
+              <span>{b.name}</span>
+            </Link>
+          );
+        })}
+        <Link href={localePath(locale, ['brands'])} className="catalog-brand-directory-link">
+          {t.viewAllBrands}
+        </Link>
+      </div>
+
+      {/* Active Brand Banner */}
+      {opts.brand && (
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-2xl bg-gradient-to-r from-[#c4a265]/15 via-[#c4a265]/5 to-transparent border border-[#c4a265]/25 mb-6">
+          <div className="flex items-center gap-3">
+            <div className="catalog-brand-monogram catalog-brand-monogram-large" aria-hidden="true">
+              {brandMonogram(activeBrandFacet?.name || opts.brand)}
+            </div>
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+                <span>{isAr ? `طرازات وموديلات ${activeBrandFacet?.name || opts.brand.toUpperCase()}` : `${activeBrandFacet?.name || opts.brand.toUpperCase()} Models in Egypt`}</span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-[#c4a265]/20 text-[#8b7340] dark:text-[#e6cb97] font-mono">
+                  {total} {isAr ? 'موديل' : 'models'}
+                </span>
+              </h2>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {isAr ? 'الأسعار الرسمية المعتمدة والمواصفات الكاملة من الوكيل وشبكة التوزيع في مصر' : 'Official MSRP and verified specifications from authorized distributor network in Egypt'}
+              </p>
+            </div>
+          </div>
+          <Link
+            href={`${listingPath}${qs(searchParams, { brand: undefined, page: '1' })}`}
+            className="text-xs px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors font-medium self-end sm:self-center"
+          >
+            {isAr ? 'عرض جميع العلامات ✕' : 'Clear Brand ✕'}
+          </Link>
+        </div>
+      )}
 
       {/* Filter form (GET so it works without JS) */}
       <form method="GET" className="catalog-filter-panel">
         <input type="hidden" name="tab" value={tab} />
+        {isElectrified && <input type="hidden" name="ev_type" value={evType} />}
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
           <div>
             <label className={labelCls}>{t.brand}</label>
@@ -243,6 +427,18 @@ export default async function CarsView({
               ))}
             </select>
           </div>
+
+          {!isElectrified && (
+            <div>
+              <label className={labelCls}>{t.powertrain}</label>
+              <select name="powertrain" defaultValue={opts.powertrain ?? ''} className={inputCls}>
+                <option value="">{t.allPowertrains}</option>
+                {POWERTRAIN_FILTERS.map((powertrain) => (
+                  <option key={powertrain} value={powertrain}>{POWERTRAIN_LABEL[locale][powertrain]}</option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {tab === 'units' && (
             <div>
@@ -284,7 +480,28 @@ export default async function CarsView({
             <button type="submit" className="catalog-submit">
               {t.apply}
             </button>
-            <Link href={`${localePath(locale, ['cars'])}?tab=${tab}`} className="catalog-clear">
+            <Link
+              href={isElectrified
+                ? `${listingPath}${qs(searchParams, {
+                    tab,
+                    page: '1',
+                    brand: undefined,
+                    model: undefined,
+                    kind: undefined,
+                    category: undefined,
+                    powertrain: undefined,
+                    seller_type: undefined,
+                    year_from: undefined,
+                    year_to: undefined,
+                    price_from: undefined,
+                    price_to: undefined,
+                    q: undefined,
+                    sort: undefined,
+                    view: undefined,
+                  })}`
+                : `${listingPath}?tab=${tab}`}
+              className="catalog-clear"
+            >
               {t.clearAll}
             </Link>
           </div>
@@ -294,7 +511,7 @@ export default async function CarsView({
       </form>
 
       {/* Result grid */}
-      {tab === 'models' ? (
+      {tab === 'models' && !isModelsView ? (
         brands.length === 0 ? (
           <div className="public-empty-state">
             <div className="text-4xl mb-2">🔍</div>
@@ -326,39 +543,14 @@ export default async function CarsView({
                 <div className="car-card-media relative overflow-hidden bg-gradient-to-b from-gray-50 to-gray-100 dark:from-[#181c22] dark:to-[#121518]">
                   {c.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={c.imageUrl} alt={c.title} className="car-card-image aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <img src={c.imageUrl} alt={c.title} loading="lazy" decoding="async" className="car-card-image aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                   ) : (
-                    <div className="relative w-full aspect-[16/10] flex flex-col items-center justify-center p-6 text-center select-none">
-                      {/* Background Autofyon watermark */}
-                      <div className="absolute inset-0 flex items-center justify-center opacity-10 pointer-events-none">
-                        <span className="font-mono text-2xl font-black tracking-widest uppercase text-gray-800 dark:text-white rotate-[-12deg]">
-                          autofyon.com
-                        </span>
-                      </div>
-
-                      {/* Official Brand Logo */}
-                      {c.brandSlug ? (
-                        <div className="relative z-10 w-16 h-16 flex items-center justify-center bg-white/90 dark:bg-white/10 rounded-2xl p-2.5 backdrop-blur-sm border border-black/5 dark:border-white/10 shadow-sm transition-transform duration-300 group-hover:scale-110">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={`https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset/logos/optimized/${c.brandSlug}.svg`}
-                            alt={c.brandName || ''}
-                            className="max-w-full max-h-full object-contain filter drop-shadow-sm"
-                            loading="lazy"
-                          />
-                        </div>
-                      ) : (
-                        <div className="text-3xl font-black text-gray-300 dark:text-gray-700">AUTO</div>
-                      )}
-
-                      {/* Category pill */}
-                      <span className="relative z-10 mt-3 px-3 py-0.5 rounded-full text-[11px] font-bold bg-[#c4a265]/15 text-[#8b7340] dark:text-[#e6cb97] border border-[#c4a265]/25">
-                        {vehicleCategoryLabel(c.vehicleCategory, isAr)}
+                    <div className="car-card-placeholder">
+                      <span className="car-card-placeholder-monogram" aria-hidden="true">
+                        {brandMonogram(c.brandName || c.brandSlug)}
                       </span>
-
-                      {/* Corner watermark badge */}
-                      <span className="absolute bottom-2 font-mono text-[9px] tracking-wider uppercase opacity-40 font-semibold text-gray-500 dark:text-gray-400">
-                        autofyon.com
+                      <span className="car-card-placeholder-category">
+                        {vehicleCategoryLabel(c.vehicleCategory, isAr)}
                       </span>
                     </div>
                   )}
@@ -381,6 +573,12 @@ export default async function CarsView({
                       </span>
                     </div>
                   </div>
+
+                  {typeof c.trimCount === 'number' && c.trimCount > 0 && (
+                    <div className="car-card-trim-count">
+                      {c.trimCount} {isAr ? 'فئات متاحة' : 'available trims'}
+                    </div>
+                  )}
 
                   <div className="car-card-price pt-2 border-t border-black/5 dark:border-white/5 font-bold text-sm text-gray-900 dark:text-gray-100">
                     {c.priceEgp ? (
@@ -408,13 +606,13 @@ export default async function CarsView({
       {totalPages > 1 && (
         <nav className="catalog-pagination">
           {page > 1 && (
-            <Link href={`${localePath(locale, ['cars'])}${qs(searchParams, { page: String(page - 1) })}`}>
+            <Link href={`${listingPath}${qs(searchParams, { page: String(page - 1) })}`}>
               ← {t.prev}
             </Link>
           )}
           <span className="text-sm opacity-70 mx-4">{t.page(page)} / {totalPages}</span>
           {page < totalPages && (
-            <Link href={`${localePath(locale, ['cars'])}${qs(searchParams, { page: String(page + 1) })}`}>
+            <Link href={`${listingPath}${qs(searchParams, { page: String(page + 1) })}`}>
               {t.next} →
             </Link>
           )}

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { execute, queryOne } from '@/lib/db';
+import { executeBatch, queryOne, type Statement } from '@/lib/db';
 import { isVendorTierId, getVendorTier, type VendorTierId } from '@/lib/tiers';
 import { BUSINESS_APPLICATIONS } from '@/lib/business-app-catalog';
 import { getAdminUser } from '@/lib/admin-auth';
@@ -43,9 +43,10 @@ export async function POST(req: NextRequest) {
     const contactName = rawContact || 'مدير المعرض التجريبي';
     const city = sanitizeText(body.city || 'القاهرة', 30);
     const phone = normalizePhone(String(body.phone || '01000000000'));
-    const rawTier = body.tier || 'enterprise';
+    const rawTier = body.tier || body.packageId || 'enterprise';
     const tier: VendorTierId = isVendorTierId(rawTier) ? rawTier : 'enterprise';
     const tierConfig = getVendorTier(tier);
+    const standaloneTier = tier === 'free' ? 'growth' : tier;
 
     // Resolve business type for the trial
     const validTypeIds = VENDOR_BUSINESS_TYPES.map((t) => t.id);
@@ -103,6 +104,7 @@ export async function POST(req: NextRequest) {
       sec_1_identity: {
         name: showroomName,
         name_ar: showroomName,
+        contact_name: contactName,
         tagline: 'نسخة تجريبية حية شاملة لجميع الموديولات (30 يوماً)',
         tagline_ar: 'نسخة تجريبية حية شاملة لجميع الموديولات (30 يوماً)',
         city,
@@ -124,25 +126,32 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // 1. Create the Trial Showroom in businesses table
-    await execute(
-      `INSERT INTO businesses (
+    const statements: Statement[] = [{
+      sql: `INSERT INTO businesses (
         id, name, name_ar, slug, type_id, status, published,
         minisite_mode, subscription_tier, custom_data
       ) VALUES (?, ?, ?, ?, ?, 'active', 1, 'standalone', ?, ?)`,
-      [businessId, showroomName, showroomName, slug, businessTypeId, tier, customData]
-    );
+      params: [businessId, showroomName, showroomName, slug, businessTypeId, tier, customData],
+    }];
 
-    // 2. Grant full active licenses to all 3 applications for 30 days
+    // Keep all trial records in one D1 transaction so a bad child row cannot
+    // leave a partially-created trial behind.
     for (const app of BUSINESS_APPLICATIONS) {
-      await execute(
-        `INSERT INTO business_app_licenses (
-          business_id, application_id, status, starts_at, expires_at, license_key
-        ) VALUES (?, ?, 'active', ?, ?, ?)
+      statements.push({
+        sql: `INSERT INTO business_app_licenses (
+          id, business_id, application_id, status, starts_at, expires_at, license_key
+        ) VALUES (?, ?, ?, 'active', ?, ?, ?)
         ON CONFLICT(business_id, application_id) DO UPDATE SET
           status = 'active', starts_at = excluded.starts_at, expires_at = excluded.expires_at`,
-        [businessId, app.id, startedAt, expiresAt, `LIC-TRIAL-30D-${app.id.toUpperCase()}-${randomSuffix}`]
-      );
+        params: [
+          `${businessId}_${app.id}`,
+          businessId,
+          app.id,
+          startedAt,
+          expiresAt,
+          `LIC-TRIAL-30D-${app.id.toUpperCase()}-${randomSuffix}`,
+        ],
+      });
     }
 
     // 3. Pre-seed 3 realistic demo cars in units table so the showroom is alive
@@ -151,6 +160,7 @@ export async function POST(req: NextRequest) {
     const sampleUnits = isSalesType ? [
       {
         id: `unit_trial_${randomSuffix}_1`,
+        slug: `${slug}-demo-1`,
         title: 'مرسيدس بنز C200 موديل 2024 AMG فابريكا',
         price: 3450000,
         year: 2024,
@@ -158,6 +168,7 @@ export async function POST(req: NextRequest) {
       },
       {
         id: `unit_trial_${randomSuffix}_2`,
+        slug: `${slug}-demo-2`,
         title: 'كيا سبورتاج 2023 توب لاين بلس فابريكا بالكامل',
         price: 1850000,
         year: 2023,
@@ -165,6 +176,7 @@ export async function POST(req: NextRequest) {
       },
       {
         id: `unit_trial_${randomSuffix}_3`,
+        slug: `${slug}-demo-3`,
         title: 'بي إم دبليو 320i M-Sport موديل 2024 بحالة الزيرو',
         price: 3750000,
         year: 2024,
@@ -173,42 +185,42 @@ export async function POST(req: NextRequest) {
     ] : [];
 
     for (const car of sampleUnits) {
-      await execute(
-        `INSERT INTO units (
-          id, seller_business_id, status, asking_price, custom_data
-        ) VALUES (?, ?, 'available', ?, ?)`,
-        [
+      statements.push({
+        sql: `INSERT INTO units (
+          id, seller_business_id, slug, title, title_ar, unit_kind, status,
+          year, mileage_km, price_egp, published
+        ) VALUES (?, ?, ?, ?, ?, 'used', 'available', ?, ?, ?, 1)`,
+        params: [
           car.id,
           businessId,
+          car.slug,
+          car.title,
+          car.title,
+          car.year,
+          car.mileage,
           car.price,
-          JSON.stringify({
-            title: car.title,
-            year: car.year,
-            mileage_km: car.mileage,
-            transmission: 'أوتوماتيك',
-            fuel: 'بنزين',
-            condition: 'مستعمل فابريكا',
-          }),
-        ]
-      );
+        ],
+      });
     }
 
     // 4. Create Standalone Desktop ERP copy entry for offline trial
     const serial = `AFY-${now.getFullYear()}-TRIAL-${randomSuffix.toUpperCase()}`;
-    await execute(
-      `INSERT INTO standalone_client_copies (
+    statements.push({
+      sql: `INSERT INTO standalone_client_copies (
         serial, company_name, phone, template_id, crm_tier,
         feature_overrides_json, status, business_id, notes, created_by, updated_by
-      ) VALUES (?, ?, ?, 'tpl_standard', ?, '{}', 'active', ?, ?, 'system', 'system')`,
-      [
+      ) VALUES (?, ?, ?, 'standard', ?, '{}', 'active', ?, ?, 'usr_almostashar_admin', 'usr_almostashar_admin')`,
+      params: [
         serial,
         showroomName,
         phone,
-        tier,
+        standaloneTier,
         businessId,
         `نسخة تجريبية كاملة 30 يوماً - ${typeConfig?.nameAr ?? 'معرض سيارات'} - تنتهي في ${expiresAt.slice(0, 10)}`,
       ]
-    );
+    });
+
+    await executeBatch(statements);
 
     return NextResponse.json({
       ok: true,
