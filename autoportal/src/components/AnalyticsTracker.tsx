@@ -37,6 +37,21 @@ export default function AnalyticsTracker({
 
   useEffect(() => {
     if (!pathname) return;
+    if (typeof navigator !== 'undefined' && navigator.webdriver) return;
+
+    const VIEW_DEDUPE_MS = 5 * 60 * 1000;
+    const shouldRecordView = (viewKey: string): boolean => {
+      try {
+        const storageKey = `af_pv:${viewKey}`;
+        const prev = Number(window.sessionStorage.getItem(storageKey) ?? '0');
+        const now = Date.now();
+        if (prev && now - prev < VIEW_DEDUPE_MS) return false;
+        window.sessionStorage.setItem(storageKey, String(now));
+        return true;
+      } catch {
+        return true;
+      }
+    };
 
     const send = (
       eventType: AnalyticsEventType,
@@ -73,7 +88,13 @@ export default function AnalyticsTracker({
       });
     };
 
-    if (businessId) send(unitId ? 'vehicle_view' : 'page_view');
+    if (businessId) {
+      const eventType: AnalyticsEventType = unitId ? 'vehicle_view' : 'page_view';
+      const dedupeKey = `${eventType}:${businessId}:${unitId ?? '-'}:${pathname}`;
+      if (shouldRecordView(dedupeKey)) {
+        send(eventType);
+      }
+    }
 
     const onClick = (event: MouseEvent) => {
       if (!(event.target instanceof Element)) return;

@@ -1,4 +1,4 @@
-import { query, queryOne } from '@/lib/db';
+import { cachePublicRead, query, queryOne } from '@/lib/db';
 import { localePath, type SiteLocale } from '@/lib/site-locale';
 
 export interface GlobalBlogCategory {
@@ -108,6 +108,16 @@ export async function listPublishedPosts(
   locale: SiteLocale,
   options: { search?: string; category?: string; tag?: string; limit?: number } = {},
 ): Promise<GlobalBlogPost[]> {
+  const searchKey = options.search?.trim().slice(0, 120) ?? '';
+  const limit = Math.min(Math.max(options.limit ?? 24, 1), 100);
+  const cacheKey = `blog:posts:v1:${locale}:${searchKey}:${options.category ?? ''}:${options.tag ?? ''}:${limit}`;
+  return cachePublicRead(cacheKey, searchKey ? 120 : 300, () => listPublishedPostsUncached(locale, options));
+}
+
+async function listPublishedPostsUncached(
+  locale: SiteLocale,
+  options: { search?: string; category?: string; tag?: string; limit?: number } = {},
+): Promise<GlobalBlogPost[]> {
   const where = [visiblePostClause('p')];
   const params: unknown[] = [];
   const search = options.search?.trim().slice(0, 120);
@@ -187,78 +197,98 @@ export async function listRelatedBlogArticles(
   locale: SiteLocale,
   limit = 5,
 ): Promise<RelatedBlogArticle[]> {
-  const posts = await query<GlobalBlogPost>(
-    `SELECT p.*, c.name AS category_name, c.name_ar AS category_name_ar, c.slug AS category_slug
-       FROM global_blog_post_business_targets target
-       JOIN global_blog_posts p ON p.id = target.post_id
-       LEFT JOIN global_blog_categories c ON c.id = p.category_id
-      WHERE target.business_id = ? AND ${visiblePostClause('p')}
-      ORDER BY COALESCE(p.published_at, p.created_at) DESC
-      LIMIT ?`,
-    [businessId, Math.min(Math.max(limit, 1), 20)],
+  const safeLimit = Math.min(Math.max(limit, 1), 20);
+  return cachePublicRead(
+    `blog:related:v1:${businessId}:${locale}:${safeLimit}`,
+    300,
+    async () => {
+      const posts = await query<GlobalBlogPost>(
+        `SELECT p.*, c.name AS category_name, c.name_ar AS category_name_ar, c.slug AS category_slug
+           FROM global_blog_post_business_targets target
+           JOIN global_blog_posts p ON p.id = target.post_id
+           LEFT JOIN global_blog_categories c ON c.id = p.category_id
+          WHERE target.business_id = ? AND ${visiblePostClause('p')}
+          ORDER BY COALESCE(p.published_at, p.created_at) DESC
+          LIMIT ?`,
+        [businessId, safeLimit],
+      );
+      return posts.map((post) => toRelatedArticle(post, locale));
+    },
   );
-  return posts.map((post) => toRelatedArticle(post, locale));
 }
 
 export async function listHomepageCarouselArticles(
   locale: SiteLocale,
   limit = 8,
 ): Promise<RelatedBlogArticle[]> {
-  const posts = await query<GlobalBlogPost>(
-    `SELECT p.*, c.name AS category_name, c.name_ar AS category_name_ar, c.slug AS category_slug
-       FROM global_blog_posts p
-       LEFT JOIN global_blog_categories c ON c.id = p.category_id
-      WHERE p.featured_in_home_carousel = 1 AND ${visiblePostClause('p')}
-      ORDER BY CASE WHEN p.carousel_order > 0 THEN 0 ELSE 1 END,
-               p.carousel_order ASC,
-               COALESCE(p.published_at, p.created_at) DESC
-      LIMIT ?`,
-    [Math.min(Math.max(limit, 1), 20)],
+  const safeLimit = Math.min(Math.max(limit, 1), 20);
+  return cachePublicRead(
+    `blog:carousel:v1:${locale}:${safeLimit}`,
+    300,
+    async () => {
+      const posts = await query<GlobalBlogPost>(
+        `SELECT p.*, c.name AS category_name, c.name_ar AS category_name_ar, c.slug AS category_slug
+           FROM global_blog_posts p
+           LEFT JOIN global_blog_categories c ON c.id = p.category_id
+          WHERE p.featured_in_home_carousel = 1 AND ${visiblePostClause('p')}
+          ORDER BY CASE WHEN p.carousel_order > 0 THEN 0 ELSE 1 END,
+                   p.carousel_order ASC,
+                   COALESCE(p.published_at, p.created_at) DESC
+          LIMIT ?`,
+        [safeLimit],
+      );
+      return posts.map((post) => toRelatedArticle(post, locale));
+    },
   );
-  return posts.map((post) => toRelatedArticle(post, locale));
 }
 
 export async function getPublishedPost(slug: string): Promise<GlobalBlogPost | null> {
-  const post = await queryOne<GlobalBlogPost>(
-    `SELECT p.*, c.name AS category_name, c.name_ar AS category_name_ar, c.slug AS category_slug
-       FROM global_blog_posts p
-       LEFT JOIN global_blog_categories c ON c.id = p.category_id
-      WHERE p.slug = ? AND ${visiblePostClause('p')}
-      LIMIT 1`,
-    [slug],
-  );
-  if (!post) return null;
-  post.tags = await query<GlobalBlogTag>(
-    `SELECT t.id, t.slug, t.name, t.name_ar
-       FROM global_blog_tags t
-       JOIN global_blog_post_tags pt ON pt.tag_id = t.id
-      WHERE pt.post_id = ?
-      ORDER BY t.name`,
-    [post.id],
-  );
-  return post;
+  return cachePublicRead(`blog:post:v1:${slug}`, 300, async () => {
+    const post = await queryOne<GlobalBlogPost>(
+      `SELECT p.*, c.name AS category_name, c.name_ar AS category_name_ar, c.slug AS category_slug
+         FROM global_blog_posts p
+         LEFT JOIN global_blog_categories c ON c.id = p.category_id
+        WHERE p.slug = ? AND ${visiblePostClause('p')}
+        LIMIT 1`,
+      [slug],
+    );
+    if (!post) return null;
+    post.tags = await query<GlobalBlogTag>(
+      `SELECT t.id, t.slug, t.name, t.name_ar
+         FROM global_blog_tags t
+         JOIN global_blog_post_tags pt ON pt.tag_id = t.id
+        WHERE pt.post_id = ?
+        ORDER BY t.name`,
+      [post.id],
+    );
+    return post;
+  });
 }
 
 export async function listBlogCategories(): Promise<GlobalBlogCategory[]> {
-  return query<GlobalBlogCategory>(
-    `SELECT c.id, c.slug, c.name, c.name_ar, c.description, c.description_ar, c.color,
-            COUNT(p.id) AS post_count
-       FROM global_blog_categories c
-       LEFT JOIN global_blog_posts p ON p.category_id = c.id AND ${visiblePostClause('p')}
-      GROUP BY c.id
-      ORDER BY c.sort_order, c.name`,
+  return cachePublicRead('blog:categories:v1', 300, () =>
+    query<GlobalBlogCategory>(
+      `SELECT c.id, c.slug, c.name, c.name_ar, c.description, c.description_ar, c.color,
+              COUNT(p.id) AS post_count
+         FROM global_blog_categories c
+         LEFT JOIN global_blog_posts p ON p.category_id = c.id AND ${visiblePostClause('p')}
+        GROUP BY c.id
+        ORDER BY c.sort_order, c.name`,
+    ),
   );
 }
 
 export async function listBlogTags(): Promise<GlobalBlogTag[]> {
-  return query<GlobalBlogTag>(
-    `SELECT t.id, t.slug, t.name, t.name_ar, COUNT(pt.post_id) AS post_count
-       FROM global_blog_tags t
-       JOIN global_blog_post_tags pt ON pt.tag_id = t.id
-       JOIN global_blog_posts p ON p.id = pt.post_id AND ${visiblePostClause('p')}
-      GROUP BY t.id
-      ORDER BY post_count DESC, t.name
-      LIMIT 30`,
+  return cachePublicRead('blog:tags:v1', 300, () =>
+    query<GlobalBlogTag>(
+      `SELECT t.id, t.slug, t.name, t.name_ar, COUNT(pt.post_id) AS post_count
+         FROM global_blog_tags t
+         JOIN global_blog_post_tags pt ON pt.tag_id = t.id
+         JOIN global_blog_posts p ON p.id = pt.post_id AND ${visiblePostClause('p')}
+        GROUP BY t.id
+        ORDER BY post_count DESC, t.name
+        LIMIT 30`,
+    ),
   );
 }
 

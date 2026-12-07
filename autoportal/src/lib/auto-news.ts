@@ -1,4 +1,4 @@
-import { execute, query, queryOne } from '@/lib/db';
+import { cachePublicRead, execute, purgePublicCachePrefix, query, queryOne } from '@/lib/db';
 import {
   listHomepageCarouselArticles,
   listPublishedPosts,
@@ -154,6 +154,17 @@ function parseRssOrAtomEntries(xml: string): ParsedFeedEntry[] {
  * and `lookbackDays`.
  */
 export async function buildLiveAutomatedNews(
+  locale: SiteLocale,
+  settings: AutoNewsSettings,
+): Promise<{
+  carouselSlides: PortalCarouselSlide[];
+  ribbonItems: PlatformNewsItem[];
+}> {
+  const cacheKey = `home:auto-news:v1:${locale}:${settings.lastRefreshedAt ?? '0'}:${settings.maxAutoSlides ?? 4}:${settings.lookbackDays ?? 14}:${settings.includeBlogCarouselSlides ? 1 : 0}:${settings.includeMarketPulseSlides ? 1 : 0}:${settings.autoSyncNewsRibbon ? 1 : 0}:${(settings.keywords ?? []).join(',')}`;
+  return cachePublicRead(cacheKey, 300, () => buildLiveAutomatedNewsUncached(locale, settings));
+}
+
+async function buildLiveAutomatedNewsUncached(
   locale: SiteLocale,
   settings: AutoNewsSettings,
 ): Promise<{
@@ -603,7 +614,9 @@ export async function runAutomatedNewsRefresh(
   }));
 
   const refreshedAt = new Date().toISOString();
-  const preview = await buildLiveAutomatedNews('ar', settings);
+  purgePublicCachePrefix('home:auto-news:');
+  purgePublicCachePrefix('blog:');
+  const preview = await buildLiveAutomatedNewsUncached('ar', settings);
 
   await savePortalPage(state.published ? 'publish' : 'save', {
     ...state.draft,

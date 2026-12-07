@@ -22,7 +22,7 @@ export default async function BrandsView({ locale }: { locale: SiteLocale }) {
   const home = isAr ? 'الرئيسية' : 'Home';
 
   return (
-    <main dir={dir} className="min-h-screen bg-[#07090c] text-white selection:bg-red-600 selection:text-white px-4 py-8 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+    <main dir={dir} className="min-h-screen bg-[var(--page)] text-[var(--ink)] selection:bg-[#c4a265] selection:text-[#07090c] px-4 py-8 sm:px-6 lg:px-8 max-w-7xl mx-auto">
       {/* Ambient lighting */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden opacity-20 z-0">
         <div className="absolute top-0 right-1/4 w-96 h-96 bg-red-600/20 rounded-full blur-[120px]" />
@@ -31,31 +31,31 @@ export default async function BrandsView({ locale }: { locale: SiteLocale }) {
 
       <div className="relative z-10 space-y-8">
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-xs text-neutral-400">
-          <Link href={localePath(locale, [])} className="hover:text-white transition">
+        <nav className="flex items-center gap-2 text-xs text-[var(--ink-soft)]">
+          <Link href={localePath(locale, [])} className="hover:text-[var(--gold-deep)] transition">
             {home}
           </Link>
           <span className="opacity-40">/</span>
-          <span className="text-white font-medium">{title}</span>
+          <span className="text-[var(--ink)] font-medium">{title}</span>
         </nav>
 
         {/* Heading */}
-        <header className="border-b border-white/10 pb-6 space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600/10 border border-red-500/30 text-red-400 text-xs font-bold">
+        <header className="border-b border-[var(--line)] pb-6 space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--gold-glass)] border border-[var(--gold-border)] text-[var(--gold-deep)] text-xs font-bold">
             <span>🛡️</span>
             <span>{isAr ? 'العلامات المعتمدة في مصر' : 'Official Automotive Registry'}</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
+          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-[var(--ink)]">
             {title}
           </h1>
-          <p className="text-sm sm:text-base text-neutral-400 max-w-2xl leading-relaxed">
+          <p className="text-sm sm:text-base text-[var(--ink-soft)] max-w-2xl leading-relaxed">
             {subtitle}
           </p>
         </header>
 
         {/* Brands Directory Filter & Grid */}
         {brands.length === 0 ? (
-          <div className="text-center py-20 text-neutral-400">
+          <div className="text-center py-20 text-[var(--ink-soft)]">
             <p className="text-lg">{isAr ? 'جاري تحديث دليل العلامات...' : 'Updating brand registry...'}</p>
           </div>
         ) : (
@@ -63,14 +63,14 @@ export default async function BrandsView({ locale }: { locale: SiteLocale }) {
         )}
 
         {/* Footer Navigation */}
-        <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="pt-8 border-t border-[var(--line)] flex flex-col sm:flex-row items-center justify-between gap-4">
           <Link
             href={localePath(locale, ['cars'])}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 font-bold text-xs text-white shadow-lg shadow-red-600/20 transition-all hover:scale-[1.02]"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#c4a265] to-[#9d773b] hover:from-[#d4b06a] hover:to-[#b28a45] font-bold text-xs text-[#17140e] shadow-lg transition-all hover:scale-[1.02]"
           >
             <span>{browse}</span>
           </Link>
-          <span className="text-xs text-neutral-500">
+          <span className="text-xs text-[var(--ink-soft)]">
             {isAr
               ? `إجمالي ${brands.length} علامة تجارية معتمدة`
               : `Total ${brands.length} registered manufacturers`}

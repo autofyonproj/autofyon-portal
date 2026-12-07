@@ -12,7 +12,7 @@
  * handful of SELECTs.
  */
 import type { MetadataRoute } from 'next';
-import { query } from '@/lib/db';
+import { cachePublicRead, query } from '@/lib/db';
 import { localePath } from '@/lib/site-locale';
 
 export const dynamic = 'force-dynamic';
@@ -20,18 +20,26 @@ export const dynamic = 'force-dynamic';
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://autofyon.com';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [businesses, units] = await Promise.all([
-    query<{ slug: string; updated_at: string }>(
-      `SELECT slug, updated_at FROM businesses
-        WHERE published = 1 AND status = 'active' AND parent_business_id IS NULL
-          OR (published = 1 AND status = 'active')`,
-    ),
-    query<{ seller_slug: string; unit_slug: string; updated_at: string }>(
-      `SELECT u.slug AS unit_slug, s.slug AS seller_slug, u.updated_at
-         FROM units u JOIN businesses s ON s.id = u.seller_business_id
-        WHERE u.published = 1 AND u.status <> 'inactive'`,
-    ),
-  ]);
+  const { businesses, units } = await cachePublicRead(
+    'seo:sitemap:v1',
+    3600,
+    async () => {
+      const [businessesRows, unitRows] = await Promise.all([
+        query<{ slug: string; updated_at: string }>(
+          `SELECT slug, updated_at FROM businesses
+            WHERE published = 1 AND status = 'active'
+            LIMIT 5000`,
+        ),
+        query<{ seller_slug: string; unit_slug: string; updated_at: string }>(
+          `SELECT u.slug AS unit_slug, s.slug AS seller_slug, u.updated_at
+             FROM units u JOIN businesses s ON s.id = u.seller_business_id
+            WHERE u.published = 1 AND u.status <> 'inactive'
+            LIMIT 5000`,
+        ),
+      ]);
+      return { businesses: businessesRows, units: unitRows };
+    },
+  );
 
   const out: MetadataRoute.Sitemap = [];
 

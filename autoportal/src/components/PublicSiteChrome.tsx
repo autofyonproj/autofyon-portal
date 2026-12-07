@@ -89,9 +89,9 @@ function subscribeTheme(cb: () => void): () => void {
 }
 
 function getThemeSnapshot(): boolean {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === 'undefined') return true;
   const stored = localStorage.getItem('af-dark');
-  return stored !== null ? stored === '1' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  return stored !== null ? stored === '1' : true;
 }
 
 /* ─── Component ─────────────────────────────────────────────────────────── */
@@ -103,7 +103,7 @@ export default function PublicSiteChrome({
   children: ReactNode;
 }) {
   const isAr = locale === 'ar';
-  const isDark = useSyncExternalStore(subscribeTheme, getThemeSnapshot, () => false);
+  const isDark = useSyncExternalStore(subscribeTheme, getThemeSnapshot, () => true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 

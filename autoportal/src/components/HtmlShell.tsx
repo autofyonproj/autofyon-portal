@@ -27,7 +27,7 @@ export default function HtmlShell({
     <html
       lang={locale}
       dir={localeDir(locale)}
-      className={fontVars}
+      className={`dark ${fontVars}`}
       data-scroll-behavior="smooth"
     >
       <body className={BODY}>{children}</body>

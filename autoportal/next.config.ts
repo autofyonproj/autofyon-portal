@@ -66,6 +66,16 @@ export default function nextConfig(phase: string): NextConfig {
             },
           ],
         },
+        {
+          // Cache static public images so Workers/Edge don't re-serve them repeatedly
+          source: "/images/:path*",
+          headers: [
+            {
+              key: "Cache-Control",
+              value: "public, max-age=604800, stale-while-revalidate=86400",
+            },
+          ],
+        },
       ];
     },
     turbopack: {

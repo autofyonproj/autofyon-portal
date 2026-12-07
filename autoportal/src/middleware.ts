@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { cachePublicRead } from '@/lib/db';
 
 interface D1Database {
   prepare(query: string): {
@@ -59,8 +60,11 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  // Pass-through for assets, API routes, and login on any host
+  // Pass-through for portal preview hosts (`*.workers.dev` / `*.pages.dev`),
+  // assets, API routes, and login on any host without hitting D1 for domains.
   if (
+    host.endsWith('.workers.dev') ||
+    host.endsWith('.pages.dev') ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api') ||
     pathname.startsWith('/admin') ||
@@ -75,23 +79,29 @@ export async function middleware(req: NextRequest) {
   const domainCandidates = host.startsWith('www.')
     ? [host, host.slice(4)]
     : [host, `www.${host}`];
-  const { env } = getCloudflareContext();
-  const db = (env as unknown as { DB?: D1Database }).DB;
-  if (!db) {
-    throw new Error('D1 binding "DB" is not available for custom-domain routing.');
-  }
 
   let site: { slug: string } | null = null;
   try {
-    site = await db
-      .prepare(
-        `SELECT slug FROM businesses
-          WHERE lower(custom_domain) IN (?, ?)
-            AND published = 1 AND status = 'active'
-          LIMIT 1`,
-      )
-      .bind(...domainCandidates)
-      .first<{ slug: string }>();
+    site = await cachePublicRead<{ slug: string } | null>(
+      `mw:domain:v1:${domainCandidates[0]}`,
+      600,
+      async () => {
+        const { env } = getCloudflareContext();
+        const db = (env as unknown as { DB?: D1Database }).DB;
+        if (!db) {
+          throw new Error('D1 binding "DB" is not available for custom-domain routing.');
+        }
+        return db
+          .prepare(
+            `SELECT slug FROM businesses
+              WHERE lower(custom_domain) IN (?, ?)
+                AND published = 1 AND status = 'active'
+              LIMIT 1`,
+          )
+          .bind(...domainCandidates)
+          .first<{ slug: string }>();
+      },
+    );
   } catch (err) {
     console.error('Edge custom-domain lookup failed:', err);
   }

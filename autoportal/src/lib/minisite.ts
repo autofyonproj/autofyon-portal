@@ -1623,6 +1623,19 @@ export async function loadMinisite(
   sectionId?: string | null,
   opts: { customDomain?: boolean } = {},
 ): Promise<MinisiteView | null> {
+  return cachePublicRead(
+    `minisite:v1:${slug}:${locale}:${sectionId ?? '_'}:${opts.customDomain ? 1 : 0}`,
+    300,
+    () => loadMinisiteUncached(slug, locale, sectionId, opts),
+  );
+}
+
+async function loadMinisiteUncached(
+  slug: string,
+  locale: SiteLocale,
+  sectionId?: string | null,
+  opts: { customDomain?: boolean } = {},
+): Promise<MinisiteView | null> {
   const business = await queryOne<{
     id: string; name: string; name_ar: string | null; slug: string;
     type_id: string; custom_data: string; path: string | null;
@@ -1863,12 +1876,25 @@ function parseCarouselSettingsOverride(raw: unknown): Partial<CarouselDefaults> 
   return out;
 }
 
+const PORTAL_HOST_SET = new Set([
+  'localhost',
+  '127.0.0.1',
+  '::1',
+  'autofyon.com',
+  'www.autofyon.com',
+]);
+
 export async function loadMinisiteForRequest(
   slug: string,
   locale: SiteLocale,
   sectionId?: string | null,
 ): Promise<MinisiteView | null> {
   const requestHeaders = await headers();
+  const isCustomHeader = requestHeaders.get('x-autofyon-site-presentation') === 'custom-domain';
+  if (isCustomHeader) {
+    return loadMinisite(slug, locale, sectionId, { customDomain: true });
+  }
+
   const forwardedHost = requestHeaders.get('x-forwarded-host')?.split(',')[0]?.trim();
   const requestHost = forwardedHost || requestHeaders.get('host') || '';
   let hostname = '';
@@ -1877,17 +1903,30 @@ export async function loadMinisiteForRequest(
   } catch {
     hostname = '';
   }
-  const configuredDomain = hostname
-    ? await queryOne<{ id: string }>(
-        `SELECT id FROM businesses
-          WHERE slug = ? AND lower(custom_domain) = ?
-            AND published = 1 AND status = 'active'
-          LIMIT 1`,
-        [slug, hostname],
-      )
-    : null;
+
+  const isKnownPortalHost =
+    !hostname ||
+    PORTAL_HOST_SET.has(hostname) ||
+    hostname.endsWith('.localhost') ||
+    hostname.endsWith('.workers.dev') ||
+    hostname.endsWith('.pages.dev');
+
+  const configuredDomain = isKnownPortalHost
+    ? null
+    : await cachePublicRead<{ id: string } | null>(
+        `minisite:domain:v1:${slug}:${hostname}`,
+        600,
+        () =>
+          queryOne<{ id: string }>(
+            `SELECT id FROM businesses
+              WHERE slug = ? AND lower(custom_domain) = ?
+                AND published = 1 AND status = 'active'
+              LIMIT 1`,
+            [slug, hostname],
+          ),
+      );
   return loadMinisite(slug, locale, sectionId, {
-    customDomain: requestHeaders.get('x-autofyon-site-presentation') === 'custom-domain' || Boolean(configuredDomain),
+    customDomain: Boolean(configuredDomain),
   });
 }
 

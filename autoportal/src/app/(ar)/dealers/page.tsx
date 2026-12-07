@@ -32,7 +32,7 @@ export default async function DealersDirectoryPage() {
     <main
       lang="ar"
       dir="rtl"
-      className="min-h-screen bg-[#07090c] text-white selection:bg-red-600 selection:text-white px-4 py-8 sm:px-6 lg:px-8 max-w-7xl mx-auto pb-24"
+      className="min-h-screen bg-[var(--page)] text-[var(--ink)] selection:bg-[#c4a265] selection:text-[#07090c] px-4 py-8 sm:px-6 lg:px-8 max-w-7xl mx-auto pb-24"
     >
       {/* Ambient background glow */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden opacity-25 z-0">
@@ -42,15 +42,15 @@ export default async function DealersDirectoryPage() {
 
       <div className="relative z-10 space-y-6">
         {/* Page Header */}
-        <header className="border-b border-white/10 pb-6 space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600/10 border border-red-500/30 text-red-400 text-xs font-bold">
-            <IconBuilding size={14} className="text-red-400" />
+        <header className="border-b border-[var(--line)] pb-6 space-y-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--gold-glass)] border border-[var(--gold-border)] text-[var(--gold-deep)] text-xs font-bold">
+            <IconBuilding size={14} className="text-[var(--gold-deep)]" />
             <span>{dict.headerBadge}</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
+          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-[var(--ink)] leading-tight">
             {dict.headerTitle}
           </h1>
-          <p className="text-xs sm:text-sm text-neutral-400 max-w-3xl leading-relaxed">
+          <p className="text-xs sm:text-sm text-[var(--ink-soft)] max-w-3xl leading-relaxed">
             {dict.headerSubtitle}
           </p>
         </header>

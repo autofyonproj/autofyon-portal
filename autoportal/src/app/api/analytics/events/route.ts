@@ -1,5 +1,8 @@
-import { execute, parseJson, queryOne } from '@/lib/db';
+import { cachePublicRead, execute, parseJson, queryOne } from '@/lib/db';
 import { verifyAdminSession } from '@/lib/admin-session';
+
+const BOT_UA_PATTERN =
+  /\b(?:bot|crawler|spider|slurp|bingpreview|duckduckbot|baiduspider|yandex|semrush|ahrefs|mj12bot|petalbot|bytespider|gptbot|claudebot|facebookexternalhit|lighthouse|pagespeed|headlesschrome)\b|curl\/|python-requests|go-http-client/i;
 
 const EVENT_TYPES = [
   'page_view',
@@ -48,6 +51,11 @@ async function actorForBusiness(request: Request, businessId: string): Promise<s
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const userAgent = request.headers.get('user-agent') ?? '';
+  if (BOT_UA_PATTERN.test(userAgent)) {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
+
   const contentLength = Number(request.headers.get('content-length') ?? 0);
   if (contentLength > 4096) return badRequest('Request body is too large.', 413);
 
@@ -92,16 +100,24 @@ export async function POST(request: Request): Promise<Response> {
     return badRequest('Contact target is only valid for contact events.');
   }
 
-  const business = await queryOne<{ id: string }>(
-    'SELECT id FROM businesses WHERE id = ? AND status = \'active\'',
-    [businessId],
+  const business = await cachePublicRead<{ id: string } | null>(
+    `analytics:biz:${businessId}`,
+    600,
+    () => queryOne<{ id: string }>(
+      "SELECT id FROM businesses WHERE id = ? AND status = 'active'",
+      [businessId],
+    ),
   );
   if (!business) return badRequest('Business not found.', 404);
 
   if (unitId) {
-    const unit = await queryOne<{ id: string }>(
-      'SELECT id FROM units WHERE id = ? AND seller_business_id = ?',
-      [unitId, businessId],
+    const unit = await cachePublicRead<{ id: string } | null>(
+      `analytics:unit:${businessId}:${unitId}`,
+      600,
+      () => queryOne<{ id: string }>(
+        'SELECT id FROM units WHERE id = ? AND seller_business_id = ?',
+        [unitId, businessId],
+      ),
     );
     if (!unit) return badRequest('Vehicle does not belong to this business.', 404);
   }

@@ -110,11 +110,11 @@ export default function DealersDirectoryClient({ dealers, locale = 'ar' }: Props
   return (
     <div className="space-y-6">
       {/* Search and Filter Controls Toolbar */}
-      <div className="rounded-2xl border border-white/10 bg-[#0d1117]/80 backdrop-blur-xl p-4 sm:p-5 shadow-2xl space-y-4">
+      <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface-soft)] backdrop-blur-xl p-4 sm:p-5 shadow-xl space-y-4">
         {/* Top line: Search Bar + Language Switcher */}
         <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
           <div className="relative flex-1">
-            <span className={`absolute top-1/2 -translate-y-1/2 text-neutral-400 ${isAr ? 'right-3.5' : 'left-3.5'}`}>
+            <span className={`absolute top-1/2 -translate-y-1/2 text-[var(--ink-soft)] ${isAr ? 'right-3.5' : 'left-3.5'}`}>
               <IconSearch size={16} />
             </span>
             <input
@@ -122,7 +122,7 @@ export default function DealersDirectoryClient({ dealers, locale = 'ar' }: Props
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={dict.searchPlaceholder}
-              className={`w-full bg-white/[0.04] border border-white/10 rounded-xl py-2.5 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-red-500/60 focus:ring-1 focus:ring-red-500/40 transition-all ${
+              className={`w-full bg-[var(--surface-input)] border border-[var(--line)] rounded-xl py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-soft)] focus:outline-none focus:border-[#c4a265] focus:ring-1 focus:ring-[#c4a265]/40 transition-all ${
                 isAr ? 'pr-10 pl-4' : 'pl-10 pr-4'
               }`}
             />
@@ -130,7 +130,7 @@ export default function DealersDirectoryClient({ dealers, locale = 'ar' }: Props
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                className={`absolute top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white text-xs ${
+                className={`absolute top-1/2 -translate-y-1/2 text-[var(--ink-soft)] hover:text-[var(--ink)] text-xs ${
                   isAr ? 'left-3' : 'right-3'
                 }`}
               >
@@ -144,10 +144,10 @@ export default function DealersDirectoryClient({ dealers, locale = 'ar' }: Props
             <select
               value={selectedGov}
               onChange={(e) => setSelectedGov(e.target.value)}
-              className="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-neutral-200 focus:outline-none focus:border-red-500/60 focus:ring-1 focus:ring-red-500/40 transition-all shrink-0 cursor-pointer"
+              className="bg-[var(--surface-input)] border border-[var(--line)] rounded-xl px-3 py-2.5 text-xs sm:text-sm text-[var(--ink)] focus:outline-none focus:border-[#c4a265] transition-all shrink-0 cursor-pointer"
             >
               {GOVERNORATES.map((gov) => (
-                <option key={gov.ar} value={isAr ? gov.ar : gov.en} className="bg-[#0f141c] text-white">
+                <option key={gov.ar} value={isAr ? gov.ar : gov.en} className="bg-white dark:bg-[#0f141c] text-[var(--ink)]">
                   {isAr ? gov.ar : gov.en}
                 </option>
               ))}
@@ -156,7 +156,7 @@ export default function DealersDirectoryClient({ dealers, locale = 'ar' }: Props
             {/* Language Switch Button */}
             <Link
               href={dict.switchLangHref}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-bold text-white transition-all shadow-sm shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--surface)] hover:border-[var(--gold)] border border-[var(--line)] text-xs font-bold text-[var(--ink)] transition-all shadow-sm shrink-0"
               title="Change Language / تغيير اللغة"
             >
               <IconGlobe size={15} />
@@ -175,10 +175,10 @@ export default function DealersDirectoryClient({ dealers, locale = 'ar' }: Props
                 key={cat.key}
                 type="button"
                 onClick={() => setSelectedCategory(cat.key)}
-                className={`whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shrink-0 ${
+                className={`whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-red-600 border-red-500 text-white shadow-md shadow-red-600/30'
-                    : 'bg-white/[0.03] border-white/10 text-neutral-400 hover:text-white hover:bg-white/[0.07]'
+                    ? 'bg-gradient-to-r from-[#c4a265] to-[#9d773b] border-[#c4a265] text-[#17140e] shadow-md'
+                    : 'bg-[var(--surface)] border-[var(--line)] text-[var(--ink-soft)] hover:text-[var(--ink)] hover:border-[var(--line-strong)]'
                 }`}
               >
                 <span>{cat.icon}</span>
@@ -190,18 +190,18 @@ export default function DealersDirectoryClient({ dealers, locale = 'ar' }: Props
       </div>
 
       {/* Directory Stats Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-neutral-400 px-1 gap-2">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-[var(--ink-soft)] px-1 gap-2">
         <div className="flex items-center gap-1.5 flex-wrap">
           <span>{dict.showingCount}</span>
-          <strong className="text-white font-black text-sm">{Math.min(visibleCount, filteredDealers.length)}</strong>
+          <strong className="text-[var(--ink)] font-black text-sm">{Math.min(visibleCount, filteredDealers.length)}</strong>
           <span>{dict.of}</span>
-          <strong className="text-white font-black text-sm">{filteredDealers.length}</strong>
+          <strong className="text-[var(--ink)] font-black text-sm">{filteredDealers.length}</strong>
           <span>{dict.entities}</span>
           {selectedCategory !== 'all' && (
-            <span className="text-red-400 font-semibold">• {translateCategory(selectedCategory, locale).label}</span>
+            <span className="text-[var(--gold-deep)] font-semibold">• {translateCategory(selectedCategory, locale).label}</span>
           )}
           {selectedGov !== 'كل المحافظات' && selectedGov !== 'All Governorates' && (
-            <span className="text-amber-400 font-semibold">• {selectedGov}</span>
+            <span className="text-amber-600 dark:text-amber-400 font-semibold">• {selectedGov}</span>
           )}
         </div>
 
@@ -213,7 +213,7 @@ export default function DealersDirectoryClient({ dealers, locale = 'ar' }: Props
               setSelectedCategory('all');
               setSelectedGov(isAr ? 'كل المحافظات' : 'All Governorates');
             }}
-            className="text-neutral-400 hover:text-red-400 underline transition text-xs"
+            className="text-[var(--ink-soft)] hover:text-[var(--gold-deep)] underline transition text-xs cursor-pointer"
           >
             {dict.resetFilters} ↺
           </button>
@@ -222,10 +222,10 @@ export default function DealersDirectoryClient({ dealers, locale = 'ar' }: Props
 
       {/* Dealers Cards Grid */}
       {filteredDealers.length === 0 ? (
-        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-12 text-center space-y-3">
-          <span className="flex justify-center text-neutral-500"><IconSearch size={36} /></span>
-          <h3 className="text-lg font-bold text-white">{dict.noResults}</h3>
-          <p className="text-xs sm:text-sm text-neutral-400 max-w-md mx-auto">{dict.noResultsHint}</p>
+        <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface-soft)] p-12 text-center space-y-3">
+          <span className="flex justify-center text-[var(--ink-soft)]"><IconSearch size={36} /></span>
+          <h3 className="text-lg font-bold text-[var(--ink)]">{dict.noResults}</h3>
+          <p className="text-xs sm:text-sm text-[var(--ink-soft)] max-w-md mx-auto">{dict.noResultsHint}</p>
           <button
             type="button"
             onClick={() => {
@@ -233,7 +233,7 @@ export default function DealersDirectoryClient({ dealers, locale = 'ar' }: Props
               setSelectedCategory('all');
               setSelectedGov(isAr ? 'كل المحافظات' : 'All Governorates');
             }}
-            className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition"
+            className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--gold-glass)] border border-[var(--gold-border)] text-xs font-bold text-[var(--gold-deep)] transition"
           >
             {dict.resetFilters}
           </button>
@@ -259,8 +259,8 @@ export default function DealersDirectoryClient({ dealers, locale = 'ar' }: Props
                 key={item.id}
                 className={`group relative rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all duration-300 shadow-lg ${
                   isVerified
-                    ? 'border-2 border-amber-500/50 bg-gradient-to-b from-[#141820] to-[#0d1017] shadow-amber-500/10'
-                    : 'border border-white/10 bg-[#0d1017]/90 hover:border-red-500/30 hover:bg-[#12151e]'
+                    ? 'border-2 border-amber-500/50 bg-[var(--surface)] dark:bg-gradient-to-b dark:from-[#141820] dark:to-[#0d1017] shadow-amber-500/10'
+                    : 'border border-[var(--line)] bg-[var(--surface)] hover:border-[var(--gold)]'
                 }`}
               >
                 {/* Verified Golden Badge Top Banner */}
@@ -285,20 +285,20 @@ export default function DealersDirectoryClient({ dealers, locale = 'ar' }: Props
                       <span>{catInfo.label}</span>
                     </span>
 
-                    <span className="text-[11px] text-neutral-400 font-medium inline-flex items-center gap-1">
-                      <IconPin size={11} className="text-neutral-500" />
+                    <span className="text-[11px] text-[var(--ink-soft)] font-medium inline-flex items-center gap-1">
+                      <IconPin size={11} className="text-[var(--ink-soft)]" />
                       <span>{govDisplay}</span>
                     </span>
                   </div>
 
                   {/* Dealer Name */}
                   <div>
-                    <h3 className="font-black text-base text-white group-hover:text-red-400 transition-colors line-clamp-1">
+                    <h3 className="font-black text-base text-[var(--ink)] group-hover:text-[var(--gold-deep)] transition-colors line-clamp-1">
                       {isAr ? item.name : item.name_en || item.name}
                     </h3>
                     {item.brand && (
-                      <p className="text-[11px] text-amber-400/90 font-semibold mt-0.5 flex items-center gap-1.5">
-                        <IconTag size={12} className="text-amber-400" />
+                      <p className="text-[11px] text-[var(--gold-deep)] font-semibold mt-0.5 flex items-center gap-1.5">
+                        <IconTag size={12} className="text-[var(--gold-deep)]" />
                         <span>
                           {dict.specializedIn}: {item.brand}
                         </span>
@@ -308,7 +308,7 @@ export default function DealersDirectoryClient({ dealers, locale = 'ar' }: Props
 
                   {/* Address */}
                   {item.address && (
-                    <p className="text-xs text-neutral-400 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-[var(--ink-soft)] line-clamp-2 leading-relaxed">
                       {item.district ? `${item.district} — ` : ''}
                       {item.address}
                     </p>
@@ -334,13 +334,13 @@ export default function DealersDirectoryClient({ dealers, locale = 'ar' }: Props
                 )}
 
                 {/* Actions Bar */}
-                <div className="pt-2 border-t border-white/5 flex gap-2">
+                <div className="pt-2 border-t border-[var(--line)] flex gap-2">
                   {waHref && (
                     <a
                       href={waHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-xs font-bold text-emerald-300 transition"
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/35 text-xs font-bold text-emerald-700 dark:text-emerald-300 transition"
                       title={dict.whatsapp}
                     >
                       <IconWhatsApp size={14} />
@@ -351,7 +351,7 @@ export default function DealersDirectoryClient({ dealers, locale = 'ar' }: Props
                   {telHref && (
                     <a
                       href={telHref}
-                      className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-neutral-200 hover:text-white transition"
+                      className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[var(--page-sunk)] hover:border-[var(--gold)] border border-[var(--line)] text-xs font-bold text-[var(--ink)] transition"
                       title={dict.call}
                     >
                       <IconPhone size={13} />
@@ -364,8 +364,8 @@ export default function DealersDirectoryClient({ dealers, locale = 'ar' }: Props
                     href={`/p/${item.landing_slug || item.slug}`}
                     className={`inline-flex items-center justify-center py-2 px-3 rounded-xl border text-xs font-bold transition ${
                       isVerified
-                        ? 'bg-amber-500/20 hover:bg-amber-500/30 border-amber-500/40 text-amber-300'
-                        : 'bg-red-600/10 hover:bg-red-600/20 border-red-500/20 text-red-300'
+                        ? 'bg-amber-500/20 hover:bg-amber-500/30 border-amber-500/40 text-amber-800 dark:text-amber-300'
+                        : 'bg-[var(--gold-glass)] hover:border-[var(--gold)] border-[var(--gold-border)] text-[var(--gold-deep)]'
                     }`}
                     title={dict.viewPage}
                   >
@@ -385,7 +385,7 @@ export default function DealersDirectoryClient({ dealers, locale = 'ar' }: Props
           <button
             type="button"
             onClick={() => setVisibleCount((prev) => prev + 36)}
-            className="px-8 py-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/15 text-xs sm:text-sm font-bold text-white transition-all shadow-lg hover:scale-[1.02]"
+            className="px-8 py-3.5 rounded-2xl bg-[var(--surface)] hover:border-[var(--gold)] border border-[var(--line)] text-xs sm:text-sm font-bold text-[var(--ink)] transition-all shadow-lg hover:scale-[1.02] cursor-pointer"
           >
             {dict.loadMore} ({filteredDealers.length - visibleCount} {dict.remaining}) ↓
           </button>

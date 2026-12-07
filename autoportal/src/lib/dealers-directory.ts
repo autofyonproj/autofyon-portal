@@ -1,5 +1,5 @@
 import dealersJson from '@/data/egypt_dealers_directory.json';
-import { query } from '@/lib/db';
+import { cachePublicRead, query } from '@/lib/db';
 import type { DealerItem } from '@/components/DealersDirectoryClient';
 
 interface D1DealerRow {
@@ -16,6 +16,10 @@ interface D1DealerRow {
 }
 
 export async function getDealersWithVerified(): Promise<DealerItem[]> {
+  return cachePublicRead('dealers:directory:v1', 600, getDealersWithVerifiedUncached);
+}
+
+async function getDealersWithVerifiedUncached(): Promise<DealerItem[]> {
   const staticDealers = (dealersJson as DealerItem[]).map((d) => ({
     ...d,
     is_verified: false,

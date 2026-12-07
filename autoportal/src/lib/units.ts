@@ -446,6 +446,19 @@ export async function loadUnit(
   locale: SiteLocale,
   opts: { drafts?: boolean; sellerSlug?: string } = {},
 ): Promise<UnitPage | null> {
+  if (opts.drafts) return loadUnitUncached(slug, locale, opts);
+  return cachePublicRead(
+    `unit:v1:${slug}:${locale}:${opts.sellerSlug ?? ''}`,
+    300,
+    () => loadUnitUncached(slug, locale, opts),
+  );
+}
+
+async function loadUnitUncached(
+  slug: string,
+  locale: SiteLocale,
+  opts: { drafts?: boolean; sellerSlug?: string } = {},
+): Promise<UnitPage | null> {
   const row = await queryOne<RawUnit>(
     `SELECT ${UNIT_COLUMNS} FROM units u
       WHERE u.slug = ?${opts.drafts ? '' : ' AND u.published = 1'}`,
@@ -1065,8 +1078,23 @@ async function toCatalogCards(rows: SearchRow[], locale: SiteLocale): Promise<Ca
   });
 }
 
+function searchOptsCacheKey(prefix: string, opts: SearchOpts): string {
+  const entries = Object.entries(opts)
+    .filter(([, value]) => value !== undefined && value !== null && value !== '')
+    .sort(([a], [b]) => a.localeCompare(b));
+  return `${prefix}:${JSON.stringify(entries)}`;
+}
+
 /** Search the public catalog. Cards + total count so a page can paginate. */
 export async function searchUnits(opts: SearchOpts): Promise<{ cards: CatalogCard[]; total: number }> {
+  return cachePublicRead(
+    searchOptsCacheKey('catalog:units:v1', opts),
+    opts.q?.trim() ? 120 : 300,
+    () => searchUnitsUncached(opts),
+  );
+}
+
+async function searchUnitsUncached(opts: SearchOpts): Promise<{ cards: CatalogCard[]; total: number }> {
   const { sql, params } = buildWhere(opts);
   const order = buildOrder(opts.sort);
   const limit = opts.limit ?? 24;
@@ -1106,6 +1134,14 @@ export interface Facets {
 }
 
 export async function catalogFacets(locale: SiteLocale, powertrain?: PowertrainFilter): Promise<Facets> {
+  return cachePublicRead(
+    `catalog:facets:v1:${locale}:${powertrain ?? 'all'}`,
+    300,
+    () => catalogFacetsUncached(locale, powertrain),
+  );
+}
+
+async function catalogFacetsUncached(locale: SiteLocale, powertrain?: PowertrainFilter): Promise<Facets> {
   const ar = locale === 'ar';
   const brandsPromise = powertrain
     ? (() => {
@@ -1173,6 +1209,14 @@ export interface ModelSearchRow {
 }
 
 export async function searchCatalogModels(opts: SearchOpts): Promise<{ cards: CatalogCard[]; total: number }> {
+  return cachePublicRead(
+    searchOptsCacheKey('catalog:models:v1', opts),
+    opts.q?.trim() ? 120 : 300,
+    () => searchCatalogModelsUncached(opts),
+  );
+}
+
+async function searchCatalogModelsUncached(opts: SearchOpts): Promise<{ cards: CatalogCard[]; total: number }> {
   const ar = opts.locale === 'ar';
   const w: string[] = ["m.type_id = 'vehicle_model'", "m.published = 1"];
   const p: unknown[] = [];
@@ -1475,6 +1519,14 @@ export async function listOffersBySeller(sellerBusinessId: string): Promise<({
  * Returns each brand with its models (official photos, starting price, trims) to render as a Mini-Carousel.
  */
 export async function searchCatalogBrands(opts: SearchOpts): Promise<{ brands: BrandCardData[]; total: number }> {
+  return cachePublicRead(
+    searchOptsCacheKey('catalog:brands:v1', opts),
+    opts.q?.trim() ? 120 : 300,
+    () => searchCatalogBrandsUncached(opts),
+  );
+}
+
+async function searchCatalogBrandsUncached(opts: SearchOpts): Promise<{ brands: BrandCardData[]; total: number }> {
   const ar = opts.locale === 'ar';
   const brandW: string[] = [
     "br.type_id = 'vehicle_brand'",

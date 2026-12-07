@@ -5,7 +5,7 @@ import {
   excerptFor, getPublishedPost, listBlogCategories, listBlogTags, listPublishedPosts,
   localized, markdownToSafeHtml, BLOG_WIDGETS, type BlogWidget, type GlobalBlogPost,
 } from '@/lib/global-blog';
-import { queryOne } from '@/lib/db';
+import { cachePublicRead, queryOne } from '@/lib/db';
 import BlogCarousel from '@/components/BlogCarousel';
 
 const language = (locale: SiteLocale) => locale === 'ar' ? 'ar-EG' : 'en';
@@ -14,19 +14,21 @@ const dateLabel = (value: string | null, locale: SiteLocale) => value
   : '';
 
 async function enabledWidgets(): Promise<BlogWidget[]> {
-  const row = await queryOne<{ widgets: string }>('SELECT widgets FROM global_blog_settings WHERE id = 1');
-  try {
-    const raw = JSON.parse(row?.widgets ?? '["carousel","search","recent","categories","tags"]') as unknown;
-    if (Array.isArray(raw)) {
-      return raw.filter((v): v is BlogWidget => typeof v === 'string' && BLOG_WIDGETS.includes(v as BlogWidget));
+  return cachePublicRead('blog:widgets:v1', 300, async () => {
+    const row = await queryOne<{ widgets: string }>('SELECT widgets FROM global_blog_settings WHERE id = 1');
+    try {
+      const raw = JSON.parse(row?.widgets ?? '["carousel","search","recent","categories","tags"]') as unknown;
+      if (Array.isArray(raw)) {
+        return raw.filter((v): v is BlogWidget => typeof v === 'string' && BLOG_WIDGETS.includes(v as BlogWidget));
+      }
+      if (raw && typeof raw === 'object' && 'widgets' in raw && Array.isArray((raw as { widgets: unknown }).widgets)) {
+        return (raw as { widgets: unknown[] }).widgets.filter((v): v is BlogWidget => typeof v === 'string' && BLOG_WIDGETS.includes(v as BlogWidget));
+      }
+      return [...BLOG_WIDGETS];
+    } catch {
+      return [...BLOG_WIDGETS];
     }
-    if (raw && typeof raw === 'object' && 'widgets' in raw && Array.isArray((raw as { widgets: unknown }).widgets)) {
-      return (raw as { widgets: unknown[] }).widgets.filter((v): v is BlogWidget => typeof v === 'string' && BLOG_WIDGETS.includes(v as BlogWidget));
-    }
-    return [...BLOG_WIDGETS];
-  } catch {
-    return [...BLOG_WIDGETS];
-  }
+  });
 }
 
 export async function GlobalBlogIndex({

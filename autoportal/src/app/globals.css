@@ -46,7 +46,35 @@
   --gold-glass: rgba(178, 138, 69, 0.09);
   --gold-border: rgba(178, 138, 69, 0.4);
   --gold-glow: rgba(178, 138, 69, 0.18);
+  --surface: #fffdf8;
+  --surface-soft: rgba(255, 253, 248, 0.86);
+  --surface-input: #fffefa;
   --font-cairo: var(--font-arabic-display);
+
+  --background: var(--page);
+  --foreground: var(--ink);
+}
+
+html.dark {
+  --page: #07090c;
+  --page-sunk: #0d121a;
+  --ink: #f3f0e6;
+  --ink-soft: #9aa3b2;
+  --line: rgba(196, 162, 101, 0.22);
+  --line-strong: rgba(196, 162, 101, 0.48);
+  --pane: #090c10;
+  --signal: #c4a265;
+  --signal-deep: #dfbe7e;
+  --glass-ink: #ffffff;
+
+  --gold: #c4a265;
+  --gold-deep: #dfbe7e;
+  --gold-glass: rgba(196, 162, 101, 0.12);
+  --gold-border: rgba(196, 162, 101, 0.36);
+  --gold-glow: rgba(196, 162, 101, 0.2);
+  --surface: #0e131b;
+  --surface-soft: rgba(14, 19, 27, 0.92);
+  --surface-input: #0a0e14;
 
   --background: var(--page);
   --foreground: var(--ink);
@@ -2717,7 +2745,7 @@ html:not(.dark) .logo-light {
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: 0.9rem;
-    background: #fffdf8;
+    background: var(--surface);
     color: var(--ink);
     text-decoration: none;
     transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
@@ -2740,6 +2768,10 @@ html:not(.dark) .logo-light {
     aspect-ratio: 4 / 3;
     overflow: hidden;
     background: linear-gradient(145deg, #e8e0d1, #d8cbb5);
+  }
+
+  html.dark .car-card-media {
+    background: linear-gradient(145deg, #111722, #0b0f17);
   }
 
   .car-card-image {
@@ -2961,7 +2993,7 @@ html:not(.dark) .logo-light {
     padding: 1.1rem;
     border: 1px solid var(--line);
     border-radius: 0.85rem;
-    background: rgba(255, 253, 248, 0.86);
+    background: var(--surface-soft);
   }
 
   .blog-widget h2 {
@@ -2983,7 +3015,7 @@ html:not(.dark) .logo-light {
   .blog-widget input {
     border: 1px solid var(--line);
     border-radius: 0.45rem;
-    background: #fffefa;
+    background: var(--surface-input);
     color: var(--ink);
   }
 
@@ -3004,7 +3036,7 @@ html:not(.dark) .logo-light {
     padding: clamp(1.25rem, 4vw, 3rem);
     border: 1px solid var(--line);
     border-radius: 1.2rem;
-    background: rgba(255, 253, 248, 0.76);
+    background: var(--surface-soft);
   }
 
   .blog-post-article h1 {
@@ -3096,7 +3128,7 @@ html:not(.dark) .logo-light {
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: 0.9rem;
-    background: #fffdf8;
+    background: var(--surface);
     box-shadow: 0 18px 45px -38px rgba(54, 41, 20, 0.45);
     transition: transform 180ms ease, border-color 180ms ease;
   }
@@ -3144,7 +3176,7 @@ html:not(.dark) .logo-light {
     padding: 0.32rem 0.65rem;
     border: 1px solid var(--line);
     border-radius: 999px;
-    background: rgba(255, 253, 248, 0.8);
+    background: var(--surface-soft);
     color: var(--ink-soft);
     font-size: 0.7rem;
     font-weight: 700;
@@ -3159,7 +3191,7 @@ html:not(.dark) .logo-light {
   .unit-info-card {
     border: 1px solid var(--line);
     border-radius: 0.85rem;
-    background: rgba(255, 253, 248, 0.82);
+    background: var(--surface-soft);
     color: var(--ink);
   }
 

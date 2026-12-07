@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requirePlatformAdmin } from '@/lib/admin-auth';
-import { batch, execute, query, queryOne } from '@/lib/db';
+import { batch, execute, purgePublicCachePrefix, query, queryOne } from '@/lib/db';
 import { readingTime, slugify } from '@/lib/global-blog';
 
 
@@ -263,6 +263,8 @@ export async function POST(req: NextRequest) {
       params: [id, businessId],
     })),
   ]);
+  purgePublicCachePrefix('blog:');
+  purgePublicCachePrefix('home:auto-news:');
   return NextResponse.json({ ok: true, id, slug }, { status: 201 });
 }
 
@@ -393,6 +395,8 @@ export async function PATCH(req: NextRequest) {
       })),
     ]),
   ]);
+  purgePublicCachePrefix('blog:');
+  purgePublicCachePrefix('home:auto-news:');
   return NextResponse.json({ ok: true, slug });
 }
 
@@ -406,6 +410,8 @@ export async function DELETE(req: NextRequest) {
   if (!body.id) return NextResponse.json({ error: 'Post id is required.' }, { status: 400 });
   const result = await execute('DELETE FROM global_blog_posts WHERE id = ?', [body.id]);
   if (!result.changes) return NextResponse.json({ error: 'Post not found.' }, { status: 404 });
+  purgePublicCachePrefix('blog:');
+  purgePublicCachePrefix('home:auto-news:');
   return NextResponse.json({ ok: true });
 }
 

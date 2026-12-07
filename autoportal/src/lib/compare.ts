@@ -1,4 +1,4 @@
-import { parseJson, query } from '@/lib/db';
+import { cachePublicRead, parseJson, query } from '@/lib/db';
 import type { SiteLocale } from '@/lib/site-locale';
 
 export interface ComparePickerOption {
@@ -65,6 +65,10 @@ function pickNum(obj: Record<string, unknown>, ...keys: string[]): number | null
 }
 
 export async function loadComparePickerOptions(): Promise<ComparePickerOption[]> {
+  return cachePublicRead('compare:picker:v1', 300, loadComparePickerOptionsUncached);
+}
+
+async function loadComparePickerOptionsUncached(): Promise<ComparePickerOption[]> {
   const rows = await query<{
     slug: string;
     name: string;
@@ -121,6 +125,15 @@ export async function loadComparedVehicles(
 ): Promise<ComparedVehicle[]> {
   const cleanSlugs = [...new Set(slugs.map((s) => s.trim().toLowerCase()).filter(Boolean))].slice(0, 3);
   if (!cleanSlugs.length) return [];
+
+  const cacheKey = `compare:vehicles:v1:${locale}:${cleanSlugs.join(',')}`;
+  return cachePublicRead(cacheKey, 300, () => loadComparedVehiclesUncached(cleanSlugs, locale));
+}
+
+async function loadComparedVehiclesUncached(
+  cleanSlugs: string[],
+  locale: SiteLocale,
+): Promise<ComparedVehicle[]> {
 
   const isAr = locale === 'ar';
   const ph = cleanSlugs.map(() => '?').join(',');
