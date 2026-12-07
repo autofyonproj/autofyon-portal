@@ -8472,13 +8472,21 @@ function savesSalesmanCar(e) {
 }
 
 // ═══ CAROUSEL MANAGER GUARD (NEVER PUBLIC) ═══
-function openCarouselManager() {
+async function openCarouselManager() {
   if (!currentUser || !isSiteAdmin()) {
     promptAdminLogin();
     return;
   }
+  try {
+    await loadPublishedCarousel();
+  } catch (error) {
+    console.error('Unable to load the published Auto Egypt carousel:', error);
+    alert('تعذر تحميل الشرائح المنشورة. تحقق من رابط Apps Script والاتصال بالإنترنت ثم حاول مجدداً.');
+    return;
+  }
   document.getElementById('carouselManager').classList.add('open');
   populateCarouselCarDropdown();
+  renderCarouselManagerList();
 }
 
 // ═══ SUPER ADMIN: USERS TABLE ═══
@@ -11049,6 +11057,54 @@ function closeProductInfo() {
 
 
     // ═══ CAROUSEL DATA STORE ═════════════════════════════════════════════════════
+const CAROUSEL_API_PLACEHOLDER = 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE';
+let carouselApiToken = null;
+
+function getCarouselApiUrl() {
+  const configuredUrl = (currentSettings && currentSettings.gasUrl) || GAS_URL;
+  if (typeof configuredUrl !== 'string' || !configuredUrl.trim() || configuredUrl.includes(CAROUSEL_API_PLACEHOLDER)) return '';
+  try {
+    const url = new URL(configuredUrl.trim());
+    if (url.protocol !== 'https:' || !['script.google.com', 'script.googleusercontent.com'].includes(url.hostname.toLowerCase())) return '';
+    return url.href;
+  } catch (error) {
+    return '';
+  }
+}
+
+async function carouselApiRequest(action, data = {}) {
+  const apiUrl = getCarouselApiUrl();
+  if (!apiUrl) throw new Error('رابط Google Apps Script غير مضبوط أو غير صالح.');
+  const response = await fetch(apiUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, ...data })
+  });
+  const result = await response.json();
+  if (!response.ok || !result || result.ok !== true) {
+    throw new Error((result && result.error) || `تعذر تنفيذ طلب الشرائح (${response.status}).`);
+  }
+  return result;
+}
+
+async function loadPublishedCarousel() {
+  const apiUrl = getCarouselApiUrl();
+  if (!apiUrl) return false;
+  const requestUrl = new URL(apiUrl);
+  requestUrl.searchParams.set('action', 'get_public_carousel');
+  requestUrl.searchParams.set('_', String(Date.now()));
+  const response = await fetch(requestUrl.href, { cache: 'no-store' });
+  const result = await response.json();
+  if (!response.ok || !result || result.ok !== true) {
+    throw new Error((result && result.error) || `تعذر تحميل الشرائح (${response.status}).`);
+  }
+  if (!Array.isArray(result.slides) || result.slides.length === 0) return false;
+  carouselSlides = result.slides;
+  saveSlides(carouselSlides);
+  renderCarousel();
+  return true;
+}
+
 const CAROUSEL_KEY = 'autonegypt_carousel_slides_v5';
 const DEFAULT_SLIDES = [
   {
@@ -11201,6 +11257,59 @@ function getYouTubeId(url) {
   return m ? m[1] : null;
 }
 
+function escapeCarouselHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeCarouselTitleHtml(value) {
+  const source = String(value == null ? '' : value);
+  const tags = /<[^>]*>/g;
+  let output = '';
+  let cursor = 0;
+  let match;
+  while ((match = tags.exec(source)) !== null) {
+    output += escapeCarouselHtml(source.slice(cursor, match.index));
+    if (/^<span\s+class=(["'])gold-gradient-text\1\s*>$/i.test(match[0])) {
+      output += '<span class="gold-gradient-text">';
+    } else if (/^<\/span\s*>$/i.test(match[0])) {
+      output += '</span>';
+    } else if (/^<br\s*\/?>$/i.test(match[0])) {
+      output += '<br>';
+    }
+    cursor = match.index + match[0].length;
+  }
+  return output + escapeCarouselHtml(source.slice(cursor));
+}
+
+function safeCarouselHref(value) {
+  const link = String(value || '').trim();
+  if (!link) return '#cars';
+  if (link === 'javascript:openInstallmentCalculator()') return link;
+  if (/^#[A-Za-z0-9_-]+$/.test(link)) return link;
+  if (/^\/(?!\/)[A-Za-z0-9_./~%?&=+-]*$/.test(link) && !link.includes('..')) return link;
+  try {
+    const url = new URL(link);
+    if (url.protocol === 'https:') return url.href;
+  } catch (error) {}
+  return '#cars';
+}
+
+function safeCarouselBackgroundUrl(value) {
+  const source = String(value || '').trim();
+  if (/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(source)) return source;
+  if (/^\/(?!\/)[A-Za-z0-9_./~%?&=+-]*$/.test(source) && !source.includes('..')) return source;
+  try {
+    const url = new URL(source);
+    if (url.protocol === 'https:') return url.href.replace(/['()]/g, (char) => '%' + char.charCodeAt(0).toString(16));
+  } catch (error) {}
+  return '';
+}
+
 
 function closeTopRibbon() {
   const r = document.getElementById('topRibbon');
@@ -11221,22 +11330,22 @@ function renderCarousel() {
 
   const slides = carouselSlides;
   container.innerHTML = slides.map((s, i) => {
-    const embedUrl = s.mediaType === 'embed' && s.id === GOLD_REVEAL_SLIDE_ID ? GOLD_REVEAL_URL : '';
+    const embedUrl = s.mediaType === 'embed' ? (s.embedUrl || (s.id === GOLD_REVEAL_SLIDE_ID ? GOLD_REVEAL_URL : '')) : '';
     const ytId = getYouTubeId(s.yt);
-    const hasBg = !!s.bg;
     let resolvedBg = s.bg;
     if (resolvedBg && resolvedBg.startsWith('/uploads/')) {
       const slugName = resolvedBg.replace('/uploads/', '');
       const storedAsset = localStorage.getItem('asset_' + slugName);
       if (storedAsset) resolvedBg = storedAsset;
     }
-    const bgStyle = resolvedBg ? `background-image:url('${resolvedBg}')` : '';
+    const safeBg = safeCarouselBackgroundUrl(resolvedBg);
+    const bgStyle = safeBg ? `background-image:url('${escapeCarouselHtml(safeBg)}')` : '';
     
     return `
     <div class="hero-slide${i === 0 ? ' active' : ''}" id="heroSlide_${i}">
       ${embedUrl ? `
-        <iframe class="hero-slide-embed" src="${embedUrl}" title="Auto One Egypt luxury gold reveal" loading="lazy"></iframe>
-        <a href="#cars" class="btn-gold-hero hero-slide-embed-cta">${s.cta || 'تصفح أسطول السيارات المتاحة'}</a>
+        <iframe class="hero-slide-embed" src="${escapeCarouselHtml(safeCarouselHref(embedUrl))}" title="Auto One Egypt luxury gold reveal" loading="lazy"></iframe>
+        <a href="#cars" class="btn-gold-hero hero-slide-embed-cta">${escapeCarouselHtml(s.cta || 'تصفح أسطول السيارات المتاحة')}</a>
       ` : ytId ? `
         <div class="hero-slide-yt">
           <iframe src="https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&iv_load_policy=3&disablekb=1" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="eager"></iframe>
@@ -11260,12 +11369,12 @@ function renderCarousel() {
             </div>
           </div>
         ` : ''}
-        ${s.eyebrow ? `<div class="hero-slide-eyebrow"><i class="bi bi-stars"></i><span>${s.eyebrow}</span></div>` : ''}
-        <h1 class="hero-slide-title">${s.title}</h1>
-        ${s.desc ? `<p class="hero-slide-desc">${s.desc}</p>` : ''}
+        ${s.eyebrow ? `<div class="hero-slide-eyebrow"><i class="bi bi-stars"></i><span>${escapeCarouselHtml(s.eyebrow)}</span></div>` : ''}
+        <h1 class="hero-slide-title">${safeCarouselTitleHtml(s.title)}</h1>
+        ${s.desc ? `<p class="hero-slide-desc">${escapeCarouselHtml(s.desc)}</p>` : ''}
         
         <div class="hero-slide-actions" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;">
-          ${s.cta ? `<a href="${s.ctaLink || '#cars'}" class="btn-gold-hero"><i class="bi bi-speedometer2"></i><span>${s.cta}</span></a>` : ''}
+          ${s.cta ? `<a href="${escapeCarouselHtml(safeCarouselHref(s.ctaLink))}" class="btn-gold-hero"><i class="bi bi-speedometer2"></i><span>${escapeCarouselHtml(s.cta)}</span></a>` : ''}
           <a href="#booking" class="btn-glass-hero"><i class="bi bi-calendar-check"></i><span>احجز استشارة تقييمية</span></a>
         </div>
 
@@ -11422,32 +11531,58 @@ function __oldOpenCarouselManagerNoOp__disabled() {
 
 function closeCarouselManager() {
   document.getElementById('carouselManager').classList.remove('open');
+  editingCarouselSlideIndex = -1;
+  setMediaType('img');
+  ['csEyebrow', 'csTitle', 'csDesc', 'csBg', 'csYt', 'csEmbedUrl', 'csCta', 'csCtaLink'].forEach((id) => {
+    const input = document.getElementById(id);
+    if (input) input.value = '';
+  });
+  document.getElementById('carouselAddButtonLabel').textContent = 'إضافة الشريحة إلى قائمة البانر';
+  document.getElementById('carouselEditorTitle').textContent = 'إضافة شريحة جديدة للبانر';
 }
 
-function saveCarouselAndClose() {
-  saveSlides(carouselSlides);
-  renderCarousel();
-  closeCarouselManager();
+async function saveCarouselAndClose() {
+  const apiUrl = getCarouselApiUrl();
+  if (!apiUrl) {
+    alert('يجب ضبط رابط Google Apps Script المنشور في إعدادات الموقع قبل حفظ الشرائح للجميع.');
+    return;
+  }
+  try {
+    if (!carouselApiToken) {
+      const password = prompt('أدخل كلمة مرور إدارة شرائح Auto Egypt:');
+      if (!password) return;
+      const login = await carouselApiRequest('carousel_login', { password });
+      carouselApiToken = login.token;
+    }
+    const result = await carouselApiRequest('save_public_carousel', {
+      token: carouselApiToken,
+      slides: carouselSlides
+    });
+    carouselSlides = result.slides;
+    saveSlides(carouselSlides);
+    renderCarousel();
+    closeCarouselManager();
+    alert('تم حفظ ونشر الشرائح لجميع زوار الموقع بنجاح.');
+  } catch (error) {
+    carouselApiToken = null;
+    console.error('Unable to publish the Auto Egypt carousel:', error);
+    alert(`تعذر حفظ الشرائح: ${error.message || 'خطأ غير معروف'}`);
+  }
 }
 
 let currentMediaType = 'img';
+let editingCarouselSlideIndex = -1;
 function setMediaType(type) {
   currentMediaType = type;
-  const bImg = document.getElementById('mtype_img');
-  const bYt = document.getElementById('mtype_yt');
-  const boxImg = document.getElementById('mediaBoxImg');
-  const boxYt = document.getElementById('mediaBoxYt');
-  if (type === 'img') {
-    if (bImg) { bImg.style.background = '#c4a265'; bImg.style.color = '#0f172a'; }
-    if (bYt) { bYt.style.background = 'none'; bYt.style.color = '#94a3b8'; }
-    if (boxImg) boxImg.style.display = 'block';
-    if (boxYt) boxYt.style.display = 'none';
-  } else {
-    if (bYt) { bYt.style.background = '#c4a265'; bYt.style.color = '#0f172a'; }
-    if (bImg) { bImg.style.background = 'none'; bImg.style.color = '#94a3b8'; }
-    if (boxImg) boxImg.style.display = 'none';
-    if (boxYt) boxYt.style.display = 'block';
-  }
+  ['img', 'yt', 'embed'].forEach((kind) => {
+    const button = document.getElementById('mtype_' + kind);
+    const box = document.getElementById('mediaBox' + kind.charAt(0).toUpperCase() + kind.slice(1));
+    if (button) {
+      button.style.background = type === kind ? '#c4a265' : 'none';
+      button.style.color = type === kind ? '#0f172a' : '#94a3b8';
+    }
+    if (box) box.style.display = type === kind ? 'block' : 'none';
+  });
 }
 
 function renderCarouselManagerList() {
@@ -11467,12 +11602,13 @@ function renderCarouselManagerList() {
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
             <span style="font-size:12px;color:#c4a265;font-weight:800;">شريحة #${i+1}</span>
             ${mediaBadge}
-            <span style="font-size:11px;color:#94a3b8;">${s.eyebrow || ''}</span>
+            <span style="font-size:11px;color:#94a3b8;">${escapeCarouselHtml(s.eyebrow || '')}</span>
           </div>
-          <div style="font-size:14.5px;color:#f8fafc;font-weight:800;" dir="rtl">${s.title.replace(/<[^>]+>/g, '')}</div>
-          ${s.desc ? `<div style="font-size:12px;color:#cbd5e1;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${s.desc}</div>` : ''}
+          <div style="font-size:14.5px;color:#f8fafc;font-weight:800;" dir="rtl">${escapeCarouselHtml(String(s.title || '').replace(/<[^>]+>/g, ''))}</div>
+          ${s.desc ? `<div style="font-size:12px;color:#cbd5e1;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeCarouselHtml(s.desc)}</div>` : ''}
         </div>
         <div style="display:flex;gap:6px;flex-shrink:0;">
+          <button onclick="editCarouselSlide(${i})" title="تعديل" style="background:rgba(196,162,101,0.12);border:1px solid rgba(196,162,101,0.35);color:#c4a265;padding:7px 12px;border-radius:6px;cursor:pointer;font-weight:800;">تعديل</button>
           ${i > 0 ? `<button onclick="moveSlide(${i},-1)" title="تحريك لأعلى" style="background:rgba(196,162,101,0.12);border:1px solid rgba(196,162,101,0.35);color:#c4a265;padding:7px 12px;border-radius:6px;cursor:pointer;font-weight:800;">↑</button>` : ''}
           ${i < carouselSlides.length-1 ? `<button onclick="moveSlide(${i},1)" title="تحريك لأسفل" style="background:rgba(196,162,101,0.12);border:1px solid rgba(196,162,101,0.35);color:#c4a265;padding:7px 12px;border-radius:6px;cursor:pointer;font-weight:800;">↓</button>` : ''}
           <button onclick="deleteSlide(${i})" title="حذف الشريحة" style="background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.45);color:#ef4444;padding:7px 12px;border-radius:6px;cursor:pointer;font-weight:800;">حذف</button>
@@ -11483,22 +11619,52 @@ function renderCarouselManagerList() {
   }).join('') || '<div style="text-align:center;color:#64748b;padding:20px;">لا توجد شرائح حتى الآن</div>';
 }
 
+function editCarouselSlide(index) {
+  const slide = carouselSlides[index];
+  if (!slide) return;
+  editingCarouselSlideIndex = index;
+  setMediaType(slide.mediaType || 'img');
+  document.getElementById('csEyebrow').value = slide.eyebrow || '';
+  document.getElementById('csTitle').value = String(slide.title || '').replace(/<[^>]+>/g, '');
+  document.getElementById('csDesc').value = slide.desc || '';
+  document.getElementById('csBg').value = slide.bg || '';
+  document.getElementById('csYt').value = slide.yt || '';
+  document.getElementById('csEmbedUrl').value = slide.embedUrl || (slide.id === GOLD_REVEAL_SLIDE_ID ? GOLD_REVEAL_URL : '');
+  document.getElementById('csCta').value = slide.cta || '';
+  document.getElementById('csCtaLink').value = slide.ctaLink || '';
+  document.getElementById('carouselAddButtonLabel').textContent = 'حفظ تعديلات الشريحة';
+  document.getElementById('carouselEditorTitle').textContent = 'تعديل شريحة البانر';
+}
+
 function addCarouselSlide() {
   const title = document.getElementById('csTitle')?.value.trim();
   if (!title) { alert('العنوان الرئيسي مطلوب'); return; }
+  if (editingCarouselSlideIndex < 0 && carouselSlides.length >= 12) {
+    alert('الحد الأقصى هو 12 شريحة.');
+    return;
+  }
+  const existing = editingCarouselSlideIndex >= 0 ? carouselSlides[editingCarouselSlideIndex] : null;
+  const originalTitleText = existing ? String(existing.title || '').replace(/<[^>]+>/g, '') : '';
   const slide = {
-    id: Date.now(),
+    id: existing ? existing.id : Date.now(),
     mediaType: currentMediaType,
+    showLogo: existing ? existing.showLogo === true : false,
     eyebrow: document.getElementById('csEyebrow')?.value.trim() || '',
-    title,
+    title: existing && title === originalTitleText ? existing.title : title,
     desc: document.getElementById('csDesc')?.value.trim() || '',
     bg: currentMediaType === 'img' ? (document.getElementById('csBg')?.value.trim() || '') : '',
     yt: currentMediaType === 'yt' ? (document.getElementById('csYt')?.value.trim() || '') : '',
+    embedUrl: currentMediaType === 'embed' ? (document.getElementById('csEmbedUrl')?.value.trim() || '') : '',
     cta: document.getElementById('csCta')?.value.trim() || 'اكتشف المزيد',
     ctaLink: document.getElementById('csCtaLink')?.value.trim() || '#cars'
   };
-  carouselSlides.push(slide);
-  ['csEyebrow','csTitle','csDesc','csBg','csYt','csCta','csCtaLink'].forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
+  if (existing) carouselSlides[editingCarouselSlideIndex] = slide;
+  else carouselSlides.push(slide);
+  editingCarouselSlideIndex = -1;
+  ['csEyebrow','csTitle','csDesc','csBg','csYt','csEmbedUrl','csCta','csCtaLink'].forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('carouselAddButtonLabel').textContent = 'إضافة الشريحة إلى قائمة البانر';
+  document.getElementById('carouselEditorTitle').textContent = 'إضافة شريحة جديدة للبانر';
+  setMediaType('img');
   renderCarouselManagerList();
 }
 
@@ -11519,6 +11685,9 @@ function moveSlide(i, dir) {
 document.addEventListener('DOMContentLoaded', () => {
   renderCarousel();
   restoreSession();
+  loadPublishedCarousel().catch((error) => {
+    console.error('Unable to load the published Auto Egypt carousel:', error);
+  });
 });
 </script>
 
@@ -11554,7 +11723,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <!-- Add New Slide Box with Media Selector -->
       <div style="background:#1e293b;border:1px solid rgba(196,162,101,0.3);border-radius:14px;padding:20px;margin-bottom:20px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-          <h4 style="color:#f8fafc;font-size:15px;margin:0;display:flex;align-items:center;gap:8px;">
+          <h4 id="carouselEditorTitle" style="color:#f8fafc;font-size:15px;margin:0;display:flex;align-items:center;gap:8px;">
             <i class="bi bi-plus-circle-fill" style="color:#c4a265;"></i>
             إضافة شريحة جديدة للبانر
           </h4>
@@ -11563,6 +11732,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div style="display:flex;gap:6px;background:#0f172a;padding:3px;border-radius:8px;border:1px solid rgba(196,162,101,0.25);">
             <button type="button" onclick="setMediaType('img')" id="mtype_img" style="background:#c4a265;color:#0f172a;border:none;padding:5px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">🖼️ صورة خلفية</button>
             <button type="button" onclick="setMediaType('yt')" id="mtype_yt" style="background:none;color:#94a3b8;border:none;padding:5px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">🎬 فيديو YouTube</button>
+            <button type="button" onclick="setMediaType('embed')" id="mtype_embed" style="background:none;color:#94a3b8;border:none;padding:5px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">✨ شريحة HTML</button>
           </div>
         </div>
 
@@ -11651,6 +11821,11 @@ document.addEventListener('DOMContentLoaded', () => {
           <input type="text" id="csYt" placeholder="مثال: https://www.youtube.com/watch?v=... أو https://youtu.be/..." style="width:100%;padding:10px 14px;border-radius:8px;background:#0f172a;border:1px solid rgba(196,162,101,0.3);color:#fff;font-size:13px;font-family:inherit;">
         </div>
 
+        <div id="mediaBoxEmbed" style="margin-bottom:12px;display:none;">
+          <label style="display:block;font-size:12px;color:#cbd5e1;margin-bottom:5px;font-weight:600;">مسار الشريحة التفاعلية المستضافة (HTTPS أو مسار محلي)</label>
+          <input type="text" id="csEmbedUrl" placeholder="/slides/autonegypt-gold-reveal.html" style="width:100%;padding:10px 14px;border-radius:8px;background:#0f172a;border:1px solid rgba(196,162,101,0.3);color:#fff;font-size:13px;font-family:inherit;">
+        </div>
+
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
           <div>
             <label style="display:block;font-size:12px;color:#cbd5e1;margin-bottom:5px;font-weight:600;">نص زر الإجراء الأول (CTA Text)</label>
@@ -11664,7 +11839,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         <button type="button" onclick="addCarouselSlide()" style="background:linear-gradient(135deg, #c4a265, #e0c896);color:#0f172a;border:none;padding:11px 24px;border-radius:8px;font-weight:800;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-family:inherit;">
           <i class="bi bi-plus-lg"></i>
-          <span>إضافة الشريحة إلى قائمة البانر</span>
+          <span id="carouselAddButtonLabel">إضافة الشريحة إلى قائمة البانر</span>
         </button>
       </div>
 

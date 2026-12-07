@@ -7,6 +7,7 @@
 import Link from 'next/link';
 import { listBrands } from '@/lib/units';
 import { localePath, localeDir, type SiteLocale } from '@/lib/site-locale';
+import BrandsDirectoryClient from '@/components/BrandsDirectoryClient';
 
 export default async function BrandsView({ locale }: { locale: SiteLocale }) {
   const brands = await listBrands(locale);
@@ -15,10 +16,8 @@ export default async function BrandsView({ locale }: { locale: SiteLocale }) {
 
   const title = isAr ? 'دليل وكالات وعلامات السيارات' : 'Automotive Brands Directory';
   const subtitle = isAr
-    ? 'تصفح كبرى العلامات التجارية العالمية وموديلاتها المتوفرة لدى معارض مصر'
-    : 'Explore world-class automotive manufacturers and models across Egyptian showrooms';
-  const carsLabel = isAr ? 'مركبة معروضة' : 'vehicles in stock';
-  const availableLabel = isAr ? 'متاح للطلب والاستيراد' : 'Available on request';
+    ? 'تصفح العلامات التجارية العالمية والعلامات الجديدة والمنافسة في مصر وموديلاتها المتوفرة لدى الوكلاء والمعارض'
+    : 'Explore established global manufacturers alongside new and competing brands entering the Egyptian market';
   const browse = isAr ? 'تصفّح كل السيارات المعروضة ←' : 'Browse all vehicles in market →';
   const home = isAr ? 'الرئيسية' : 'Home';
 
@@ -54,64 +53,13 @@ export default async function BrandsView({ locale }: { locale: SiteLocale }) {
           </p>
         </header>
 
-        {/* Brands Grid */}
+        {/* Brands Directory Filter & Grid */}
         {brands.length === 0 ? (
           <div className="text-center py-20 text-neutral-400">
             <p className="text-lg">{isAr ? 'جاري تحديث دليل العلامات...' : 'Updating brand registry...'}</p>
           </div>
         ) : (
-          <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 list-none p-0">
-            {brands.map((b) => (
-              <li key={b.slug} className="group">
-                <Link
-                  href={localePath(locale, [b.slug])}
-                  className="h-full flex flex-col items-center justify-between p-4 sm:p-5 rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.04] to-transparent hover:border-red-500/50 hover:bg-white/[0.07] transition-all duration-300 hover:scale-[1.03] shadow-lg group-hover:shadow-red-600/10"
-                >
-                  {/* Brand Emblem / Logo */}
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-black/40 border border-white/5 p-3 flex items-center justify-center relative overflow-hidden group-hover:border-red-500/30 transition-colors">
-                    {b.logoUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={b.logoUrl}
-                        alt={b.name}
-                        className="w-full h-full object-contain filter drop-shadow group-hover:scale-110 transition-transform duration-300"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <span className="text-2xl font-black text-neutral-600 group-hover:text-red-400 transition-colors">
-                        {b.name.slice(0, 1)}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Brand Title & Info */}
-                  <div className="mt-3 text-center space-y-1 w-full">
-                    <h2 className="font-black text-sm sm:text-base text-white group-hover:text-red-400 transition-colors line-clamp-1">
-                      {b.name}
-                    </h2>
-                    {isAr && b.nameEn !== b.name && (
-                      <p className="text-[10px] text-neutral-400 font-mono tracking-wider line-clamp-1">
-                        {b.nameEn}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Stock Count Pill */}
-                  <div className="mt-3 w-full text-center">
-                    {b.count > 0 ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
-                        <span>●</span> {b.count} {carsLabel}
-                      </span>
-                    ) : (
-                      <span className="inline-block text-[10px] font-medium text-neutral-500 bg-white/[0.02] px-2 py-0.5 rounded-full border border-white/5">
-                        {availableLabel}
-                      </span>
-                    )}
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <BrandsDirectoryClient brands={brands} locale={locale} />
         )}
 
         {/* Footer Navigation */}

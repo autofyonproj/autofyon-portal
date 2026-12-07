@@ -6,7 +6,7 @@
 
 ## Step 1 — Deploy Code.gs as a Web App (Google Apps Script)
 
-This is what gives your website live data from your accounting system.
+This provides live listing data and the independently managed Auto Egypt carousel.
 
 1. Open [script.google.com](https://script.google.com)
 2. Create a new project → paste the contents of `Code.gs`
@@ -17,18 +17,26 @@ This is what gives your website live data from your accounting system.
    - Who has access: **Anyone** (so the public site can read listings)
 6. Click **Deploy** → Copy the **Web App URL**
    - It looks like: `https://script.google.com/macros/s/AKfycbxXXXXX/exec`
-7. **Paste that URL** into `autonegypt-public.html` line:
+7. In **Project Settings → Script Properties**, add:
+   - `CAROUSEL_ADMIN_PASSWORD`: a randomly generated password of at least 24 characters. Keep it private; it is required to publish carousel edits.
+   - Do not set `CAROUSEL_TOKEN_SECRET`; the script generates it on first successful login.
+8. **Paste the Web App URL** into the `GAS_URL` constant in both
+   `autonegypt-public.html` and `autonegypt-site/index.html`:
    ```js
    const GAS_URL = 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE';
    ```
-   Replace with your actual URL.
+   Replace the placeholder with your actual URL. Deploy a **new version** of the
+   Apps Script after changing `Code.gs` or its deployment settings. The published
+   web app must execute as you and allow public access; carousel writes still
+   require the separate password.
 
 ---
 
 ## Step 2 — Prepare the Website Files
 
-The editable source is `autonegypt-public.html`. Keep its social sharing metadata
-in sync with the Cloudflare Pages publish copy at `autonegypt-site/index.html`.
+The editable source is `autonegypt-public.html`. Keep its carousel code and
+`GAS_URL` in sync with the Cloudflare Pages publish copy at
+`autonegypt-site/index.html`.
 The share card uses
 `autonegypt-site/images/social/autonegypt-direct-financing-share.jpg`; keep this
 image in the Pages deployment. Include the `images/cars/` assets for the site
@@ -37,7 +45,7 @@ inventory as well.
 For Cloudflare Pages, deploy the contents of `autonegypt-site/`:
 ```
 autonegypt-site/
-├── index.html          ← (copy of autonegypt-public.html, with GAS_URL filled in)
+├── index.html          ← publish copy; set GAS_URL before deployment
 ├── icons/              ← (optional: copy the icons folder for logo)
 ├── images/cars/        ← public car images for the site inventory
 ├── images/social/      ← branded social share image
@@ -103,7 +111,20 @@ Showroom PC (accounting HTML)
 autonegypt.com (Cloudflare Pages HTML)
   → fetches GAS_URL?action=get_public_listings
   → displays cars in real-time grid
+  → fetches GAS_URL?action=get_public_carousel
+  → displays the public Auto Egypt carousel
+
+Auto Egypt admin
+  → sign in to the site admin and edit/reorder slides
+  → enter CAROUSEL_ADMIN_PASSWORD when publishing
+  → save_public_carousel action → Code.gs → Script Properties + public Drive images
 ```
+
+The carousel is separate from AutoFyon's D1-backed carousel. Auto Egypt's
+**Save changes** action publishes immediately to its own Apps Script backend;
+public visitors fetch the published slides on page load. Uploaded JPEG, PNG,
+and WebP images are limited to 5 MB and stored in a public Google Drive folder.
+Existing local-browser slides are not shared across visitors until published.
 
 ---
 

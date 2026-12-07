@@ -40,8 +40,17 @@ function doGet(e) {
         updatedAt: P.getProperty('PUBLIC_LISTINGS_UPDATED') || null,
         source: SYSTEM_NAME
       };
+    } else if (action === 'get_public_carousel') {
+      const raw = P.getProperty('PUBLIC_CAROUSEL');
+      const slides = raw ? JSON.parse(raw) : null;
+      if (slides !== null && !Array.isArray(slides)) throw 'بيانات شرائح البانر غير صالحة';
+      res = {
+        ok: true,
+        slides: slides,
+        updatedAt: P.getProperty('PUBLIC_CAROUSEL_UPDATED') || null
+      };
     } else {
-      res = { ok: false, error: 'Only get_public_listings is allowed via GET' };
+      res = { ok: false, error: 'Unsupported public GET action' };
     }
   } catch(err) {
     res = { ok: false, error: String(err) };
@@ -317,7 +326,36 @@ function doPost(e) {
       res = { ok: true, count: safe.length, updatedAt: new Date().toISOString() };
     }
 
-    // 11. SAVE RIBBON
+    // 11. AUTHENTICATED PUBLIC CAROUSEL MANAGEMENT
+    else if (action === 'carousel_login') {
+      const configuredPassword = P.getProperty('CAROUSEL_ADMIN_PASSWORD');
+      if (!configuredPassword || configuredPassword.length < 24) {
+        throw 'يجب ضبط كلمة مرور قوية في Script Properties باسم CAROUSEL_ADMIN_PASSWORD';
+      }
+      if (!constantTimeEquals_(String(req.password || ''), configuredPassword)) {
+        throw 'كلمة مرور إدارة البانر غير صحيحة';
+      }
+      res = {
+        ok: true,
+        token: issueCarouselToken_(),
+        expiresInSeconds: 7200
+      };
+    }
+
+    else if (action === 'save_public_carousel') {
+      verifyCarouselToken_(req.token);
+      const slides = normalizePublicCarousel_(req.slides);
+      const serialized = JSON.stringify(slides);
+      if (Utilities.newBlob(serialized, 'application/json').getBytes().length > 8500) {
+        throw 'بيانات الشرائح كبيرة جداً. قلل النصوص أو استخدم صوراً أصغر.';
+      }
+      const updatedAt = new Date().toISOString();
+      P.setProperty('PUBLIC_CAROUSEL', serialized);
+      P.setProperty('PUBLIC_CAROUSEL_UPDATED', updatedAt);
+      res = { ok: true, slides: slides, updatedAt: updatedAt };
+    }
+
+    // 12. SAVE RIBBON
     else if (action === 'save_ribbon') {
       requireMasterAccess_();
       const item = req.ribbon;
@@ -338,6 +376,161 @@ function doPost(e) {
   return ContentService
     .createTextOutput(JSON.stringify(res))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function issueCarouselToken_() {
+  let secret = P.getProperty('CAROUSEL_TOKEN_SECRET');
+  if (!secret) {
+    secret = Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid();
+    P.setProperty('CAROUSEL_TOKEN_SECRET', secret);
+  }
+  const expiresAt = Date.now() + 2 * 60 * 60 * 1000;
+  const payload = Utilities.base64EncodeWebSafe(
+    Utilities.newBlob(JSON.stringify({ scope: 'carousel:write', expiresAt: expiresAt })).getBytes()
+  ).replace(/=+$/g, '');
+  const signature = Utilities.base64EncodeWebSafe(
+    Utilities.computeHmacSha256Signature(payload, secret)
+  ).replace(/=+$/g, '');
+  return payload + '.' + signature;
+}
+
+function verifyCarouselToken_(token) {
+  if (typeof token !== 'string') throw 'يلزم تسجيل الدخول لإدارة البانر';
+  const parts = token.split('.');
+  if (parts.length !== 2) throw 'جلسة إدارة البانر غير صالحة';
+  const secret = P.getProperty('CAROUSEL_TOKEN_SECRET');
+  if (!secret) throw 'إعداد جلسة إدارة البانر مفقود';
+  const expected = Utilities.base64EncodeWebSafe(
+    Utilities.computeHmacSha256Signature(parts[0], secret)
+  ).replace(/=+$/g, '');
+  if (!constantTimeEquals_(parts[1], expected)) throw 'جلسة إدارة البانر غير صالحة';
+  const paddedPayload = parts[0] + '='.repeat((4 - parts[0].length % 4) % 4);
+  const payload = JSON.parse(
+    Utilities.newBlob(Utilities.base64DecodeWebSafe(paddedPayload)).getDataAsString()
+  );
+  if (payload.scope !== 'carousel:write' || Number(payload.expiresAt) <= Date.now()) {
+    throw 'انتهت جلسة إدارة البانر. سجل الدخول مرة أخرى.';
+  }
+}
+
+function constantTimeEquals_(left, right) {
+  if (typeof left !== 'string' || typeof right !== 'string') return false;
+  let diff = left.length ^ right.length;
+  const length = Math.max(left.length, right.length);
+  for (let i = 0; i < length; i++) {
+    diff |= (left.charCodeAt(i) || 0) ^ (right.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
+function normalizePublicCarousel_(slides) {
+  if (!Array.isArray(slides) || slides.length < 1 || slides.length > 12) {
+    throw 'يجب أن يحتوي البانر على شريحة واحدة إلى 12 شريحة';
+  }
+  const seenIds = Object.create(null);
+  const normalized = slides.map((slide) => {
+    if (!slide || typeof slide !== 'object' || Array.isArray(slide)) throw 'بيانات الشريحة غير صالحة';
+    const id = slide.id;
+    if (!((typeof id === 'string' && id.trim().length > 0 && id.length <= 80) || (typeof id === 'number' && isFinite(id)))) {
+      throw 'معرّف الشريحة غير صالح';
+    }
+    if (seenIds[String(id)]) throw 'معرّفات الشرائح يجب أن تكون فريدة';
+    seenIds[String(id)] = true;
+
+    const mediaType = String(slide.mediaType || '');
+    if (['img', 'yt', 'embed'].indexOf(mediaType) < 0) throw 'نوع وسائط الشريحة غير مدعوم';
+    const title = normalizeCarouselTitle_(slide.title);
+    if (!title.replace(/<[^>]*>/g, '').trim()) throw 'عنوان الشريحة مطلوب';
+
+    let bg = String(slide.bg || '').trim();
+    if (bg.indexOf('data:image/') === 0) bg = saveCarouselImage_(bg);
+    else if (bg) bg = safeCarouselUrl_(bg, 'رابط صورة الخلفية');
+    if (mediaType === 'img' && !bg) throw 'رابط صورة الخلفية مطلوب';
+
+    let embedUrl = '';
+    if (mediaType === 'embed') {
+      embedUrl = safeCarouselUrl_(
+        slide.embedUrl || (String(id) === '6' ? '/slides/autonegypt-gold-reveal.html' : ''),
+        'رابط الشريحة التفاعلية'
+      );
+    }
+
+    const yt = carouselText_(slide.yt, 500);
+    if (mediaType === 'yt' && !/^(?:https:\/\/)?(?:www\.)?(?:youtube\.com\/|youtube-nocookie\.com\/|youtu\.be\/)/i.test(yt)
+        && !/^[A-Za-z0-9_-]{11}$/.test(yt)) {
+      throw 'رابط فيديو YouTube غير صالح';
+    }
+
+    return {
+      id: id,
+      mediaType: mediaType,
+      showLogo: slide.showLogo === true,
+      eyebrow: carouselText_(slide.eyebrow, 160),
+      title: title,
+      desc: carouselText_(slide.desc, 700),
+      bg: bg,
+      yt: yt,
+      embedUrl: embedUrl,
+      cta: carouselText_(slide.cta, 120),
+      ctaLink: safeCarouselLink_(slide.ctaLink),
+    };
+  });
+  return normalized;
+}
+
+function carouselText_(value, maxLength) {
+  if (value === undefined || value === null) return '';
+  if (typeof value !== 'string') throw 'نص الشريحة غير صالح';
+  return value.trim().slice(0, maxLength);
+}
+
+function normalizeCarouselTitle_(value) {
+  const title = carouselText_(value, 600);
+  return title
+    .replace(/<span\s+class=(["'])gold-gradient-text\1\s*>/gi, '\u0001OPEN_SPAN\u0001')
+    .replace(/<\/span>/gi, '\u0001CLOSE_SPAN\u0001')
+    .replace(/<br\s*\/?>/gi, '\u0001BR\u0001')
+    .replace(/<[^>]*>/g, '')
+    .replace(/\u0001OPEN_SPAN\u0001/g, '<span class="gold-gradient-text">')
+    .replace(/\u0001CLOSE_SPAN\u0001/g, '</span>')
+    .replace(/\u0001BR\u0001/g, '<br>');
+}
+
+function safeCarouselUrl_(value, label) {
+  if (typeof value !== 'string' || !value.trim()) throw label + ' غير صالح';
+  const url = value.trim();
+  if (/^\/(?!\/)[A-Za-z0-9_./~%?&=+#-]*$/.test(url) && !url.includes('..')) return url;
+  const httpsUrl = url.match(/^https:\/\/([^/?#]+)(?:[/?#][^\s]*)?$/i);
+  if (httpsUrl && /^[A-Za-z0-9.-]+(?::\d+)?$/.test(httpsUrl[1]) && !httpsUrl[1].startsWith('.') && !httpsUrl[1].endsWith('.')) return url;
+  throw label + ' يجب أن يكون رابط HTTPS أو مساراً محلياً آمناً';
+}
+
+function safeCarouselLink_(value) {
+  if (value === undefined || value === null) return '#cars';
+  if (typeof value !== 'string') throw 'رابط زر الشريحة غير صالح';
+  const link = value.trim();
+  if (!link) return '#cars';
+  if (link === 'javascript:openInstallmentCalculator()') return link;
+  if (/^#[A-Za-z0-9_-]+$/.test(link)) return link;
+  return safeCarouselUrl_(link, 'رابط زر الشريحة');
+}
+
+function saveCarouselImage_(dataUrl) {
+  const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/i);
+  if (!match) throw 'الصورة يجب أن تكون JPEG أو PNG أو WebP';
+  if (match[2].length > Math.ceil((5 * 1024 * 1024 * 4) / 3) + 4) throw 'حجم الصورة يتجاوز 5 ميجابايت';
+  const bytes = Utilities.base64Decode(match[2]);
+  if (bytes.length > 5 * 1024 * 1024) throw 'حجم الصورة يتجاوز 5 ميجابايت';
+  const mimeType = match[1].toLowerCase();
+  const extension = mimeType === 'image/jpeg' ? 'jpg' : mimeType.slice(6);
+  const folderName = 'AutoEgypt Carousel Media';
+  const folders = DriveApp.getFoldersByName(folderName);
+  const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+  const file = folder.createFile(
+    Utilities.newBlob(bytes, mimeType, 'autonegypt-carousel-' + Utilities.getUuid() + '.' + extension)
+  );
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(file.getId());
 }
 
 // ─── MASTER REGISTRY & SECURITY ─────────────────────────────

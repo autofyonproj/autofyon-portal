@@ -16,9 +16,16 @@ export async function GET(
 ) {
   const { slug } = await params;
 
-  const car = await queryOne<{ id: string; name: string; name_ar: string | null; custom_data: string }>(
-    `SELECT id, name, name_ar, custom_data FROM businesses
-      WHERE (slug = ? OR id = ?) AND type_id = 'vehicle_model'
+  const car = await queryOne<{
+    id: string;
+    name: string;
+    name_ar: string | null;
+    type_id: string;
+    parent_business_id: string | null;
+    custom_data: string;
+  }>(
+    `SELECT id, name, name_ar, type_id, parent_business_id, custom_data FROM businesses
+      WHERE (slug = ? OR id = ?) AND type_id IN ('vehicle_model', 'vehicle_trim')
       LIMIT 1`,
     [slug, `biz_model_${slug.replace(/-/g, '_')}`]
   );
@@ -30,9 +37,26 @@ export async function GET(
   let brochureUrl: string | null = null;
   try {
     const data = JSON.parse(car.custom_data || '{}') as Record<string, Record<string, unknown>>;
-    brochureUrl = (data.sec_1_identity?.brochure_url as string) || null;
+    brochureUrl = (data.sec_1_identity?.brochure_url as string) || (data.sec_overview?.brochure_url as string) || null;
   } catch {
     // skip
+  }
+
+  if (!brochureUrl && car.type_id === 'vehicle_trim' && car.parent_business_id) {
+    const parentModel = await queryOne<{ custom_data: string }>(
+      `SELECT custom_data FROM businesses WHERE id = ? AND type_id = 'vehicle_model' LIMIT 1`,
+      [car.parent_business_id]
+    );
+    if (parentModel) {
+      try {
+        const parentData = JSON.parse(parentModel.custom_data || '{}') as Record<string, Record<string, unknown>>;
+        brochureUrl = (parentData.sec_1_identity?.brochure_url as string)
+          || (parentData.sec_overview?.brochure_url as string)
+          || null;
+      } catch {
+        // skip
+      }
+    }
   }
 
   // If no explicit brochure URL is authored yet, return informational message

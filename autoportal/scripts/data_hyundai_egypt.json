@@ -7,7 +7,12 @@
     "logo_url": "https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset@master/logos/optimized/hyundai.svg",
     "established_year": 1967,
     "description": "South Korean automotive manufacturer known for quality, reliability, and advanced technology at competitive pricing.",
-    "description_ar": "شركة تصنيع سيارات كورية جنوبية معروفة بالجودة والموثوقية والتكنولوجيا المتقدمة بأسعار تنافسية."
+    "description_ar": "شركة تصنيع سيارات كورية جنوبية معروفة بالجودة والموثوقية والتكنولوجيا المتقدمة بأسعار تنافسية.",
+    "origin_region": "South Korea",
+    "egypt_market_status": "established_leader",
+    "distribution_status": "official_exclusive_agent",
+    "local_assembly": true,
+    "brand_tier": "mainstream"
   },
   "agency": {
     "slug": "gb-auto-hyundai-egypt",
@@ -30,11 +35,36 @@
       "body_type": "Sedan",
       "brochure_url": "https://www.hyundai.com.eg/content/dam/hyundai/eg/en/data/find-a-car/elantra/brochures/elantra-brochure-2024.pdf",
       "images": [
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/elantra-cn7/highlights/pc/202404/elantra-cn7-01-exterior-en.jpg", "section_id": "sec_1_identity", "caption": "Elantra CN7 — Parametric Design", "caption_ar": "إيلانترا CN7 — التصميم البارامتري" },
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/elantra-cn7/highlights/pc/202404/elantra-cn7-02-exterior-en.jpg", "section_id": "sec_auto_exterior", "caption": "Aerodynamic Body", "caption_ar": "الهيكل الانسيابي" },
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/elantra-cn7/highlights/pc/202404/elantra-cn7-04-interior-en.jpg", "section_id": "sec_auto_interior", "caption": "10.25\" Dual Screen Cockpit", "caption_ar": "قمرة قيادة بشاشتين 10.25 بوصة" },
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/elantra-cn7/highlights/pc/202404/elantra-cn7-05-safety-en.jpg", "section_id": "sec_auto_safety", "caption": "SmartSense Safety Suite", "caption_ar": "منظومة الأمان SmartSense" },
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/elantra-cn7/highlights/pc/202404/elantra-cn7-06-engine-en.jpg", "section_id": "sec_auto_engine", "caption": "Smartstream Engine", "caption_ar": "محرك Smartstream" }
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/elantra-cn7/highlights/pc/202404/elantra-cn7-01-exterior-en.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "Elantra CN7 — Parametric Design",
+          "caption_ar": "إيلانترا CN7 — التصميم البارامتري"
+        },
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/elantra-cn7/highlights/pc/202404/elantra-cn7-02-exterior-en.jpg",
+          "section_id": "sec_auto_exterior",
+          "caption": "Aerodynamic Body",
+          "caption_ar": "الهيكل الانسيابي"
+        },
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/elantra-cn7/highlights/pc/202404/elantra-cn7-04-interior-en.jpg",
+          "section_id": "sec_auto_interior",
+          "caption": "10.25\" Dual Screen Cockpit",
+          "caption_ar": "قمرة قيادة بشاشتين 10.25 بوصة"
+        },
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/elantra-cn7/highlights/pc/202404/elantra-cn7-05-safety-en.jpg",
+          "section_id": "sec_auto_safety",
+          "caption": "SmartSense Safety Suite",
+          "caption_ar": "منظومة الأمان SmartSense"
+        },
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/elantra-cn7/highlights/pc/202404/elantra-cn7-06-engine-en.jpg",
+          "section_id": "sec_auto_engine",
+          "caption": "Smartstream Engine",
+          "caption_ar": "محرك Smartstream"
+        }
       ],
       "trims": [
         {
@@ -105,8 +135,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "gb-auto-hyundai-egypt" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "gb-auto-hyundai-egypt"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "slug": "hyundai-accent-rb",
@@ -116,9 +150,24 @@
       "body_type": "Sedan",
       "brochure_url": "https://www.hyundai.com.eg/content/dam/hyundai/eg/en/data/find-a-car/accent/brochures/accent-brochure-2024.pdf",
       "images": [
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/accent-rb/highlights/pc/202305/accent-rb-01-exterior.jpg", "section_id": "sec_1_identity", "caption": "Accent RB — Economical Excellence", "caption_ar": "أكسنت RB — التميز الاقتصادي" },
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/accent-rb/highlights/pc/202305/accent-rb-02-exterior.jpg", "section_id": "sec_auto_exterior", "caption": "Sporty Exterior Lines", "caption_ar": "الخطوط الخارجية الرياضية" },
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/accent-rb/highlights/pc/202305/accent-rb-03-interior.jpg", "section_id": "sec_auto_interior", "caption": "Comfort Interior", "caption_ar": "المقصورة الداخلية المريحة" }
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/accent-rb/highlights/pc/202305/accent-rb-01-exterior.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "Accent RB — Economical Excellence",
+          "caption_ar": "أكسنت RB — التميز الاقتصادي"
+        },
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/accent-rb/highlights/pc/202305/accent-rb-02-exterior.jpg",
+          "section_id": "sec_auto_exterior",
+          "caption": "Sporty Exterior Lines",
+          "caption_ar": "الخطوط الخارجية الرياضية"
+        },
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/accent-rb/highlights/pc/202305/accent-rb-03-interior.jpg",
+          "section_id": "sec_auto_interior",
+          "caption": "Comfort Interior",
+          "caption_ar": "المقصورة الداخلية المريحة"
+        }
       ],
       "trims": [
         {
@@ -138,7 +187,7 @@
             "transmission": "6-Speed Manual",
             "drive": "FWD",
             "fuel_type": "Petrol",
-            "fuel_economy_combined": 6.0,
+            "fuel_economy_combined": 6,
             "assembly": "Local — Abu Rawash Plant",
             "assembly_ar": "تجميع محلي — مصنع أبو رواش"
           }
@@ -167,8 +216,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "gb-auto-hyundai-egypt" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "gb-auto-hyundai-egypt"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "slug": "hyundai-tucson-nx4",
@@ -178,10 +231,30 @@
       "body_type": "SUV",
       "brochure_url": "https://www.hyundai.com.eg/content/dam/hyundai/eg/en/data/find-a-car/tucson/brochures/tucson-brochure-2024.pdf",
       "images": [
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/tucson-nx4/highlights/pc/202208/tucson-nx4-01-exterior.jpg", "section_id": "sec_1_identity", "caption": "Tucson NX4 — Bold Parametric Design", "caption_ar": "توسان NX4 — التصميم البارامتري الجريء" },
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/tucson-nx4/highlights/pc/202208/tucson-nx4-02-exterior.jpg", "section_id": "sec_auto_exterior", "caption": "Diamond-Cut Geometric Exterior", "caption_ar": "الهيكل الخارجي الهندسي المقطوع بالماس" },
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/tucson-nx4/highlights/pc/202208/tucson-nx4-04-interior.jpg", "section_id": "sec_auto_interior", "caption": "10.25\" Wide Screen Interior", "caption_ar": "المقصورة الداخلية بشاشة 10.25 بوصة عريضة" },
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/tucson-nx4/highlights/pc/202208/tucson-nx4-05-safety.jpg", "section_id": "sec_auto_safety", "caption": "Full SmartSense Package", "caption_ar": "حزمة SmartSense الكاملة" }
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/tucson-nx4/highlights/pc/202208/tucson-nx4-01-exterior.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "Tucson NX4 — Bold Parametric Design",
+          "caption_ar": "توسان NX4 — التصميم البارامتري الجريء"
+        },
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/tucson-nx4/highlights/pc/202208/tucson-nx4-02-exterior.jpg",
+          "section_id": "sec_auto_exterior",
+          "caption": "Diamond-Cut Geometric Exterior",
+          "caption_ar": "الهيكل الخارجي الهندسي المقطوع بالماس"
+        },
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/tucson-nx4/highlights/pc/202208/tucson-nx4-04-interior.jpg",
+          "section_id": "sec_auto_interior",
+          "caption": "10.25\" Wide Screen Interior",
+          "caption_ar": "المقصورة الداخلية بشاشة 10.25 بوصة عريضة"
+        },
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/tucson-nx4/highlights/pc/202208/tucson-nx4-05-safety.jpg",
+          "section_id": "sec_auto_safety",
+          "caption": "Full SmartSense Package",
+          "caption_ar": "حزمة SmartSense الكاملة"
+        }
       ],
       "trims": [
         {
@@ -196,7 +269,7 @@
             "engine_ar": "2.0 لتر Smartstream G (MPI)",
             "power_hp": 155,
             "torque_nm": 192,
-            "acceleration_0_100": 10.0,
+            "acceleration_0_100": 10,
             "top_speed_kmh": 195,
             "transmission": "6-Speed Automatic",
             "drive": "FWD",
@@ -226,8 +299,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "gb-auto-hyundai-egypt" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "gb-auto-hyundai-egypt"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "slug": "hyundai-creta-su2i",
@@ -237,9 +314,24 @@
       "body_type": "Crossover SUV",
       "brochure_url": "https://www.hyundai.com.eg/content/dam/hyundai/eg/en/data/find-a-car/creta/brochures/creta-brochure-2024.pdf",
       "images": [
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/creta-su2i/highlights/pc/202401/creta-su2i-01-exterior.jpg", "section_id": "sec_1_identity", "caption": "Creta SU2i — Urban Crossover", "caption_ar": "كريتا SU2i — الكروس أوفر الحضري" },
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/creta-su2i/highlights/pc/202401/creta-su2i-02-exterior.jpg", "section_id": "sec_auto_exterior", "caption": "Geometric Parametric Grille", "caption_ar": "الشبكة الأمامية الهندسية البارامترية" },
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/creta-su2i/highlights/pc/202401/creta-su2i-03-interior.jpg", "section_id": "sec_auto_interior", "caption": "Panoramic Dual Screen", "caption_ar": "الشاشة المزدوجة البانورامية" }
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/creta-su2i/highlights/pc/202401/creta-su2i-01-exterior.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "Creta SU2i — Urban Crossover",
+          "caption_ar": "كريتا SU2i — الكروس أوفر الحضري"
+        },
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/creta-su2i/highlights/pc/202401/creta-su2i-02-exterior.jpg",
+          "section_id": "sec_auto_exterior",
+          "caption": "Geometric Parametric Grille",
+          "caption_ar": "الشبكة الأمامية الهندسية البارامترية"
+        },
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/creta-su2i/highlights/pc/202401/creta-su2i-03-interior.jpg",
+          "section_id": "sec_auto_interior",
+          "caption": "Panoramic Dual Screen",
+          "caption_ar": "الشاشة المزدوجة البانورامية"
+        }
       ],
       "trims": [
         {
@@ -274,7 +366,7 @@
             "engine_ar": "1.5 لتر Smartstream G (IVT)",
             "power_hp": 115,
             "torque_nm": 144,
-            "acceleration_0_100": 11.0,
+            "acceleration_0_100": 11,
             "top_speed_kmh": 175,
             "transmission": "IVT Automatic",
             "drive": "FWD",
@@ -304,8 +396,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "gb-auto-hyundai-egypt" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "gb-auto-hyundai-egypt"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "slug": "hyundai-ioniq-5",
@@ -315,10 +411,30 @@
       "body_type": "Electric CUV",
       "brochure_url": "https://www.hyundai.com.eg/content/dam/hyundai/eg/en/data/find-a-car/ioniq-5/brochures/ioniq5-brochure-2024.pdf",
       "images": [
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/ioniq5/highlights/pc/202205/ioniq5-01-exterior.jpg", "section_id": "sec_1_identity", "caption": "IONIQ 5 — Retro Futuristic Design", "caption_ar": "أيونيك 5 — التصميم الرجعي المستقبلي" },
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/ioniq5/highlights/pc/202205/ioniq5-02-exterior.jpg", "section_id": "sec_auto_exterior", "caption": "Parametric Pixel Design", "caption_ar": "التصميم البكسلي البارامتري" },
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/ioniq5/highlights/pc/202205/ioniq5-03-interior.jpg", "section_id": "sec_auto_interior", "caption": "Eco-Process Relaxation Living Space", "caption_ar": "مساحة المعيشة بالمواد الصديقة للبيئة" },
-        { "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/ioniq5/highlights/pc/202205/ioniq5-05-tech.jpg", "section_id": "sec_auto_technology", "caption": "Vehicle-to-Load V2L Technology", "caption_ar": "تقنية V2L للشحن من السيارة" }
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/ioniq5/highlights/pc/202205/ioniq5-01-exterior.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "IONIQ 5 — Retro Futuristic Design",
+          "caption_ar": "أيونيك 5 — التصميم الرجعي المستقبلي"
+        },
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/ioniq5/highlights/pc/202205/ioniq5-02-exterior.jpg",
+          "section_id": "sec_auto_exterior",
+          "caption": "Parametric Pixel Design",
+          "caption_ar": "التصميم البكسلي البارامتري"
+        },
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/ioniq5/highlights/pc/202205/ioniq5-03-interior.jpg",
+          "section_id": "sec_auto_interior",
+          "caption": "Eco-Process Relaxation Living Space",
+          "caption_ar": "مساحة المعيشة بالمواد الصديقة للبيئة"
+        },
+        {
+          "url": "https://www.hyundai.com/content/dam/hyundai/ww/en/data/find-a-car/ioniq5/highlights/pc/202205/ioniq5-05-tech.jpg",
+          "section_id": "sec_auto_technology",
+          "caption": "Vehicle-to-Load V2L Technology",
+          "caption_ar": "تقنية V2L للشحن من السيارة"
+        }
       ],
       "trims": [
         {
@@ -365,8 +481,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "gb-auto-hyundai-egypt" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "gb-auto-hyundai-egypt"
+        }
+      ],
+      "vehicle_category": "car"
     }
   ]
 }

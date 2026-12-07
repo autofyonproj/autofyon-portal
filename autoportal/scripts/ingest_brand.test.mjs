@@ -232,3 +232,48 @@ test('missing incoming values do not erase existing vendor details', () => {
   assert.equal(merged.sec_vendor_identity.city, 'Cairo');
   assert.deepEqual(merged.sec_vendor_identity.official_brands, ['Kia']);
 });
+
+test('model body_type, brand classification, and trim standalone slug prefixing are preserved in SQL', () => {
+  const payload = {
+    brand: {
+      slug: 'zeekr',
+      name: 'Zeekr',
+      name_ar: 'زيكر',
+      origin_region: 'China',
+      egypt_market_status: 'new_entrant',
+      egypt_entry_year: 2025,
+      brand_tier: 'luxury',
+    },
+    agency: {
+      slug: 'eim-zeekr',
+      name: 'EIM Zeekr Egypt',
+      type_id: 'main_agency',
+      website: 'https://zeekr.eg',
+    },
+    models: [{
+      slug: 'zeekr-001',
+      name: '001',
+      name_ar: '001',
+      vehicle_category: 'car',
+      body_type: 'Crossover',
+      segment: 'E - Executive',
+      quality_tier: 'luxury',
+      trims: [{
+        slug: 'flagship',
+        name: 'Flagship AWD',
+        name_ar: 'فلاجشيب',
+        price_egp: 3500000,
+        sold_by_ids: ['biz_showroom_extra'],
+      }],
+    }],
+  };
+  const result = reconcileVendorIdentities(payload, [], []);
+  const sql = generateSql(payload, result);
+
+  assert.match(sql, /"body_type":"Crossover"/);
+  assert.match(sql, /"egypt_market_status":"new_entrant"/);
+  assert.match(sql, /'zeekr-001-flagship'/);
+  assert.match(sql, /'standalone'/);
+  assert.match(sql, /'represented_by'/);
+  assert.match(sql, /'biz_showroom_extra'/);
+});

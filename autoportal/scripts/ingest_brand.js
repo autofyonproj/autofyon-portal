@@ -492,10 +492,21 @@ function generateSql(payload, reconciliation) {
   sql.push(`-- ========================================================\n`);
 
   // 1. Brand Row
+  const brandOrigin = brand.origin || brand.origin_country || brand.country_of_origin || null;
   const brandCustomData = JSON.stringify({
     sec_1_identity: {
-      brand_origin: brand.origin || null,
-      ...(payload.agency?.website ? { official_website: payload.agency.website } : {}),
+      brand_origin: brandOrigin,
+      ...(brandOrigin ? { country_of_origin: brandOrigin } : {}),
+      ...(brand.origin_region ? { origin_region: brand.origin_region } : {}),
+      ...(brand.egypt_market_status ? { egypt_market_status: brand.egypt_market_status } : {}),
+      ...(brand.egypt_entry_year ? { egypt_entry_year: brand.egypt_entry_year } : {}),
+      ...(brand.distribution_status ? { distribution_status: brand.distribution_status } : {}),
+      ...(brand.local_assembly !== undefined ? { local_assembly: brand.local_assembly ? 1 : 0 } : {}),
+      ...(brand.brand_tier ? { brand_tier: brand.brand_tier } : {}),
+      ...(brand.established_year ? { established_year: brand.established_year } : {}),
+      ...(brand.description ? { description: brand.description } : {}),
+      ...(brand.description_ar ? { description_ar: brand.description_ar } : {}),
+      ...(payload.agency?.website ? { official_website: payload.agency.website, website_url: payload.agency.website } : {}),
       ...(brand.logo_url ? { logo_url: brand.logo_url } : {}),
     },
     ...(Array.isArray(payload.sources) ? { _data_provenance: { sources: payload.sources } } : {}),
@@ -558,6 +569,28 @@ function generateSql(payload, reconciliation) {
   name_ar = excluded.name_ar,
   custom_data = json_patch(businesses.custom_data, excluded.custom_data);
 `);
+
+    const brandAgencyRelation = agencyType === 'main_agency' ? 'represented_by' : 'distributed_by';
+    sql.push(`INSERT INTO business_relationships (
+  id, from_business_id, to_business_id, relation_type, is_primary
+) VALUES (
+  ${escapeSql(`edge_${brandId}_${brandAgencyRelation}_${agencyId}`.replace(/[^a-zA-Z0-9_-]/g, '_'))},
+  ${escapeSql(brandId)},
+  ${escapeSql(agencyId)},
+  ${escapeSql(brandAgencyRelation)},
+  1
+) ON CONFLICT(from_business_id, to_business_id, relation_type) DO UPDATE SET is_primary = 1;
+`);
+    sql.push(`INSERT INTO business_relationships (
+  id, from_business_id, to_business_id, relation_type, is_primary
+) VALUES (
+  ${escapeSql(`edge_${brandId}_sold_by_${agencyId}`.replace(/[^a-zA-Z0-9_-]/g, '_'))},
+  ${escapeSql(brandId)},
+  ${escapeSql(agencyId)},
+  'sold_by',
+  1
+) ON CONFLICT(from_business_id, to_business_id, relation_type) DO UPDATE SET is_primary = 1;
+`);
   }
 
   // 2b. Agency Showrooms / Centers / Branches (if provided)
@@ -618,11 +651,43 @@ function generateSql(payload, reconciliation) {
       ...Object.assign({}, ...Object.values(m.spec_sections || {}).map(simpleSpecs)),
     };
 
+    const normalizeBodyType = (raw) => {
+      if (!raw || typeof raw !== 'string') return 'Sedan';
+      const v = raw.trim().toLowerCase();
+      if (v === 'motorcycle' || v === 'scooter') return null;
+      if (v.includes('pickup') || v.includes('truck')) return 'Pickup';
+      if (v.includes('van') || v.includes('commercial')) return 'Commercial Van';
+      if (v.includes('mpv') || v.includes('minivan')) return 'MPV';
+      if (v.includes('crossover') || v.includes('cuv')) return 'Crossover';
+      if (v.includes('suv') || v.includes('off-road')) return 'SUV';
+      if (v.includes('hatchback')) return 'Hatchback';
+      if (v.includes('coupe') || v.includes('fastback')) return 'Coupe';
+      if (v.includes('convertible') || v.includes('cabrio') || v.includes('roadster')) return 'Convertible';
+      if (v.includes('wagon') || v.includes('touring') || v.includes('estate')) return 'Wagon';
+      if (v.includes('sedan') || v.includes('saloon')) return 'Sedan';
+      return raw.trim();
+    };
+    const normalizeVehicleCategory = (rawCat, rawVehicleCat) => {
+      if (rawVehicleCat) return rawVehicleCat;
+      const v = String(rawCat || '').trim().toLowerCase();
+      if (v === 'motorcycle' || v === 'scooter') return v;
+      if (v.includes('commercial')) return 'commercial';
+      return 'car';
+    };
+    const resolvedVehicleCategory = normalizeVehicleCategory(m.category, m.vehicle_category);
+    const resolvedBodyType = m.body_type || normalizeBodyType(m.category);
+    const resolvedSegment = m.segment || (m.category && resolvedBodyType && m.category !== resolvedBodyType ? m.category : undefined);
     const identity = {
-      category: m.category || 'Sedan',
+      vehicle_category: resolvedVehicleCategory,
+      ...(resolvedBodyType ? { body_type: resolvedBodyType, category: resolvedBodyType } : { category: resolvedVehicleCategory }),
       model_name: m.name,
       model_name_ar: m.name_ar || m.name,
       official_specs: officialSpecs,
+      ...(resolvedSegment ? { segment: resolvedSegment } : {}),
+      ...(m.seating_capacity_band ? { seating_capacity_band: m.seating_capacity_band } : {}),
+      ...(m.quality_tier ? { quality_tier: m.quality_tier } : {}),
+      ...(m.warranty_years !== undefined ? { warranty_years: m.warranty_years } : {}),
+      ...(m.warranty_km !== undefined ? { warranty_km: m.warranty_km } : {}),
       ...(m.year ? { year: m.year } : {}),
       ...(m.brochure_url ? { brochure_url: m.brochure_url } : {}),
     };
@@ -730,8 +795,9 @@ function generateSql(payload, reconciliation) {
     // Trims
     if (m.trims && m.trims.length > 0) {
       m.trims.forEach((t) => {
-        const trimSlug = t.slug.toLowerCase();
-        const trimId = t.id || `biz_trim_${modelSlug}_${trimSlug.replace(/[^a-z0-9]/g, '_')}`;
+        const rawTrimSlug = t.slug.toLowerCase();
+        const trimSlug = rawTrimSlug.startsWith(`${modelSlug}-`) ? rawTrimSlug : `${modelSlug}-${rawTrimSlug}`;
+        const trimId = t.id || `biz_trim_${modelSlug}_${rawTrimSlug.replace(/[^a-z0-9]/g, '_')}`;
         const trimSectionData = {
           ...(t.specs ? { sec_auto_specs: t.specs } : {}),
           ...(t.spec_sections || {}),
@@ -744,6 +810,8 @@ function generateSql(payload, reconciliation) {
           sec_1_identity: {
             trim_name: t.name,
             trim_name_ar: t.name_ar || t.name,
+            vehicle_category: resolvedVehicleCategory,
+            body_type: resolvedBodyType,
           },
           ...trimSectionData,
           ...(t.source_refs ? { _data_provenance: { field_sources: t.source_refs } } : {}),
@@ -761,7 +829,7 @@ function generateSql(payload, reconciliation) {
   'automotive',
   ${escapeSql(modelId)},
   ${escapeSql(modelPath + '/' + trimSlug)},
-  'embedded',
+  ${escapeSql(t.minisite_mode || 'standalone')},
   'root',
   'enterprise',
   'active',
@@ -770,10 +838,31 @@ function generateSql(payload, reconciliation) {
 ) ON CONFLICT(id) DO UPDATE SET
   name = excluded.name,
   name_ar = excluded.name_ar,
+  slug = excluded.slug,
   parent_business_id = excluded.parent_business_id,
+  minisite_mode = excluded.minisite_mode,
   published = 1,
   custom_data = json_patch(businesses.custom_data, excluded.custom_data);
 `);
+
+        // Link trim to agency and any explicit trim-level dealers
+        const trimSellerIds = new Set([
+          ...(agencyId ? [agencyId] : []),
+          ...(Array.isArray(t.sold_by_ids) ? t.sold_by_ids : []),
+        ]);
+        for (const sellerId of trimSellerIds) {
+          const trimEdgeId = `edge_${trimId}_sold_by_${sellerId}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+          sql.push(`INSERT INTO business_relationships (
+  id, from_business_id, to_business_id, relation_type, is_primary
+) VALUES (
+  ${escapeSql(trimEdgeId)},
+  ${escapeSql(trimId)},
+  ${escapeSql(sellerId)},
+  'sold_by',
+  ${sellerId === agencyId ? 1 : 0}
+) ON CONFLICT(from_business_id, to_business_id, relation_type) DO UPDATE SET is_primary = excluded.is_primary;
+`);
+        }
       });
     }
 

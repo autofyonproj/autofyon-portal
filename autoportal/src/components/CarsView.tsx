@@ -16,7 +16,17 @@ import Link from 'next/link';
 import { cachePublicRead } from '@/lib/db';
 import { searchUnits, searchCatalogModels, searchCatalogBrands, catalogFacets, type CatalogCard, type SearchOpts } from '@/lib/units';
 import { localePath, localeDir, type SiteLocale } from '@/lib/site-locale';
-import { VEHICLE_CATEGORIES, vehicleCategoryLabel } from '@/lib/unit-terms';
+import {
+  BODY_TYPES,
+  EGYPT_MARKET_STATUSES,
+  ORIGIN_REGIONS,
+  VEHICLE_CATEGORIES,
+  VEHICLE_SEGMENTS,
+  bodyTypeLabel,
+  egyptMarketStatusLabel,
+  originRegionLabel,
+  vehicleCategoryLabel,
+} from '@/lib/unit-terms';
 import AnalyticsTracker from '@/components/AnalyticsTracker';
 import BrandMiniCarouselCard, { type BrandCardData } from '@/components/BrandMiniCarouselCard';
 
@@ -27,6 +37,11 @@ export interface CarsSearchParams {
   model?: string;
   kind?: string;
   category?: string;
+  body_type?: string;
+  segment?: string;
+  market_status?: string;
+  origin_region?: string;
+  local_assembly?: string;
   powertrain?: string;
   ev_type?: string;
   seller_type?: string;
@@ -63,23 +78,27 @@ const KIND_LABEL: Record<SiteLocale, Record<string, string>> = {
 };
 const POWERTRAIN_LABEL: Record<SiteLocale, Record<string, string>> = {
   ar: {
-    electric: 'كهربائي',
-    hybrid: 'هجين',
-    plug_in_hybrid: 'هجين قابل للشحن',
+    electric: 'كهربائي بالكامل (BEV)',
+    erev: 'كهربائي بمدى ممتد (EREV)',
+    plug_in_hybrid: 'هجين قابل للشحن (PHEV)',
+    hybrid: 'هجين (HEV)',
+    mild_hybrid: 'هجين خفيف (MHEV)',
     diesel: 'ديزل',
     petrol: 'بنزين',
     lpg_cng: 'غاز طبيعي / غاز مسال',
   },
   en: {
-    electric: 'Electric',
-    hybrid: 'Hybrid',
-    plug_in_hybrid: 'Plug-in hybrid',
+    electric: 'Battery Electric (BEV)',
+    erev: 'Range Extender (EREV)',
+    plug_in_hybrid: 'Plug-in Hybrid (PHEV)',
+    hybrid: 'Full Hybrid (HEV)',
+    mild_hybrid: 'Mild Hybrid (MHEV)',
     diesel: 'Diesel',
-    petrol: 'Petrol / gasoline',
+    petrol: 'Petrol / Gasoline',
     lpg_cng: 'CNG / LPG',
   },
 };
-const POWERTRAIN_FILTERS = ['electric', 'hybrid', 'plug_in_hybrid', 'diesel', 'petrol', 'lpg_cng'] as const;
+const POWERTRAIN_FILTERS = ['electric', 'erev', 'plug_in_hybrid', 'hybrid', 'mild_hybrid', 'diesel', 'petrol', 'lpg_cng'] as const;
 
 function num(v: string | undefined): number | undefined {
   if (!v) return undefined;
@@ -101,6 +120,11 @@ function toOpts(p: CarsSearchParams, locale: SiteLocale, page: number): SearchOp
     model: str(p.model),
     kind: str(p.kind),
     category: str(p.category),
+    bodyType: str(p.body_type),
+    segment: str(p.segment),
+    marketStatus: str(p.market_status),
+    originRegion: str(p.origin_region),
+    localAssembly: p.local_assembly === '1',
     powertrain: POWERTRAIN_FILTERS.includes(p.powertrain as (typeof POWERTRAIN_FILTERS)[number])
       ? p.powertrain as NonNullable<SearchOpts['powertrain']>
       : undefined,
@@ -178,10 +202,20 @@ export default async function CarsView({
   const dir = localeDir(locale);
   const isAr = locale === 'ar';
   const isElectrified = marketMode === 'electrified';
-  const evType = searchParams.ev_type === 'phev' ? 'phev' : 'bev';
-  const selectedPowertrain = evType === 'phev' ? 'plug_in_hybrid' : 'electric';
+  const evType: 'bev' | 'phev' | 'erev' | 'hev' =
+    searchParams.ev_type === 'phev' || searchParams.ev_type === 'erev' || searchParams.ev_type === 'hev'
+      ? searchParams.ev_type
+      : 'bev';
+  const selectedPowertrain: NonNullable<SearchOpts['powertrain']> =
+    evType === 'phev'
+      ? 'plug_in_hybrid'
+      : evType === 'erev'
+        ? 'erev'
+        : evType === 'hev'
+          ? 'hybrid'
+          : 'electric';
   const listingPath = localePath(locale, [isElectrified ? 'electric-cars' : 'cars']);
-  const electricTypeHref = (type: 'bev' | 'phev') =>
+  const electricTypeHref = (type: 'bev' | 'phev' | 'erev' | 'hev') =>
     `${listingPath}${qs(searchParams, {
       ev_type: type,
       brand: undefined,
@@ -191,15 +225,15 @@ export default async function CarsView({
       page: '1',
     })}`;
   const pageTitle = isElectrified
-    ? (isAr ? 'السيارات الكهربائية والهجينة القابلة للشحن في مصر' : 'Electric & Plug-in Hybrid Cars in Egypt')
+    ? (isAr ? 'السيارات الكهربائية والهجينة في مصر' : 'Electric, EREV & Hybrid Cars in Egypt')
     : t.title;
   const pageDescription = isElectrified
     ? (isAr
-      ? 'استكشف السيارات الكهربائية بالكامل والهجينة القابلة للشحن المتاحة في دليل أوتوفيون، مع فصل واضح بين النوعين.'
-      : 'Explore battery-electric and plug-in hybrid models in AutoFyon’s catalog, with a clear distinction between both powertrains.')
+      ? 'استكشف السيارات الكهربائية بالكامل (BEV) والمدى الممتد (EREV) والهجينة القابلة للشحن (PHEV) والهجينة القياسية (HEV) في مصر.'
+      : 'Explore battery-electric (BEV), range-extender (EREV), plug-in hybrid (PHEV), and hybrid (HEV) models in AutoFyon’s Egypt catalog.')
     : (isAr
-      ? 'استعرض كتالوج جميع موديلات السيارات المتاحة في مصر بجميع الفئات والمواصفات الرسمية والمخزون.'
-      : 'Browse the full catalog of car models in Egypt with official trims, specs, and showroom stock.');
+      ? 'استعرض كتالوج جميع موديلات السيارات والمركبات في مصر مصنفة حسب نمط الهيكل ونظام الدفع وحالة العلامة في السوق.'
+      : 'Browse vehicles in Egypt classified by vehicle category, body style, powertrain, segment, and brand market presence.');
   const tab = searchParams.tab === 'units' ? 'units' : 'models';
   const page = Math.max(1, Number(searchParams.page ?? '1') || 1);
   const opts = toOpts(
@@ -208,11 +242,12 @@ export default async function CarsView({
     page,
   );
 
-  // When tab is 'models':
-  // If the user has filtered by brand (e.g. brand=mg), search query, category, or price,
-  // OR if they haven't explicitly requested 'brands' view, we show the actual car models!
   const isModelsView = tab === 'models' && (
-    Boolean(opts.brand || opts.q || opts.category || opts.powertrain || opts.priceFrom || opts.priceTo) ||
+    Boolean(
+      opts.brand || opts.q || opts.category || opts.bodyType || opts.segment ||
+      opts.marketStatus || opts.originRegion || opts.localAssembly ||
+      opts.powertrain || opts.priceFrom || opts.priceTo
+    ) ||
     searchParams.view !== 'brands'
   );
 
@@ -280,6 +315,17 @@ export default async function CarsView({
               </span>
             </Link>
             <Link
+              href={electricTypeHref('erev')}
+              className={`electric-market-choice ${evType === 'erev' ? 'is-selected' : ''}`}
+              aria-current={evType === 'erev' ? 'page' : undefined}
+            >
+              <span className="electric-market-choice-icon" aria-hidden="true">🔋</span>
+              <span>
+                <strong>{isAr ? 'كهربائية بمدى ممتد' : 'Range extender'}</strong>
+                <small>{isAr ? 'EREV · قيادة كهربائية بمولّد' : 'EREV · electric drive + generator'}</small>
+              </span>
+            </Link>
+            <Link
               href={electricTypeHref('phev')}
               className={`electric-market-choice ${evType === 'phev' ? 'is-selected' : ''}`}
               aria-current={evType === 'phev' ? 'page' : undefined}
@@ -290,11 +336,22 @@ export default async function CarsView({
                 <small>{isAr ? 'PHEV · بطارية ومحرك وقود' : 'PHEV · battery and fuel engine'}</small>
               </span>
             </Link>
+            <Link
+              href={electricTypeHref('hev')}
+              className={`electric-market-choice ${evType === 'hev' ? 'is-selected' : ''}`}
+              aria-current={evType === 'hev' ? 'page' : undefined}
+            >
+              <span className="electric-market-choice-icon" aria-hidden="true">♻️</span>
+              <span>
+                <strong>{isAr ? 'هجينة ذاتية الشحن' : 'Full hybrid'}</strong>
+                <small>{isAr ? 'HEV · بنزين + محرك كهربائي' : 'HEV · self-charging hybrid'}</small>
+              </span>
+            </Link>
           </div>
           <p>
             {isAr
-              ? 'تُعرض الفئات وفق بيانات منظومة الدفع المتاحة لكل موديل أو فئة. السيارات الهجينة غير القابلة للشحن ليست ضمن هذين الخيارين.'
-              : 'Results use the powertrain data available for each model or trim. Conventional hybrids are not included in either option.'}
+              ? 'تُعرض الفئات وفق بيانات منظومة الدفع المتاحة لكل موديل أو فئة في السوق المصري، مع فصل واضح بين BEV و EREV و PHEV و HEV.'
+              : 'Results use the powertrain data available for each model or trim in Egypt, distinguishing clearly between BEV, EREV, PHEV, and HEV.'}
           </p>
         </section>
       )}
@@ -332,6 +389,35 @@ export default async function CarsView({
       </nav>
 
       <div className="catalog-result-count">{t.resultsCount(total)}</div>
+
+      {/* Vehicle Body-Type & New-Brands Quick Filter Strip */}
+      <div className="catalog-brand-strip" role="group" aria-label={isAr ? 'تصفية حسب نمط المركبة وحالة العلامة' : 'Quick filter by body type and market presence'}>
+        <Link
+          href={`${listingPath}${qs(searchParams, { body_type: undefined, market_status: undefined, page: '1' })}`}
+          className={`catalog-brand-chip ${!opts.bodyType && !opts.marketStatus ? 'is-selected' : ''}`}
+        >
+          {isAr ? 'كل الأنواع' : 'All Types'}
+        </Link>
+        <Link
+          href={`${listingPath}${qs(searchParams, { market_status: opts.marketStatus === 'new_entrant,competing_challenger' ? undefined : 'new_entrant,competing_challenger', page: '1' })}`}
+          className={`catalog-brand-chip ${opts.marketStatus === 'new_entrant,competing_challenger' ? 'is-selected' : ''}`}
+        >
+          <span>✨</span>
+          <span>{isAr ? 'علامات جديدة ومنافسة في مصر' : 'New & Competing in Egypt'}</span>
+        </Link>
+        {(['SUV', 'Crossover', 'Sedan', 'Hatchback', 'MPV', 'Pickup'] as const).map((bt) => {
+          const isSelected = opts.bodyType?.toLowerCase() === bt.toLowerCase();
+          return (
+            <Link
+              key={bt}
+              href={`${listingPath}${qs(searchParams, { body_type: isSelected ? undefined : bt, page: '1' })}`}
+              className={`catalog-brand-chip ${isSelected ? 'is-selected' : ''}`}
+            >
+              <span>{bodyTypeLabel(bt, isAr)}</span>
+            </Link>
+          );
+        })}
+      </div>
 
       {/* Brand Fast Selector Chips Bar */}
       <div className="catalog-brand-strip" role="group" aria-label={isAr ? 'تصفية سريعة حسب العلامة' : 'Quick filter by brand'}>
@@ -428,6 +514,49 @@ export default async function CarsView({
             </select>
           </div>
 
+          <div>
+            <label className={labelCls}>{isAr ? 'نمط الهيكل' : 'Body style'}</label>
+            <select name="body_type" defaultValue={searchParams.body_type ?? ''} className={inputCls}>
+              <option value="">{isAr ? 'كل الأنماط' : 'All body styles'}</option>
+              {BODY_TYPES.map((bt) => (
+                <option key={bt} value={bt}>{bodyTypeLabel(bt, isAr)}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className={labelCls}>{isAr ? 'الشريحة' : 'Segment'}</label>
+            <select name="segment" defaultValue={searchParams.segment ?? ''} className={inputCls}>
+              <option value="">{isAr ? 'كل الشرائح' : 'All segments'}</option>
+              {VEHICLE_SEGMENTS.map((seg) => (
+                <option key={seg} value={seg}>{seg}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className={labelCls}>{isAr ? 'حالة العلامة في مصر' : 'Market presence'}</label>
+            <select name="market_status" defaultValue={searchParams.market_status ?? ''} className={inputCls}>
+              <option value="">{isAr ? 'كل العلامات' : 'All market statuses'}</option>
+              <option value="new_entrant,competing_challenger">
+                {isAr ? 'علامات جديدة ومنافسة' : 'New & Competing Brands'}
+              </option>
+              {EGYPT_MARKET_STATUSES.map((st) => (
+                <option key={st} value={st}>{egyptMarketStatusLabel(st, isAr)}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className={labelCls}>{isAr ? 'منطقة المنشأ' : 'Origin region'}</label>
+            <select name="origin_region" defaultValue={searchParams.origin_region ?? ''} className={inputCls}>
+              <option value="">{isAr ? 'كل المناطق' : 'All regions'}</option>
+              {ORIGIN_REGIONS.map((region) => (
+                <option key={region} value={region}>{originRegionLabel(region, isAr)}</option>
+              ))}
+            </select>
+          </div>
+
           {!isElectrified && (
             <div>
               <label className={labelCls}>{t.powertrain}</label>
@@ -489,6 +618,11 @@ export default async function CarsView({
                     model: undefined,
                     kind: undefined,
                     category: undefined,
+                    body_type: undefined,
+                    segment: undefined,
+                    market_status: undefined,
+                    origin_region: undefined,
+                    local_assembly: undefined,
                     powertrain: undefined,
                     seller_type: undefined,
                     year_from: undefined,
@@ -558,10 +692,15 @@ export default async function CarsView({
 
                 <div className="car-card-body p-4 flex flex-col flex-1 justify-between gap-3">
                   <div>
-                    <div className="car-card-meta flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 font-medium">
+                    <div className="car-card-meta flex flex-wrap items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 font-medium">
                       {c.brandName && <span className="font-bold text-[#8b7340] dark:text-[#e6cb97]">{c.brandName}</span>}
                       {c.brandName && <span>·</span>}
-                      <span>{vehicleCategoryLabel(c.vehicleCategory, isAr)}</span>
+                      <span>{c.bodyType ? bodyTypeLabel(c.bodyType, isAr) : vehicleCategoryLabel(c.vehicleCategory, isAr)}</span>
+                      {c.marketStatus && (c.marketStatus === 'new_entrant' || c.marketStatus === 'competing_challenger') && (
+                        <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                          {egyptMarketStatusLabel(c.marketStatus, isAr)}
+                        </span>
+                      )}
                     </div>
                     <div className="car-card-title text-base font-bold text-gray-900 dark:text-gray-100 line-clamp-1 mt-1 group-hover:text-[#8b7340] dark:group-hover:text-[#e6cb97] transition-colors">
                       {c.title}
@@ -574,11 +713,20 @@ export default async function CarsView({
                     </div>
                   </div>
 
-                  {typeof c.trimCount === 'number' && c.trimCount > 0 && (
-                    <div className="car-card-trim-count">
-                      {c.trimCount} {isAr ? 'فئات متاحة' : 'available trims'}
+                  {(typeof c.trimCount === 'number' && c.trimCount > 0) || c.warrantyYears ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {typeof c.trimCount === 'number' && c.trimCount > 0 && (
+                        <div className="car-card-trim-count">
+                          {c.trimCount} {isAr ? 'فئات متاحة' : 'available trims'}
+                        </div>
+                      )}
+                      {c.warrantyYears ? (
+                        <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                          {isAr ? `ضمان ${c.warrantyYears} سنوات` : `${c.warrantyYears}y warranty`}
+                        </div>
+                      ) : null}
                     </div>
-                  )}
+                  ) : null}
 
                   <div className="car-card-price pt-2 border-t border-black/5 dark:border-white/5 font-bold text-sm text-gray-900 dark:text-gray-100">
                     {c.priceEgp ? (

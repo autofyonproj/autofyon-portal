@@ -3,7 +3,12 @@
     "slug": "kia",
     "name": "Kia",
     "name_ar": "كيا",
-    "origin": "South Korea"
+    "origin": "South Korea",
+    "origin_region": "South Korea",
+    "egypt_market_status": "established_leader",
+    "distribution_status": "official_exclusive_agent",
+    "local_assembly": false,
+    "brand_tier": "mainstream"
   },
   "agency": {
     "slug": "kia-egypt",
@@ -533,7 +538,9 @@
         "sec_auto_specs.egypt_starting_price": "kia_src_2"
       },
       "images": [],
-      "trims": []
+      "trims": [],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     },
     {
       "slug": "carnival",
@@ -546,7 +553,9 @@
         "sec_auto_specs.egypt_starting_price": "kia_src_3"
       },
       "images": [],
-      "trims": []
+      "trims": [],
+      "vehicle_category": "car",
+      "body_type": "MPV"
     },
     {
       "slug": "sorento",
@@ -559,7 +568,9 @@
         "sec_auto_specs.egypt_starting_price": "kia_src_4"
       },
       "images": [],
-      "trims": []
+      "trims": [],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     },
     {
       "slug": "seltos",
@@ -572,7 +583,9 @@
         "sec_auto_specs.egypt_starting_price": "kia_src_5"
       },
       "images": [],
-      "trims": []
+      "trims": [],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     },
     {
       "slug": "k4",
@@ -585,7 +598,9 @@
         "sec_auto_specs.egypt_starting_price": "kia_src_6"
       },
       "images": [],
-      "trims": []
+      "trims": [],
+      "vehicle_category": "car",
+      "body_type": "Sedan"
     },
     {
       "slug": "ev3",
@@ -617,7 +632,9 @@
           "name_ar": "GT-Line",
           "price_egp": 2100000
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     },
     {
       "slug": "ev5",
@@ -637,7 +654,9 @@
           "name_ar": "Model-level listing",
           "price_egp": 2100000
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     },
     {
       "slug": "ev6",
@@ -669,7 +688,9 @@
           "name_ar": "All New GT",
           "price_egp": 3050000
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "Crossover"
     },
     {
       "slug": "ev9",
@@ -701,7 +722,9 @@
           "name_ar": "GT-Line 6 Seats Relaxing",
           "price_egp": 3850000
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     }
   ]
 }

@@ -7,7 +7,12 @@
     "logo_url": "https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset@master/logos/optimized/toyota.svg",
     "established_year": 1937,
     "description": "Japanese automotive giant, the world's best-selling carmaker renowned for legendary reliability, build quality, and hybrid leadership.",
-    "description_ar": "عملاق صناعة السيارات الياباني، الأكثر مبيعاً في العالم والمعروف بالاعتمادية الأسطورية وجودة التصنيع وريادة التكنولوجيا الهجينة."
+    "description_ar": "عملاق صناعة السيارات الياباني، الأكثر مبيعاً في العالم والمعروف بالاعتمادية الأسطورية وجودة التصنيع وريادة التكنولوجيا الهجينة.",
+    "origin_region": "Japan",
+    "egypt_market_status": "established_leader",
+    "distribution_status": "official_exclusive_agent",
+    "local_assembly": false,
+    "brand_tier": "mainstream"
   },
   "agency": {
     "id": "biz_agency_toyota_egypt",
@@ -54,9 +59,24 @@
       "body_type": "Sedan",
       "brochure_url": "https://www.toyota.com.eg/vehicles/corolla",
       "images": [
-        { "url": "https://www.toyota.com.eg/media/corolla_ext_front.png", "section_id": "sec_1_identity", "caption": "Toyota Corolla — Legendary Reliability", "caption_ar": "تويوتا كورولا — الاعتمادية الأسطورية" },
-        { "url": "https://www.toyota.com.eg/media/corolla_ext_profile.png", "section_id": "sec_auto_exterior", "caption": "Exterior Aerodynamic Design", "caption_ar": "التصميم الخارجي الانسيابي" },
-        { "url": "https://www.toyota.com.eg/media/corolla_int_dash.png", "section_id": "sec_auto_interior", "caption": "12.3-inch Digital Cluster & Infotainment", "caption_ar": "شاشة عدادات 12.3 بوصة وشاشة ترفيه 8 بوصة" }
+        {
+          "url": "https://www.toyota.com.eg/media/corolla_ext_front.png",
+          "section_id": "sec_1_identity",
+          "caption": "Toyota Corolla — Legendary Reliability",
+          "caption_ar": "تويوتا كورولا — الاعتمادية الأسطورية"
+        },
+        {
+          "url": "https://www.toyota.com.eg/media/corolla_ext_profile.png",
+          "section_id": "sec_auto_exterior",
+          "caption": "Exterior Aerodynamic Design",
+          "caption_ar": "التصميم الخارجي الانسيابي"
+        },
+        {
+          "url": "https://www.toyota.com.eg/media/corolla_int_dash.png",
+          "section_id": "sec_auto_interior",
+          "caption": "12.3-inch Digital Cluster & Infotainment",
+          "caption_ar": "شاشة عدادات 12.3 بوصة وشاشة ترفيه 8 بوصة"
+        }
       ],
       "trims": [
         {
@@ -73,7 +93,7 @@
             "power_hp": 120,
             "torque_nm": 154,
             "torque_rpm": "5200 RPM",
-            "acceleration_0_100": 11.0,
+            "acceleration_0_100": 11,
             "top_speed_kmh": 190,
             "transmission": "CVT (10-Speed Simulated)",
             "drive": "FWD",
@@ -165,8 +185,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "toyota-egypt" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "toyota-egypt"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "slug": "urban-cruiser",
@@ -176,7 +200,12 @@
       "body_type": "Compact Crossover SUV",
       "brochure_url": "https://www.toyota.com.eg/vehicles/urban-cruiser",
       "images": [
-        { "url": "https://www.toyota.com.eg/media/urban_cruiser_ext.png", "section_id": "sec_1_identity", "caption": "Toyota Urban Cruiser — High Ground Clearance SUV", "caption_ar": "تويوتا أوربان كروزر — كروس أوفر بخلوص أرضي 210 مم" }
+        {
+          "url": "https://www.toyota.com.eg/media/urban_cruiser_ext.png",
+          "section_id": "sec_1_identity",
+          "caption": "Toyota Urban Cruiser — High Ground Clearance SUV",
+          "caption_ar": "تويوتا أوربان كروزر — كروس أوفر بخلوص أرضي 210 مم"
+        }
       ],
       "trims": [
         {
@@ -219,8 +248,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "toyota-egypt" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "toyota-egypt"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "id": "biz_model_toyota_fortuner",
@@ -231,7 +264,12 @@
       "body_type": "7-Seat Body-on-Frame SUV",
       "brochure_url": "https://www.toyota.com.eg/vehicles/fortuner",
       "images": [
-        { "url": "https://www.toyota.com.eg/media/fortuner_ext_front.png", "section_id": "sec_1_identity", "caption": "Toyota Fortuner — Locally Assembled in Egypt", "caption_ar": "تويوتا فورتشنر — تجميع محلي بمصانع الهيئة العربية للتصنيع AAV" }
+        {
+          "url": "https://www.toyota.com.eg/media/fortuner_ext_front.png",
+          "section_id": "sec_1_identity",
+          "caption": "Toyota Fortuner — Locally Assembled in Egypt",
+          "caption_ar": "تويوتا فورتشنر — تجميع محلي بمصانع الهيئة العربية للتصنيع AAV"
+        }
       ],
       "trims": [
         {
@@ -305,8 +343,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "toyota-egypt" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "toyota-egypt"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "id": "biz_model_toyota_prado",
@@ -317,7 +359,12 @@
       "body_type": "Luxury Off-Road SUV (7-Seats)",
       "brochure_url": "https://www.toyota.com.eg/vehicles/prado",
       "images": [
-        { "url": "https://www.toyota.com.eg/media/prado_j250_ext.png", "section_id": "sec_1_identity", "caption": "Land Cruiser Prado J250 — All-New Retro Design", "caption_ar": "لاند كروزر برادو J250 — التصميم الريترو الجديد كلياً" }
+        {
+          "url": "https://www.toyota.com.eg/media/prado_j250_ext.png",
+          "section_id": "sec_1_identity",
+          "caption": "Land Cruiser Prado J250 — All-New Retro Design",
+          "caption_ar": "لاند كروزر برادو J250 — التصميم الريترو الجديد كلياً"
+        }
       ],
       "trims": [
         {
@@ -345,8 +392,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "toyota-egypt" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "toyota-egypt"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "slug": "bz4x",
@@ -356,7 +407,12 @@
       "body_type": "Electric SUV",
       "brochure_url": "https://www.toyota.com.eg/vehicles/bz4x",
       "images": [
-        { "url": "https://www.toyota.com.eg/media/bz4x_ext.png", "section_id": "sec_1_identity", "caption": "Toyota bZ4X — Beyond Zero Electric SUV", "caption_ar": "تويوتا bZ4X — سيارة الدفع الرباعي الكهربائية بالكامل" }
+        {
+          "url": "https://www.toyota.com.eg/media/bz4x_ext.png",
+          "section_id": "sec_1_identity",
+          "caption": "Toyota bZ4X — Beyond Zero Electric SUV",
+          "caption_ar": "تويوتا bZ4X — سيارة الدفع الرباعي الكهربائية بالكامل"
+        }
       ],
       "trims": [
         {
@@ -383,8 +439,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "toyota-egypt" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "toyota-egypt"
+        }
+      ],
+      "vehicle_category": "car"
     }
   ]
 }

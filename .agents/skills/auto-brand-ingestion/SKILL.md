@@ -18,10 +18,10 @@ This skill provides a **deterministic, fail-safe protocol** for any AI agent or 
 1. **Two-Layer Rule**: Schema and migrations are **FROZEN**. Never add columns to `businesses` or `units`. All vehicle specifications, brochure links, and trims are stored in `custom_data` JSON.
 2. **Strict Hierarchy**:
    - `vehicle_brand` (Parent, `vendor_claimable = 0`, e.g. `biz_brand_peugeot`)
-   - `main_agency` or `distributor` (Official Egyptian Agent, `vendor_claimable = 1`, e.g. `biz_dist_mansour_peugeot`)
+   - `main_agency`, `distributor`, `showroom`, or `agent_broker` (Official Egyptian Agent / Authorized Dealers, `vendor_claimable = 1`)
    - `vehicle_model` (Minisite Node, child of brand, e.g. `biz_model_peugeot_3008`)
-   - `vehicle_trim` (Child of model, embedded mode, e.g. `biz_trim_3008_allure_pack`)
-   - Edge: Model is connected to Distributor with typed relationship `sold_by`.
+   - `vehicle_trim` (Child of model, `minisite_mode = 'standalone'` with model-prefixed slug `<model-slug>-<trim-slug>`, e.g. `biz_trim_3008_allure_pack`)
+   - Edge: Brand, Model, and Trim can each connect to one or more agencies/dealers via `sold_by` (plus `represented_by` / `distributed_by` from brand/model and `compatible_with` between rival models).
 3. **Zero-Tolerance Image Conflict Rule**:
    - Every image URL in `vendor_gallery` **MUST** strictly belong to its exact `business_id = model.id`.
    - **NO cross-model or cross-brand image reuse** (e.g., an interior photo cannot be shared between 3008 and 5008).
@@ -45,6 +45,12 @@ Any AI model (including small Ollama models) should **ONLY** generate this clean
     "name": "Peugeot",
     "name_ar": "بيجو",
     "origin": "France",
+    "origin_region": "Europe",
+    "egypt_market_status": "established_leader",
+    "egypt_entry_year": 1976,
+    "distribution_status": "official_exclusive_agent",
+    "local_assembly": false,
+    "brand_tier": "mainstream",
     "logo_url": "https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset/logos/optimized/peugeot.svg"
   },
   "agency": {
@@ -60,7 +66,13 @@ Any AI model (including small Ollama models) should **ONLY** generate this clean
       "slug": "3008",
       "name": "3008",
       "name_ar": "3008",
+      "vehicle_category": "car",
+      "body_type": "SUV",
       "category": "SUV",
+      "segment": "Compact SUV",
+      "quality_tier": "mainstream",
+      "warranty_years": 5,
+      "warranty_km": 150000,
       "year": 2026,
       "brochure_url": "https://www.peugeot.com.eg/content/dam/peugeot/egypt/b2c/brochures/peugeot-3008.pdf",
       "specs": {
@@ -79,7 +91,9 @@ Any AI model (including small Ollama models) should **ONLY** generate this clean
           "slug": "active-pack",
           "name": "Active Pack",
           "name_ar": "أكتيف باك",
-          "price_egp": 1950000
+          "price_egp": 1950000,
+          "minisite_mode": "standalone",
+          "sold_by_ids": []
         },
         {
           "slug": "allure-pack",

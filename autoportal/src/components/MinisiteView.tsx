@@ -45,6 +45,13 @@ import { PlatformAdRail, PlatformNewsRibbon } from '@/components/PlatformAnnounc
 import { loadPublishedPortalContent } from '@/lib/portal-site';
 import VendorLeadCaptureForm from '@/components/VendorLeadCaptureForm';
 import { isVendorLeadBusinessType } from '@/lib/vendor-leads';
+import {
+  bodyTypeLabel,
+  egyptMarketStatusLabel,
+  originRegionLabel,
+  qualityTierLabel,
+  vehicleCategoryLabel,
+} from '@/lib/unit-terms';
 
 // ── UI strings: labels around the data, never the data itself ────────────────
 const UI: Record<string, { en: string; ar: string }> = {
@@ -751,7 +758,49 @@ export default async function MinisiteView({
             {typeName ? <p className="kicker">{typeName}</p> : null}
             {tagline ? <p className="tagline">{tagline}</p> : null}
 
-            {b.type_id === 'vehicle_model' ? (
+            {(b.type_id === 'vehicle_brand' || b.type_id === 'vehicle_model' || b.type_id === 'vehicle_trim') ? (() => {
+              const isAr = locale === 'ar';
+              const badges: string[] = [];
+              if (typeof b.identity.vehicle_category === 'string' && b.identity.vehicle_category) {
+                badges.push(vehicleCategoryLabel(b.identity.vehicle_category, isAr));
+              }
+              const bodyRaw = typeof b.identity.body_type === 'string'
+                ? b.identity.body_type
+                : typeof b.identity.category === 'string' ? b.identity.category : '';
+              if (bodyRaw) badges.push(bodyTypeLabel(bodyRaw, isAr));
+              if (typeof b.identity.segment === 'string' && b.identity.segment) {
+                badges.push(b.identity.segment);
+              }
+              if (typeof b.identity.origin_region === 'string' && b.identity.origin_region) {
+                badges.push(originRegionLabel(b.identity.origin_region, isAr));
+              }
+              if (typeof b.identity.egypt_market_status === 'string' && b.identity.egypt_market_status) {
+                badges.push(egyptMarketStatusLabel(b.identity.egypt_market_status, isAr));
+              }
+              if (b.identity.local_assembly === 1 || b.identity.local_assembly === true) {
+                badges.push(isAr ? 'تجميع محلي CKD' : 'Local Assembly (CKD)');
+              }
+              if (typeof b.identity.quality_tier === 'string' && b.identity.quality_tier) {
+                badges.push(qualityTierLabel(b.identity.quality_tier, isAr));
+              }
+              if (typeof b.identity.warranty_years === 'number' && b.identity.warranty_years > 0) {
+                badges.push(isAr ? `ضمان ${b.identity.warranty_years} سنوات` : `${b.identity.warranty_years}-Year Warranty`);
+              }
+              return badges.length ? (
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {badges.map((badge) => (
+                    <span
+                      key={badge}
+                      className="inline-flex items-center rounded-full border border-[var(--line)] bg-white/70 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ink-soft)]"
+                    >
+                      {badge}
+                    </span>
+                  ))}
+                </div>
+              ) : null;
+            })() : null}
+
+            {(b.type_id === 'vehicle_model' || b.type_id === 'vehicle_trim') ? (
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <a
                   href={`/api/cars/${b.slug}/brochure`}
@@ -777,6 +826,31 @@ export default async function MinisiteView({
                   </a>
                 ) : null}
               </div>
+            ) : null}
+
+            {b.type_id === 'vehicle_trim' && vehicleFinance && vehicleFinance.trims.length > 1 ? (
+              <nav className="mt-3 flex flex-wrap items-center gap-1.5" aria-label={locale === 'ar' ? 'فئات الموديل' : 'Model trims'}>
+                <span className="text-[11px] font-semibold text-[var(--ink-soft)]">
+                  {locale === 'ar' ? 'الفئات:' : 'Trims:'}
+                </span>
+                {vehicleFinance.trims.map((tr) => {
+                  const isCurrent = tr.id === b.id;
+                  return (
+                    <a
+                      key={tr.id}
+                      href={homeHref(locale, tr.slug, view.isCustomDomain)}
+                      aria-current={isCurrent ? 'page' : undefined}
+                      className={`rounded-lg border px-2.5 py-1 text-xs font-semibold no-underline transition-colors ${
+                        isCurrent
+                          ? 'border-[var(--signal)] bg-[var(--signal)]/15 text-[var(--ink)]'
+                          : 'border-[var(--line)] bg-white/60 text-[var(--ink-soft)] hover:border-[var(--signal)]'
+                      }`}
+                    >
+                      {locale === 'ar' ? (tr.name_ar || tr.name) : tr.name}
+                    </a>
+                  );
+                })}
+              </nav>
             ) : null}
           </div>
           <ContactPlate contact={b.contact} locale={locale} phone={phone} socialLinks={b.socialLinks} />
@@ -887,7 +961,8 @@ export default async function MinisiteView({
           </section>
         ) : null}
 
-        {b.type_id === 'vehicle_model' && !sitePage ? (
+        {((b.type_id === 'vehicle_model' || b.type_id === 'vehicle_trim') ||
+          (b.type_id === 'vehicle_brand' && view.modelServices.some((cat) => cat.providers.length > 0))) && !sitePage ? (
           <ModelEcosystemDock
             carName={name}
             locale={locale}

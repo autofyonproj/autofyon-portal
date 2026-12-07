@@ -64,7 +64,7 @@ export default function PlatformCarouselAdminPage() {
   const [slides, setSlides] = useState<PortalCarouselSlide[]>([]);
 
   // New slide form state
-  const [newMediaType, setNewMediaType] = useState<'image' | 'youtube' | 'embed'>('youtube');
+  const [newMediaType, setNewMediaType] = useState<PortalCarouselSlide['media_type']>('youtube');
   const [newUrl, setNewUrl] = useState('');
   const [newBadgeAr, setNewBadgeAr] = useState('');
   const [newBadgeEn, setNewBadgeEn] = useState('');
@@ -77,6 +77,7 @@ export default function PlatformCarouselAdminPage() {
   const [newStart, setNewStart] = useState('');
   const [newEnd, setNewEnd] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingSlideId, setEditingSlideId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchState();
@@ -138,27 +139,9 @@ export default function PlatformCarouselAdminPage() {
     return isNaN(num) ? undefined : Math.round(num);
   };
 
-  const handleAddSlide = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newUrl) return;
-
-    const newSlide: PortalCarouselSlide = {
-      id: `slide-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      media_type: newMediaType,
-      url: newUrl.trim(),
-      badge_ar: newBadgeAr.trim() || undefined,
-      badge_en: newBadgeEn.trim() || undefined,
-      title_ar: newTitleAr.trim() || (newMediaType === 'youtube' ? 'فيديو مراجعة وتجربة حية' : 'سيارة مميزة'),
-      title_en: newTitleEn.trim() || 'Featured Showcase',
-      caption_ar: newCaptionAr.trim() || undefined,
-      caption_en: newCaptionEn.trim() || undefined,
-      cta_text_ar: newCtaTextAr.trim() || undefined,
-      cta_link: newCtaLink.trim() || undefined,
-      startTime: parseTimeToSeconds(newStart),
-      endTime: parseTimeToSeconds(newEnd),
-    };
-
-    setSlides((prev) => [...prev, newSlide]);
+  const resetSlideForm = () => {
+    setEditingSlideId(null);
+    setNewMediaType('youtube');
     setNewUrl('');
     setNewBadgeAr('');
     setNewBadgeEn('');
@@ -170,8 +153,62 @@ export default function PlatformCarouselAdminPage() {
     setNewCtaLink('');
     setNewStart('');
     setNewEnd('');
+  };
+
+  const handleStartAddSlide = () => {
+    resetSlideForm();
+    setShowAddModal(true);
+  };
+
+  const handleEditSlide = (slide: PortalCarouselSlide) => {
+    setEditingSlideId(slide.id);
+    setNewMediaType(slide.media_type);
+    setNewUrl(slide.url);
+    setNewBadgeAr(slide.badge_ar ?? '');
+    setNewBadgeEn(slide.badge_en ?? '');
+    setNewTitleAr(slide.title_ar);
+    setNewTitleEn(slide.title_en);
+    setNewCaptionAr(slide.caption_ar ?? '');
+    setNewCaptionEn(slide.caption_en ?? '');
+    setNewCtaTextAr(slide.cta_text_ar ?? '');
+    setNewCtaLink(slide.cta_link ?? '');
+    setNewStart(slide.startTime?.toString() ?? '');
+    setNewEnd(slide.endTime?.toString() ?? '');
+    setShowAddModal(true);
+  };
+
+  const handleSaveSlide = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newUrl.trim()) return;
+
+    const existing = editingSlideId ? slides.find((slide) => slide.id === editingSlideId) : undefined;
+    const isEditing = Boolean(existing);
+    const newSlide: PortalCarouselSlide = {
+      id: existing?.id ?? `slide-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      media_type: newMediaType,
+      url: newUrl.trim(),
+      badge_ar: newBadgeAr.trim() || undefined,
+      badge_en: newBadgeEn.trim() || undefined,
+      title_ar: newTitleAr.trim() || (newMediaType === 'youtube' ? 'فيديو مراجعة وتجربة حية' : 'سيارة مميزة'),
+      title_en: newTitleEn.trim() || (existing?.title_en ?? 'Featured Showcase'),
+      caption_ar: newCaptionAr.trim() || undefined,
+      caption_en: newCaptionEn.trim() || undefined,
+      cta_text_ar: newCtaTextAr.trim() || undefined,
+      cta_link: newCtaLink.trim() || undefined,
+      startTime: parseTimeToSeconds(newStart),
+      endTime: parseTimeToSeconds(newEnd),
+    };
+
+    setSlides((prev) => isEditing && existing
+      ? prev.map((slide) => slide.id === existing.id ? newSlide : slide)
+      : [...prev, newSlide]);
+    resetSlideForm();
     setShowAddModal(false);
-    setMessage({ text: '✓ تمت إضافة الشريحة بنجاح. لا تنسَ الحفظ أو النشر!' });
+    setMessage({
+      text: isEditing
+        ? '✓ تم تحديث الشريحة. لا تنسَ حفظ التغييرات أو نشرها!'
+        : '✓ تمت إضافة الشريحة بنجاح. لا تنسَ الحفظ أو النشر!',
+    });
   };
 
   const handleDeleteSlide = (id: string) => {
@@ -393,7 +430,7 @@ export default function PlatformCarouselAdminPage() {
               </p>
             </div>
             <button
-              onClick={() => setShowAddModal(true)}
+              onClick={handleStartAddSlide}
               className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-md transition active:scale-95 flex items-center gap-2"
             >
               <span>+ إضافة شريحة / فيديو يوتيوب جديد</span>
@@ -409,7 +446,7 @@ export default function PlatformCarouselAdminPage() {
                 {/* Media thumbnail / info */}
                 <div className="flex items-center gap-4 flex-1">
                   <div className="w-16 h-12 rounded-lg overflow-hidden bg-neutral-900 border border-white/10 flex items-center justify-center relative flex-shrink-0">
-                    {s.media_type === 'youtube' ? (
+                    {s.media_type === 'youtube' || s.media_type === 'video' ? (
                       <span className="text-2xl text-red-500">▶️</span>
                     ) : s.media_type === 'embed' ? (
                       <span className="text-xl text-[#dfbe7e]" title={s.url}>✨</span>
@@ -423,15 +460,15 @@ export default function PlatformCarouselAdminPage() {
                     <div className="flex items-center gap-2">
                       <span
                         className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                          s.media_type === 'youtube'
+                          s.media_type === 'youtube' || s.media_type === 'video'
                             ? 'bg-red-500/20 text-red-400 border border-red-500/30'
                             : s.media_type === 'embed'
                               ? 'bg-[#c4a265]/20 text-[#dfbe7e] border border-[#c4a265]/30'
                               : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
                         }`}
                       >
-                        {s.media_type === 'youtube'
-                          ? '▶️ يوتيوب'
+                        {s.media_type === 'youtube' || s.media_type === 'video'
+                          ? (s.media_type === 'youtube' ? '▶️ يوتيوب' : '🎥 فيديو')
                           : s.media_type === 'embed'
                             ? '✨ شريحة تفاعلية'
                             : '🖼️ صورة'}
@@ -457,6 +494,13 @@ export default function PlatformCarouselAdminPage() {
 
                 {/* Controls (Move Up/Down, Delete) */}
                 <div className="flex items-center gap-2 mr-auto md:mr-0">
+                  <button
+                    onClick={() => handleEditSlide(s)}
+                    className="p-2 rounded-lg bg-[#c4a265]/10 hover:bg-[#c4a265]/20 text-[#dfbe7e] text-xs"
+                    title="تعديل الشريحة"
+                  >
+                    ✏️
+                  </button>
                   <button
                     onClick={() => handleMoveSlide(idx, -1)}
                     disabled={idx === 0}
@@ -494,16 +538,21 @@ export default function PlatformCarouselAdminPage() {
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#0f141c] border border-white/20 rounded-2xl max-w-xl w-full p-6 shadow-2xl text-right">
             <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-5">
-              <h3 className="font-bold text-base text-white">إضافة شريحة وسائط جديدة إلى السلايدر</h3>
+              <h3 className="font-bold text-base text-white">
+                {editingSlideId ? 'تعديل الشريحة' : 'إضافة شريحة وسائط جديدة إلى السلايدر'}
+              </h3>
               <button
-                onClick={() => setShowAddModal(false)}
+                onClick={() => {
+                  setShowAddModal(false);
+                  resetSlideForm();
+                }}
                 className="text-neutral-400 hover:text-white text-lg"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleAddSlide} className="space-y-4 text-xs">
+            <form onSubmit={handleSaveSlide} className="space-y-4 text-xs">
               <div>
                 <label className="block text-neutral-400 mb-1.5 font-bold">نوع الوسائط:</label>
                 <div className="flex flex-wrap gap-4">
@@ -515,6 +564,15 @@ export default function PlatformCarouselAdminPage() {
                       onChange={() => setNewMediaType('youtube')}
                     />
                     <span>▶️ فيديو يوتيوب (Walkaround Embed)</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="mediaType"
+                      checked={newMediaType === 'video'}
+                      onChange={() => setNewMediaType('video')}
+                    />
+                    <span>🎥 ملف فيديو مباشر (MP4)</span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -546,6 +604,8 @@ export default function PlatformCarouselAdminPage() {
                     ? 'رابط فيديو اليوتيوب:'
                     : newMediaType === 'embed'
                       ? 'مسار أو رابط الشريحة التفاعلية (/slides/...):'
+                      : newMediaType === 'video'
+                        ? 'رابط ملف الفيديو (MP4):'
                       : 'رابط الصورة:'}
                 </label>
                 <input
@@ -555,6 +615,8 @@ export default function PlatformCarouselAdminPage() {
                       ? 'https://www.youtube.com/watch?v=...'
                       : newMediaType === 'embed'
                         ? '/slides/autonegypt-gold-reveal.html'
+                        : newMediaType === 'video'
+                          ? 'https://.../video.mp4'
                         : 'https://...'
                   }
                   value={newUrl}
@@ -680,7 +742,10 @@ export default function PlatformCarouselAdminPage() {
               <div className="pt-4 border-t border-white/10 flex justify-end gap-3">
                 <button
                   type="button"
-                  onClick={() => setShowAddModal(false)}
+                  onClick={() => {
+                    setShowAddModal(false);
+                    resetSlideForm();
+                  }}
                   className="px-4 py-2 rounded-xl border border-white/20 text-neutral-300 hover:bg-white/5"
                 >
                   إلغاء
@@ -689,7 +754,7 @@ export default function PlatformCarouselAdminPage() {
                   type="submit"
                   className="px-6 py-2 rounded-xl bg-gradient-to-r from-[#dfbe7e] to-[#c4a265] text-black font-bold shadow-lg"
                 >
-                  + إضافة الشريحة
+                  {editingSlideId ? 'حفظ تعديلات الشريحة' : '+ إضافة الشريحة'}
                 </button>
               </div>
             </form>

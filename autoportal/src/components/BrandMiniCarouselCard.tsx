@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { egyptMarketStatusLabel, originRegionLabel } from '@/lib/unit-terms';
 
 export interface BrandModelSlide {
   id: string;
@@ -20,6 +21,11 @@ export interface BrandCardData {
   nameAr?: string | null;
   logoUrl?: string | null;
   origin?: string | null;
+  originRegion?: string | null;
+  marketStatus?: string | null;
+  entryYear?: number | null;
+  localAssembly?: boolean;
+  brandTier?: string | null;
   models: BrandModelSlide[];
   href: string;
 }
@@ -88,8 +94,20 @@ export default function BrandMiniCarouselCard({ brand, locale }: Props) {
               {brandTitle}
             </div>
 
-            <div className="relative z-10 mt-1 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-semibold bg-[#c4a265]/15 text-[#8b7340] dark:text-[#e6cb97] border border-[#c4a265]/30">
-              <span>{brand.models.length} {isAr ? 'موديلات متاحة' : 'Models'}</span>
+            <div className="relative z-10 mt-1 flex flex-wrap items-center justify-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-semibold bg-[#c4a265]/15 text-[#8b7340] dark:text-[#e6cb97] border border-[#c4a265]/30">
+                {brand.models.length} {isAr ? 'موديلات متاحة' : 'Models'}
+              </span>
+              {brand.marketStatus && (brand.marketStatus === 'new_entrant' || brand.marketStatus === 'competing_challenger' || brand.marketStatus === 'upcoming_announced') && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                  {egyptMarketStatusLabel(brand.marketStatus, isAr)}
+                </span>
+              )}
+              {brand.originRegion && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/5 dark:bg-white/10 text-gray-700 dark:text-gray-300">
+                  {originRegionLabel(brand.originRegion, isAr)}
+                </span>
+              )}
             </div>
           </Link>
         ) : (

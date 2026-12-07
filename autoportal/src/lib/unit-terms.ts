@@ -18,6 +18,58 @@ export type UnitKind = (typeof UNIT_KINDS)[number];
 export const VEHICLE_CATEGORIES = ['car', 'motorcycle', 'scooter', 'commercial'] as const;
 export type VehicleCategory = (typeof VEHICLE_CATEGORIES)[number];
 
+export const BODY_TYPES = [
+  'Sedan',
+  'SUV',
+  'Crossover',
+  'Hatchback',
+  'Coupe',
+  'MPV',
+  'Pickup',
+  'Commercial Van',
+  'Motorcycle',
+  'Scooter',
+] as const;
+export type BodyType = (typeof BODY_TYPES)[number];
+
+export const EGYPT_MARKET_STATUSES = [
+  'established_leader',
+  'new_entrant',
+  'competing_challenger',
+  'upcoming_announced',
+  'parallel_import_only',
+] as const;
+export type EgyptMarketStatus = (typeof EGYPT_MARKET_STATUSES)[number];
+
+export const ORIGIN_REGIONS = [
+  'China',
+  'Europe',
+  'Japan',
+  'South Korea',
+  'USA',
+  'Other',
+] as const;
+export type OriginRegion = (typeof ORIGIN_REGIONS)[number];
+
+export const QUALITY_TIERS = [
+  'entry',
+  'mainstream',
+  'upper_mainstream',
+  'premium',
+  'luxury',
+] as const;
+export type QualityTier = (typeof QUALITY_TIERS)[number];
+
+export const VEHICLE_SEGMENTS = [
+  'A - Mini',
+  'B - Subcompact',
+  'C - Compact',
+  'D - Mid-Size',
+  'E - Executive',
+  'F - Luxury',
+  'LCV / Commercial',
+] as const;
+
 export const UNIT_STATUSES = ['available', 'reserved', 'sold', 'rented', 'inactive'] as const;
 export type UnitStatus = (typeof UNIT_STATUSES)[number];
 
@@ -162,6 +214,72 @@ export function vehicleCategoryLabel(value: unknown, ar: boolean): string {
   return key in VEHICLE_CATEGORY_LABEL
     ? VEHICLE_CATEGORY_LABEL[key as VehicleCategory][ar ? 'ar' : 'en']
     : key;
+}
+
+const BODY_TYPE_LABEL: Record<string, { en: string; ar: string }> = {
+  sedan: { en: 'Sedan', ar: 'سيدان' },
+  suv: { en: 'SUV', ar: 'دفع رباعي SUV' },
+  crossover: { en: 'Crossover', ar: 'كروس أوفر' },
+  hatchback: { en: 'Hatchback', ar: 'هاتشباك' },
+  coupe: { en: 'Coupe', ar: 'كوبيه' },
+  mpv: { en: 'MPV / Family', ar: 'عائلية MPV' },
+  pickup: { en: 'Pickup', ar: 'بيك أب' },
+  'commercial van': { en: 'Commercial Van', ar: 'فان تجاري' },
+  motorcycle: { en: 'Motorcycle', ar: 'دراجة نارية' },
+  scooter: { en: 'Scooter', ar: 'سكوتر' },
+};
+
+export function bodyTypeLabel(value: unknown, ar: boolean): string {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  const hit = BODY_TYPE_LABEL[raw.toLowerCase()];
+  return hit ? hit[ar ? 'ar' : 'en'] : raw;
+}
+
+const EGYPT_MARKET_STATUS_LABEL: Record<EgyptMarketStatus, { en: string; ar: string }> = {
+  established_leader: { en: 'Established in Egypt', ar: 'علامة راسخة في مصر' },
+  new_entrant: { en: 'New in Egypt', ar: 'علامة جديدة في مصر' },
+  competing_challenger: { en: 'Competing Challenger', ar: 'منافس صاعد بقوة' },
+  upcoming_announced: { en: 'Upcoming / Announced', ar: 'قادم للسوق قريباً' },
+  parallel_import_only: { en: 'Parallel / Direct Import', ar: 'استيراد مباشر / موازي' },
+};
+
+export function egyptMarketStatusLabel(value: unknown, ar: boolean): string {
+  const key = String(value ?? '').trim() as EgyptMarketStatus;
+  return key in EGYPT_MARKET_STATUS_LABEL
+    ? EGYPT_MARKET_STATUS_LABEL[key][ar ? 'ar' : 'en']
+    : String(value ?? '').trim();
+}
+
+const ORIGIN_REGION_LABEL: Record<OriginRegion, { en: string; ar: string }> = {
+  China: { en: 'Chinese', ar: 'صينية' },
+  Europe: { en: 'European', ar: 'أوروبية' },
+  Japan: { en: 'Japanese', ar: 'يابانية' },
+  'South Korea': { en: 'Korean', ar: 'كورية' },
+  USA: { en: 'American', ar: 'أمريكية' },
+  Other: { en: 'Other', ar: 'أخرى' },
+};
+
+export function originRegionLabel(value: unknown, ar: boolean): string {
+  const key = String(value ?? '').trim() as OriginRegion;
+  return key in ORIGIN_REGION_LABEL
+    ? ORIGIN_REGION_LABEL[key][ar ? 'ar' : 'en']
+    : String(value ?? '').trim();
+}
+
+const QUALITY_TIER_LABEL: Record<QualityTier, { en: string; ar: string }> = {
+  entry: { en: 'Value / Entry', ar: 'فئة اقتصادية' },
+  mainstream: { en: 'Mainstream', ar: 'فئة قياسية' },
+  upper_mainstream: { en: 'High-Spec Mainstream', ar: 'جودة وتجهيز متفوق' },
+  premium: { en: 'Premium', ar: 'فئة بريميوم' },
+  luxury: { en: 'Luxury', ar: 'فئة فاخرة' },
+};
+
+export function qualityTierLabel(value: unknown, ar: boolean): string {
+  const key = String(value ?? '').trim() as QualityTier;
+  return key in QUALITY_TIER_LABEL
+    ? QUALITY_TIER_LABEL[key][ar ? 'ar' : 'en']
+    : String(value ?? '').trim();
 }
 
 const UNIT_STATUS_LABEL: Record<UnitStatus, { en: string; ar: string }> = {

@@ -9,15 +9,16 @@
  *  5. Trim Hierarchy: Flags models without active trims or official prices.
  *
  * Usage:
- *   node scripts/audit_brand_integrity.js [--brand <slug>]
+ *   node scripts/audit_brand_integrity.js [--brand <slug>] [--local]
  */
 
 const { execSync } = require('child_process');
 const path = require('path');
 
-function runD1Query(sql) {
+function runD1Query(sql, isLocal) {
   const command = sql.replace(/\s+/g, ' ').trim().replace(/"/g, '\\"');
-  const cmd = `npx.cmd wrangler d1 execute autoportal-d1 --remote --json --command="${command}"`;
+  const targetFlag = isLocal ? '--local' : '--remote';
+  const cmd = `npx.cmd wrangler d1 execute autoportal-d1 ${targetFlag} --json --command="${command}"`;
   const out = execSync(cmd, { cwd: path.resolve(__dirname, '..'), encoding: 'utf8' });
   const start = out.indexOf('[');
   const end = out.lastIndexOf(']');
@@ -33,6 +34,7 @@ function runD1Query(sql) {
 
 function main() {
   const args = process.argv.slice(2);
+  const isLocal = args.includes('--local');
   const brandIdx = args.indexOf('--brand');
   const targetBrand = brandIdx !== -1 ? args[brandIdx + 1] : null;
   if (targetBrand && !/^[a-z0-9-]+$/.test(targetBrand)) {
@@ -40,7 +42,7 @@ function main() {
   }
 
   console.log(`\n======================================================`);
-  console.log(`AutoFyon Database & Image Integrity Audit`);
+  console.log(`AutoFyon Database & Image Integrity Audit (${isLocal ? 'LOCAL' : 'REMOTE'})`);
   console.log(`Target Brand: ${targetBrand || 'ALL BRANDS'}`);
   console.log(`======================================================\n`);
 
@@ -60,7 +62,7 @@ function main() {
     GROUP BY vg.url
     HAVING model_count > 1;
   `;
-  const conflicts = runD1Query(imageConflictSql);
+  const conflicts = runD1Query(imageConflictSql, isLocal);
   if (conflicts.length > 0) {
     console.error(`❌ CRITICAL: Found ${conflicts.length} image URLs duplicated across multiple models:`);
     conflicts.forEach((c) => {
@@ -84,7 +86,7 @@ function main() {
         WHERE vg.business_id = m.id AND vg.is_hero = 1 AND vg.approval_status = 'approved'
       );
   `;
-  const missingHeroes = runD1Query(missingHeroSql);
+  const missingHeroes = runD1Query(missingHeroSql, isLocal);
   if (missingHeroes.length > 0) {
     console.warn(`⚠️ WARNING: ${missingHeroes.length} models lack an approved hero image:`);
     missingHeroes.slice(0, 10).forEach((m) => console.warn(`   - [${m.brand_name}] ${m.name} (${m.id})`));
@@ -102,7 +104,7 @@ function main() {
     JOIN businesses br ON br.id = m.parent_business_id
     WHERE m.type_id = 'vehicle_model' AND m.published = 1 ${brandFilter};
   `;
-  const modelsWithBrochures = runD1Query(brochureSql);
+  const modelsWithBrochures = runD1Query(brochureSql, isLocal);
   const withPdf = modelsWithBrochures.filter((m) => m.brochure_url && m.brochure_url.startsWith('http'));
   const missingPdf = modelsWithBrochures.filter((m) => !m.brochure_url || !m.brochure_url.startsWith('http'));
 
@@ -126,7 +128,7 @@ function main() {
         WHERE rel.from_business_id = m.id AND rel.relation_type = 'sold_by'
       );
   `;
-  const missingEdges = runD1Query(edgeSql);
+  const missingEdges = runD1Query(edgeSql, isLocal);
   if (missingEdges.length > 0) {
     console.warn(`⚠️ WARNING: ${missingEdges.length} models have no 'sold_by' distributor link:`);
     missingEdges.slice(0, 5).forEach((m) => console.warn(`   - [${m.brand_name}] ${m.name}`));
@@ -161,7 +163,7 @@ function main() {
     ))
       AND b.status = 'active';
   `;
-  const vendorRecords = runD1Query(vendorCoverageSql);
+  const vendorRecords = runD1Query(vendorCoverageSql, isLocal);
   const agencyTypes = new Set(['main_agency', 'distributor', 'authorized_agent']);
   const incompleteAgencies = vendorRecords.filter((record) =>
     agencyTypes.has(record.type_id) && !record.phone && !record.website);
@@ -185,14 +187,31 @@ function main() {
     JOIN businesses model ON model.id = rel.from_business_id
     JOIN businesses provider ON provider.id = rel.to_business_id
     WHERE rel.relation_type = 'sold_by'
-      AND model.type_id = 'vehicle_model'
-      AND provider.type_id NOT IN ('main_agency', 'distributor', 'authorized_agent');
+      AND model.type_id IN ('vehicle_brand', 'vehicle_model', 'vehicle_trim')
+      AND provider.type_id NOT IN ('main_agency', 'showroom', 'distributor', 'agent_broker', 'used_car_dealer', 'authorized_agent');
   `;
-  const invalidSoldBy = runD1Query(invalidSoldBySql);
+  const invalidSoldBy = runD1Query(invalidSoldBySql, isLocal);
   if (invalidSoldBy.length) {
-    console.warn(`⚠️ WARNING: ${invalidSoldBy.length} 'sold_by' edges target non-agency businesses:`);
+    console.warn(`⚠️ WARNING: ${invalidSoldBy.length} 'sold_by' edges target non-dealer businesses:`);
     invalidSoldBy.slice(0, 10).forEach((edge) =>
       console.warn(`   - ${edge.model_name} -> ${edge.provider_name} (${edge.type_id})`));
+  }
+
+  // 6. Classification & Standalone Trim Coverage
+  console.log(`🔍 6. Checking Brand Market Status, Model Body Types & Standalone Trims...`);
+  const classificationSql = `
+    SELECT
+      (SELECT count(*) FROM businesses WHERE type_id='vehicle_brand' AND published=1 AND (json_extract(custom_data,'$.sec_1_identity.egypt_market_status') IS NULL OR json_extract(custom_data,'$.sec_1_identity.origin_region') IS NULL)) AS unclassified_brands,
+      (SELECT count(*) FROM businesses WHERE type_id='vehicle_model' AND published=1 AND json_extract(custom_data,'$.sec_1_identity.vehicle_category') IS NULL) AS unclassified_models,
+      (SELECT count(*) FROM businesses WHERE type_id='vehicle_trim' AND published=1 AND minisite_mode <> 'standalone') AS embedded_trims;
+  `;
+  const [cls] = runD1Query(classificationSql, isLocal);
+  if (cls && (cls.unclassified_brands > 0 || cls.unclassified_models > 0 || cls.embedded_trims > 0)) {
+    console.warn(
+      `⚠️ WARNING: ${cls.unclassified_brands} unclassified brands, ${cls.unclassified_models} models without vehicle_category, ${cls.embedded_trims} trims not standalone.`,
+    );
+  } else {
+    console.log(`✅ All published brands, models, and trims have classification metadata and standalone trim mode.\n`);
   }
 
   console.log(`======================================================`);

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { localePath, type SiteLocale } from '@/lib/site-locale';
-import { vehicleCategoryLabel } from '@/lib/unit-terms';
+import { BODY_TYPES, bodyTypeLabel, vehicleCategoryLabel } from '@/lib/unit-terms';
 import type { MarketInsightsData } from '@/lib/market-insights';
 
 function formatPrice(value: number, locale: SiteLocale): string {
@@ -159,6 +159,15 @@ export default function MarketInsights({
                   <option value="">{isAr ? 'كل الأنواع' : 'All types'}</option>
                   {data.categories.map((category) => (
                     <option key={category} value={category}>{vehicleCategoryLabel(category, isAr)}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="col-span-2 text-xs text-white/70">
+                {isAr ? 'نمط الهيكل' : 'Body style'}
+                <select className={`${inputClass} mt-1.5`} name="body_type" defaultValue="">
+                  <option value="">{isAr ? 'كل أنماط الهيكل (سيدان، SUV، كروس أوفر...)' : 'All body styles (Sedan, SUV, Crossover...)'}</option>
+                  {BODY_TYPES.map((bt) => (
+                    <option key={bt} value={bt}>{bodyTypeLabel(bt, isAr)}</option>
                   ))}
                 </select>
               </label>

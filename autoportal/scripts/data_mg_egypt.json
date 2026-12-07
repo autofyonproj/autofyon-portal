@@ -7,7 +7,12 @@
     "logo_url": "https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset@master/logos/optimized/mg.svg",
     "established_year": 1924,
     "description": "Morris Garages — Historic British brand offering sporty performance, modern tech, and exceptional value.",
-    "description_ar": "موريس جراجز — علامة بريطانية عريقة تجمع بين الأداء الرياضي والتكنولوجيا الحديثة والقيمة التنافسية."
+    "description_ar": "موريس جراجز — علامة بريطانية عريقة تجمع بين الأداء الرياضي والتكنولوجيا الحديثة والقيمة التنافسية.",
+    "origin_region": "China",
+    "egypt_market_status": "competing_challenger",
+    "distribution_status": "official_exclusive_agent",
+    "local_assembly": true,
+    "brand_tier": "mainstream"
   },
   "agency": {
     "slug": "mansour-automotive-mg",
@@ -120,8 +125,18 @@
         }
       ],
       "images": [
-        { "url": "https://www.mgmotor.com.eg/media/1879/mg5_ext_front.jpg", "section_id": "sec_1_identity", "caption": "MG 5 — Exterior Front View", "caption_ar": "إم جي 5 — الواجهة الخارجية والشبكة الأمامية" },
-        { "url": "https://www.mgmotor.com.eg/media/1880/mg5_int_360.jpg", "section_id": "sec_auto_interior", "caption": "10-inch HD Screen & 360 Camera", "caption_ar": "كاميرا 360 درجة وشاشة 10 بوصة HD" }
+        {
+          "url": "https://www.mgmotor.com.eg/media/1879/mg5_ext_front.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "MG 5 — Exterior Front View",
+          "caption_ar": "إم جي 5 — الواجهة الخارجية والشبكة الأمامية"
+        },
+        {
+          "url": "https://www.mgmotor.com.eg/media/1880/mg5_int_360.jpg",
+          "section_id": "sec_auto_interior",
+          "caption": "10-inch HD Screen & 360 Camera",
+          "caption_ar": "كاميرا 360 درجة وشاشة 10 بوصة HD"
+        }
       ],
       "trims": [
         {
@@ -171,8 +186,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "mansour-automotive-mg" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "mansour-automotive-mg"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "id": "biz_model_mg_mg_zs",
@@ -200,7 +219,12 @@
         }
       ],
       "images": [
-        { "url": "https://www.mgmotor.com.eg/media/1881/mgzs_ext_front.jpg", "section_id": "sec_1_identity", "caption": "MG ZS — Compact SUV Exterior", "caption_ar": "إم جي ZS — التصميم الخارجي والمصابيح النهارية LED" }
+        {
+          "url": "https://www.mgmotor.com.eg/media/1881/mgzs_ext_front.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "MG ZS — Compact SUV Exterior",
+          "caption_ar": "إم جي ZS — التصميم الخارجي والمصابيح النهارية LED"
+        }
       ],
       "trims": [
         {
@@ -248,8 +272,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "mansour-automotive-mg" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "mansour-automotive-mg"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "id": "biz_model_mg_gt",
@@ -277,7 +305,12 @@
         }
       ],
       "images": [
-        { "url": "https://www.mgmotor.com.eg/media/1882/mggt_int_cockpit.jpg", "section_id": "sec_1_identity", "caption": "MG GT — 12.3-inch Digital Cockpit", "caption_ar": "شاشة العدادات الرقمية 12.3 بوصة" }
+        {
+          "url": "https://www.mgmotor.com.eg/media/1882/mggt_int_cockpit.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "MG GT — 12.3-inch Digital Cockpit",
+          "caption_ar": "شاشة العدادات الرقمية 12.3 بوصة"
+        }
       ],
       "trims": [
         {
@@ -324,8 +357,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "mansour-automotive-mg" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "mansour-automotive-mg"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "id": "biz_model_mg_g50_plus",
@@ -353,7 +390,12 @@
         }
       ],
       "images": [
-        { "url": "https://www.mgmotor.com.eg/media/1883/mgg50_int_cabin.jpg", "section_id": "sec_1_identity", "caption": "MG G50 Plus — 7-Seat Family Cabin", "caption_ar": "المقصورة العائلية 7 مقاعد وتكييف خلفي مستقل" }
+        {
+          "url": "https://www.mgmotor.com.eg/media/1883/mgg50_int_cabin.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "MG G50 Plus — 7-Seat Family Cabin",
+          "caption_ar": "المقصورة العائلية 7 مقاعد وتكييف خلفي مستقل"
+        }
       ],
       "trims": [
         {
@@ -380,8 +422,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "mansour-automotive-mg" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "mansour-automotive-mg"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "id": "biz_model_mg_mg_one",
@@ -409,7 +455,12 @@
         }
       ],
       "images": [
-        { "url": "https://www.mgmotor.com.eg/media/1884/mgone_int_screen.jpg", "section_id": "sec_1_identity", "caption": "MG ONE — 30-inch Triple Panoramic Screen", "caption_ar": "الشاشة البانورامية المزدوجة 30 بوصة" }
+        {
+          "url": "https://www.mgmotor.com.eg/media/1884/mgone_int_screen.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "MG ONE — 30-inch Triple Panoramic Screen",
+          "caption_ar": "الشاشة البانورامية المزدوجة 30 بوصة"
+        }
       ],
       "trims": [
         {
@@ -434,8 +485,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "mansour-automotive-mg" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "mansour-automotive-mg"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "id": "biz_model_mg_mg_rx5",
@@ -463,7 +518,12 @@
         }
       ],
       "images": [
-        { "url": "https://www.mgmotor.com.eg/media/1885/mgrx5_int_disp.jpg", "section_id": "sec_1_identity", "caption": "MG RX5 Plus — 14.1-inch Vertical Screen", "caption_ar": "الشاشة الوسطية العمودية 14.1 بوصة" }
+        {
+          "url": "https://www.mgmotor.com.eg/media/1885/mgrx5_int_disp.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "MG RX5 Plus — 14.1-inch Vertical Screen",
+          "caption_ar": "الشاشة الوسطية العمودية 14.1 بوصة"
+        }
       ],
       "trims": [
         {
@@ -488,8 +548,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "mansour-automotive-mg" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "mansour-automotive-mg"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "id": "biz_model_mg_mg_hs",
@@ -517,7 +581,12 @@
         }
       ],
       "images": [
-        { "url": "https://www.mgmotor.com.eg/media/1886/mghs_int_sport.jpg", "section_id": "sec_1_identity", "caption": "MG HS — Sport Cabin & Super Sport Button", "caption_ar": "المقصورة الرياضية وزر Super Sport" }
+        {
+          "url": "https://www.mgmotor.com.eg/media/1886/mghs_int_sport.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "MG HS — Sport Cabin & Super Sport Button",
+          "caption_ar": "المقصورة الرياضية وزر Super Sport"
+        }
       ],
       "trims": [
         {
@@ -561,8 +630,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "mansour-automotive-mg" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "mansour-automotive-mg"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "id": "biz_model_mg_7",
@@ -590,7 +663,12 @@
         }
       ],
       "images": [
-        { "url": "https://www.mgmotor.com.eg/media/1887/mg7_ext_spoiler.jpg", "section_id": "sec_1_identity", "caption": "MG 7 — Active Aero Spoiler & Frameless Doors", "caption_ar": "الجناح الخلفي النشط والأبواب بدون إطار" }
+        {
+          "url": "https://www.mgmotor.com.eg/media/1887/mg7_ext_spoiler.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "MG 7 — Active Aero Spoiler & Frameless Doors",
+          "caption_ar": "الجناح الخلفي النشط والأبواب بدون إطار"
+        }
       ],
       "trims": [
         {
@@ -633,8 +711,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "mansour-automotive-mg" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "mansour-automotive-mg"
+        }
+      ],
+      "vehicle_category": "car"
     }
   ]
 }

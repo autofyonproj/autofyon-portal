@@ -6,6 +6,7 @@ import { localePath, localeDir, type SiteLocale } from '@/lib/site-locale';
 import type { FeaturedItem } from '@/lib/minisite';
 import type { PortalPageContent } from '@/lib/portal-site';
 import type { MarketInsightsData } from '@/lib/market-insights';
+import { egyptMarketStatusLabel, originRegionLabel } from '@/lib/unit-terms';
 import MarketInsights from '@/components/MarketInsights';
 import GalleryCarousel from '@/components/GalleryCarousel';
 import type { Slide } from '@/lib/minisite';
@@ -30,9 +31,15 @@ export default function HomeListing({
   preview?: boolean;
 }) {
   const isAr = locale === 'ar';
-  const [activeTab, setActiveTab] = useState<'all' | 'showrooms' | 'brands'>('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'new_brands' | 'showrooms' | 'brands'>('all');
 
   const brands = items.filter((item) => item.type_id === 'vehicle_brand');
+  const newCompetingBrands = brands.filter(
+    (item) =>
+      item.marketStatus === 'new_entrant' ||
+      item.marketStatus === 'competing_challenger' ||
+      item.marketStatus === 'upcoming_announced',
+  );
   const showrooms = items.filter((item) => item.type_id !== 'vehicle_brand');
   const copy = content[locale];
   const portalCarouselSlides: Slide[] = content.carouselSlides.map((slide, index) => {
@@ -180,6 +187,84 @@ export default function HomeListing({
 
       <MarketInsights locale={locale} data={marketInsights} />
 
+      <section aria-labelledby="vehicle-types-title" className="border-b border-white/5 bg-[#070a0f] py-14 md:py-18">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between mb-8">
+            <div>
+              <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[#c4a265]/30 bg-[#c4a265]/10 px-3 py-1 text-[11px] font-bold text-[#dfbe7e]">
+                {isAr ? 'تصنيف ذكي للسيارات في مصر' : 'EGYPT VEHICLE CLASSIFICATION'}
+              </div>
+              <h2 id="vehicle-types-title" className="text-2xl font-black text-white md:text-3xl">
+                {isAr ? 'تصفّح حسب نوع المركبة والعلامات الصاعدة' : 'Browse by Vehicle Type & Rising Brands'}
+              </h2>
+              <p className="mt-1.5 text-sm text-[#94a3b8]">
+                {isAr
+                  ? 'اختر نمط السيارة أو استكشف العلامات الجديدة والمنافسة التي تقدم جودة وتجهيزات تضاهي أو تتفوق في السوق المصري.'
+                  : 'Jump straight to your vehicle body style or explore new competing brands delivering benchmark quality in Egypt.'}
+              </p>
+            </div>
+            <Link
+              href={`${localePath(locale, ['cars'])}?market_status=new_entrant,competing_challenger`}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#c4a265]/40 bg-[#c4a265]/10 px-4 py-2.5 text-xs font-bold text-[#dfbe7e] hover:bg-[#c4a265]/20 transition whitespace-nowrap self-start"
+            >
+              <span>✨</span>
+              <span>{isAr ? 'استكشف العلامات الجديدة والمنافسة ←' : 'Explore New & Competing Brands →'}</span>
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {[
+              {
+                icon: '🚙',
+                title: isAr ? 'سيارات SUV' : 'SUV',
+                sub: isAr ? 'دفع رباعي وعائلية' : 'Sport Utility',
+                href: `${localePath(locale, ['cars'])}?body_type=SUV`,
+              },
+              {
+                icon: '🚘',
+                title: isAr ? 'كروس أوفر' : 'Crossover',
+                sub: isAr ? 'مدمجة وعصرية' : 'Urban & Compact',
+                href: `${localePath(locale, ['cars'])}?body_type=Crossover`,
+              },
+              {
+                icon: '🚗',
+                title: isAr ? 'سيدان' : 'Sedan',
+                sub: isAr ? 'عملية وتنفيذية' : 'Compact & Executive',
+                href: `${localePath(locale, ['cars'])}?body_type=Sedan`,
+              },
+              {
+                icon: '⚡',
+                title: isAr ? 'كهرباء و EREV' : 'EV & EREV',
+                sub: isAr ? 'BEV · PHEV · EREV' : 'Electrified Fleet',
+                href: localePath(locale, ['electric-cars']),
+              },
+              {
+                icon: '🛻',
+                title: isAr ? 'بيك أب وتجاري' : 'Pickup & Commercial',
+                sub: isAr ? 'نقل وتجارية' : 'Utility & Vans',
+                href: `${localePath(locale, ['cars'])}?category=commercial`,
+              },
+              {
+                icon: '🏍️',
+                title: isAr ? 'دراجات وسكوتر' : 'Moto & Scooter',
+                sub: isAr ? 'دراجات نارية وسكوتر' : '2-Wheelers',
+                href: `${localePath(locale, ['cars'])}?category=motorcycle`,
+              },
+            ].map((lane) => (
+              <Link
+                key={lane.title}
+                href={lane.href}
+                className="group rounded-2xl border border-white/10 bg-white/[0.025] p-4 transition-all hover:border-[#c4a265]/60 hover:bg-white/[0.06] hover:-translate-y-0.5"
+              >
+                <div className="text-2xl mb-2" aria-hidden="true">{lane.icon}</div>
+                <div className="text-sm font-black text-white group-hover:text-[#dfbe7e] transition-colors">{lane.title}</div>
+                <div className="mt-0.5 text-[11px] text-white/50">{lane.sub}</div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section aria-labelledby="electric-market-title" className="relative overflow-hidden border-b border-emerald-300/10 bg-[#07120f] py-16 md:py-20">
         <div className="pointer-events-none absolute -end-24 -top-28 h-80 w-80 rounded-full bg-emerald-400/[0.08] blur-3xl" />
         <div className="relative mx-auto grid max-w-7xl gap-8 px-6 md:grid-cols-[1fr_auto] md:items-center">
@@ -197,7 +282,7 @@ export default function HomeListing({
                 : 'Explore battery-electric cars and plug-in hybrids separately, using the same vehicle catalog and available price data.'}
             </p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 md:min-w-[380px] md:grid-cols-1">
+          <div className="grid gap-3 sm:grid-cols-3 md:min-w-[420px] md:grid-cols-1">
             <Link
               href={`${localePath(locale, ['electric-cars'])}?ev_type=bev`}
               className="flex items-center justify-between gap-4 rounded-xl border border-emerald-200/20 bg-white/[0.04] px-5 py-4 text-white transition hover:border-emerald-200/50 hover:bg-emerald-300/[0.08]"
@@ -207,6 +292,16 @@ export default function HomeListing({
                 <span className="mt-1 block text-xs text-white/55">{isAr ? 'BEV · تعمل بالبطارية' : 'BEV · battery only'}</span>
               </span>
               <span aria-hidden="true" className="text-xl text-emerald-200">⚡</span>
+            </Link>
+            <Link
+              href={`${localePath(locale, ['electric-cars'])}?ev_type=erev`}
+              className="flex items-center justify-between gap-4 rounded-xl border border-emerald-200/20 bg-white/[0.04] px-5 py-4 text-white transition hover:border-emerald-200/50 hover:bg-emerald-300/[0.08]"
+            >
+              <span>
+                <strong className="block text-sm">{isAr ? 'كهربائية بمدى ممتد' : 'Range extender (EREV)'}</strong>
+                <span className="mt-1 block text-xs text-white/55">{isAr ? 'EREV · قيادة كهربائية + مولّد مدى' : 'EREV · electric drive + range generator'}</span>
+              </span>
+              <span aria-hidden="true" className="text-xl text-emerald-200">🔋</span>
             </Link>
             <Link
               href={`${localePath(locale, ['electric-cars'])}?ev_type=phev`}
@@ -627,12 +722,18 @@ export default function HomeListing({
           </div>
 
           {/* Filter Tabs */}
-          <div className="flex bg-white/[0.04] p-1 rounded-xl border border-white/10 text-xs">
+          <div className="flex flex-wrap bg-white/[0.04] p-1 rounded-xl border border-white/10 text-xs">
             <button
               onClick={() => setActiveTab('all')}
               className={`px-4 py-1.5 rounded-lg transition-all ${activeTab === 'all' ? 'bg-[#c4a265] text-black font-bold' : 'text-white/70 hover:text-white'}`}
             >
               {isAr ? 'الكل' : 'All'}
+            </button>
+            <button
+              onClick={() => setActiveTab('new_brands')}
+              className={`px-4 py-1.5 rounded-lg transition-all ${activeTab === 'new_brands' ? 'bg-[#c4a265] text-black font-bold' : 'text-white/70 hover:text-white'}`}
+            >
+              {isAr ? 'علامات جديدة ومنافسة' : 'New & Competing'}
             </button>
             <button
               onClick={() => setActiveTab('showrooms')}
@@ -680,7 +781,7 @@ export default function HomeListing({
             </Link>
           ))}
 
-          {(activeTab === 'all' || activeTab === 'brands' ? brands : []).map((item) => (
+          {(activeTab === 'new_brands' ? newCompetingBrands : activeTab === 'all' || activeTab === 'brands' ? brands : []).map((item) => (
             <Link
               key={item.id}
               href={localePath(locale, [item.slug])}
@@ -691,14 +792,18 @@ export default function HomeListing({
                   {item.name ? item.name[0] : 'B'}
                 </div>
                 <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-white/[0.04] text-white/60">
-                  {isAr ? 'ماركة سيارات' : 'Automotive Brand'}
+                  {item.marketStatus
+                    ? egyptMarketStatusLabel(item.marketStatus, isAr)
+                    : (isAr ? 'ماركة سيارات' : 'Automotive Brand')}
                 </span>
               </div>
               <h3 className="text-xl font-bold text-white group-hover:text-[#dfbe7e] transition-colors mb-2">
                 {isAr ? (item.name_ar || item.name) : item.name}
               </h3>
               <p className="text-xs text-[#94a3b8] line-clamp-2">
-                {isAr ? 'تصفح كافة موديلات وفئات وتفاصيل أسعار هذه العلامة التجارية.' : 'Explore models and trims.'}
+                {item.originRegion
+                  ? `${originRegionLabel(item.originRegion, isAr)}${item.localAssembly ? (isAr ? ' · تجميع محلي CKD' : ' · CKD Egypt') : ''}`
+                  : (isAr ? 'تصفح كافة موديلات وفئات وتفاصيل أسعار هذه العلامة التجارية.' : 'Explore models and trims.')}
               </p>
               <div className="mt-5 flex items-center justify-between text-xs font-semibold text-[#dfbe7e]">
                 <span>{isAr ? 'تصفح الموديلات' : 'Explore Models'}</span>

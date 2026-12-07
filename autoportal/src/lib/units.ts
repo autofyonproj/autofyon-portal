@@ -820,8 +820,18 @@ export interface SearchOpts {
   kind?: string;
   /** car | motorcycle | scooter | commercial */
   category?: string;
+  /** Body style: Sedan | SUV | Crossover | Hatchback | Coupe | MPV | Pickup | Commercial Van */
+  bodyType?: string;
+  /** Market segment: A - Mini | B - Subcompact | C - Compact | D - Mid-Size | E - Executive | F - Luxury | LCV / Commercial */
+  segment?: string;
+  /** Comma-separated egypt_market_status values (e.g. "new_entrant,competing_challenger") */
+  marketStatus?: string;
+  /** Brand origin region (China | Europe | Japan | South Korea | USA | Other) */
+  originRegion?: string;
+  /** Filter to locally assembled (CKD) brands */
+  localAssembly?: boolean;
   /** Sourced engine/powertrain type on a model or its trim. */
-  powertrain?: 'electric' | 'hybrid' | 'plug_in_hybrid' | 'diesel' | 'petrol' | 'lpg_cng';
+  powertrain?: 'electric' | 'erev' | 'hybrid' | 'plug_in_hybrid' | 'mild_hybrid' | 'diesel' | 'petrol' | 'lpg_cng';
   /** a vehicle seller type_id: showroom | used_car_dealer | agent_broker | distributor | main_agency. */
   sellerType?: string;
   yearFrom?: number;
@@ -840,21 +850,70 @@ interface SearchRow extends CardRow {
   brand_slug: string | null; brand_name: string | null; brand_name_ar: string | null;
   seller_type: string;
   vehicle_category: string;
+  model_custom_data?: string | null;
+  brand_custom_data?: string | null;
 }
 
 type PowertrainFilter = NonNullable<SearchOpts['powertrain']>;
 
 const POWERTRAIN_PATTERNS: Record<PowertrainFilter, { include: string[]; exclude?: string[] }> = {
-  electric: { include: ['%electric%', '%bev%', '%كهربائي%', '%كهربائية%'] },
-  hybrid: { include: ['%hybrid%', '%hev%', '%mhev%', '%هايبرد%', '%هجين%'] },
-  plug_in_hybrid: { include: ['%phev%', '%plug-in hybrid%', '%plug in hybrid%', '%هايبرد قابل للشحن%', '%هجين قابل للشحن%'] },
+  electric: {
+    include: ['%electric%', '%bev%', '%كهربائي%', '%كهربائية%'],
+    exclude: ['%erev%', '%range extender%', '%phev%', '%hybrid%', '%هايبرد%', '%هجين%'],
+  },
+  erev: {
+    include: ['%erev%', '%range extender%', '%range-extender%', '%extended range%', '%مدى ممتد%'],
+  },
+  hybrid: {
+    include: ['%hybrid%', '%hev%', '%هايبرد%', '%هجين%'],
+    exclude: ['%phev%', '%plug-in%', '%plug in%', '%قابل للشحن%', '%mhev%', '%mild%'],
+  },
+  plug_in_hybrid: {
+    include: ['%phev%', '%plug-in hybrid%', '%plug in hybrid%', '%هايبرد قابل للشحن%', '%هجين قابل للشحن%'],
+  },
+  mild_hybrid: {
+    include: ['%mhev%', '%mild hybrid%', '%mild-hybrid%', '%هجين خفيف%'],
+  },
   diesel: { include: ['%diesel%', '%ديزل%'] },
   petrol: {
     include: ['%petrol%', '%gasoline%', '%بنزين%'],
-    exclude: ['%hybrid%', '%hev%', '%mhev%', '%phev%', '%هايبرد%', '%هجين%'],
+    exclude: ['%hybrid%', '%hev%', '%mhev%', '%phev%', '%erev%', '%هايبرد%', '%هجين%'],
   },
-  lpg_cng: { include: ['%lpg%', '%cng%', '%غاز طبيعي%', '%غاز مسال%'] },
+  lpg_cng: { include: ['%lpg%', '%cng%', '%dual-fuel%', '%غاز طبيعي%', '%غاز مسال%'] },
 };
+
+function addBodyAndSegmentFilters(where: string[], params: unknown[], modelAlias: string, opts: SearchOpts): void {
+  if (opts.bodyType) {
+    where.push(
+      `LOWER(COALESCE(json_extract(${modelAlias}.custom_data, '$.sec_1_identity.body_type'), json_extract(${modelAlias}.custom_data, '$.sec_1_identity.category'), '')) LIKE ?`,
+    );
+    params.push(`%${opts.bodyType.trim().toLowerCase()}%`);
+  }
+  if (opts.segment) {
+    where.push(`LOWER(COALESCE(json_extract(${modelAlias}.custom_data, '$.sec_1_identity.segment'), '')) = ?`);
+    params.push(opts.segment.trim().toLowerCase());
+  }
+}
+
+function addBrandClassificationFilters(where: string[], params: unknown[], brandAlias: string, opts: SearchOpts): void {
+  if (opts.marketStatus) {
+    const statuses = opts.marketStatus.split(',').map((s) => s.trim()).filter(Boolean);
+    if (statuses.length) {
+      const ph = statuses.map(() => '?').join(',');
+      where.push(`json_extract(${brandAlias}.custom_data, '$.sec_1_identity.egypt_market_status') IN (${ph})`);
+      params.push(...statuses);
+    }
+  }
+  if (opts.originRegion) {
+    where.push(
+      `LOWER(COALESCE(json_extract(${brandAlias}.custom_data, '$.sec_1_identity.origin_region'), json_extract(${brandAlias}.custom_data, '$.sec_1_identity.brand_origin'), json_extract(${brandAlias}.custom_data, '$.sec_1_identity.country_of_origin'), '')) LIKE ?`,
+    );
+    params.push(`%${opts.originRegion.trim().toLowerCase()}%`);
+  }
+  if (opts.localAssembly) {
+    where.push(`CAST(COALESCE(json_extract(${brandAlias}.custom_data, '$.sec_1_identity.local_assembly'), 0) AS INTEGER) = 1`);
+  }
+}
 
 function powertrainText(alias: string): string {
   const fields = [
@@ -912,8 +971,8 @@ const SEARCH_SELECT = `SELECT u.id, u.slug, u.title, u.title_ar, u.unit_kind, u.
     u.seller_business_id,
     s.slug AS seller_slug, s.name AS seller_name, s.name_ar AS seller_name_ar,
     s.type_id AS seller_type,
-    m.slug AS model_slug,
-    br.slug AS brand_slug, br.name AS brand_name, br.name_ar AS brand_name_ar
+    m.slug AS model_slug, m.custom_data AS model_custom_data,
+    br.slug AS brand_slug, br.name AS brand_name, br.name_ar AS brand_name_ar, br.custom_data AS brand_custom_data
   FROM units u
   JOIN businesses s ON s.id = u.seller_business_id
   LEFT JOIN businesses m ON m.id = u.model_business_id
@@ -927,6 +986,8 @@ function buildWhere(opts: SearchOpts): { sql: string; params: unknown[] } {
   if (opts.seller)  { w.push('s.slug = ?');  p.push(opts.seller); }
   if (opts.kind)    { w.push('u.unit_kind = ?'); p.push(opts.kind); }
   if (opts.category) { w.push('u.vehicle_category = ?'); p.push(opts.category); }
+  addBodyAndSegmentFilters(w, p, 'm', opts);
+  addBrandClassificationFilters(w, p, 'br', opts);
   if (opts.sellerType) { w.push('s.type_id = ?'); p.push(opts.sellerType); }
   addUnitPowertrainFilter(w, p, opts.powertrain);
   if (opts.yearFrom)   { w.push('u.year >= ?'); p.push(opts.yearFrom); }
@@ -959,35 +1020,49 @@ export interface CatalogCard extends UnitCard {
   brandName: string | null;
   sellerType: string;
   vehicleCategory: string;
+  bodyType?: string | null;
+  segment?: string | null;
+  marketStatus?: string | null;
+  originRegion?: string | null;
+  warrantyYears?: number | null;
   trimCount?: number;
 }
 
 async function toCatalogCards(rows: SearchRow[], locale: SiteLocale): Promise<CatalogCard[]> {
   const ar = locale === 'ar';
   const photos = await heroPhotos(rows.map((r) => r.id));
-  return rows.map((r) => ({
-    id: r.id,
-    sellerBusinessId: r.seller_business_id,
-    slug: r.slug,
-    title: ar ? (r.title_ar?.trim() || 'مركبة') : r.title,
-    unitKind: r.unit_kind,
-    status: r.status,
-    year: r.year,
-    mileageKm: r.mileage_km,
-    priceEgp: r.price_egp,
-    currency: r.price_currency,
-    negotiable: r.negotiable === 1,
-    sellerSlug: r.seller_slug,
-    sellerName: locale === 'ar' ? (r.seller_name_ar?.trim() || 'المعرض') : r.seller_name,
-    isShared: false,
-    modelSlug: r.model_slug,
-    imageUrl: photos.get(r.id) ?? null,
-    href: unitPath(locale, r.seller_slug, r.slug),
-    brandSlug: r.brand_slug,
-    brandName: locale === 'ar' ? r.brand_name_ar?.trim() || null : r.brand_name,
-    sellerType: r.seller_type,
-    vehicleCategory: r.vehicle_category,
-  }));
+  return rows.map((r) => {
+    const mIdentity = parseJson<Record<string, Record<string, unknown>>>(r.model_custom_data, {}).sec_1_identity ?? {};
+    const bIdentity = parseJson<Record<string, Record<string, unknown>>>(r.brand_custom_data, {}).sec_1_identity ?? {};
+    return {
+      id: r.id,
+      sellerBusinessId: r.seller_business_id,
+      slug: r.slug,
+      title: ar ? (r.title_ar?.trim() || 'مركبة') : r.title,
+      unitKind: r.unit_kind,
+      status: r.status,
+      year: r.year,
+      mileageKm: r.mileage_km,
+      priceEgp: r.price_egp,
+      currency: r.price_currency,
+      negotiable: r.negotiable === 1,
+      sellerSlug: r.seller_slug,
+      sellerName: locale === 'ar' ? (r.seller_name_ar?.trim() || 'المعرض') : r.seller_name,
+      isShared: false,
+      modelSlug: r.model_slug,
+      imageUrl: photos.get(r.id) ?? null,
+      href: unitPath(locale, r.seller_slug, r.slug),
+      brandSlug: r.brand_slug,
+      brandName: locale === 'ar' ? r.brand_name_ar?.trim() || null : r.brand_name,
+      sellerType: r.seller_type,
+      vehicleCategory: r.vehicle_category,
+      bodyType: typeof mIdentity.body_type === 'string' ? mIdentity.body_type : typeof mIdentity.category === 'string' ? mIdentity.category : null,
+      segment: typeof mIdentity.segment === 'string' ? mIdentity.segment : null,
+      marketStatus: typeof bIdentity.egypt_market_status === 'string' ? bIdentity.egypt_market_status : null,
+      originRegion: typeof bIdentity.origin_region === 'string' ? bIdentity.origin_region : null,
+      warrantyYears: typeof mIdentity.warranty_years === 'number' ? mIdentity.warranty_years : null,
+    };
+  });
 }
 
 /** Search the public catalog. Cards + total count so a page can paginate. */
@@ -1092,6 +1167,7 @@ export interface ModelSearchRow {
   brand_slug: string;
   brand_name: string;
   brand_name_ar: string | null;
+  brand_custom_data: string | null;
   min_price: number | null;
   trim_count: number;
 }
@@ -1107,9 +1183,11 @@ export async function searchCatalogModels(opts: SearchOpts): Promise<{ cards: Ca
     p.push(opts.brand);
   }
   if (opts.category) {
-    w.push("m.custom_data LIKE ?");
-    p.push(`%"category":"${opts.category}"%`);
+    w.push("COALESCE(json_extract(m.custom_data, '$.sec_1_identity.vehicle_category'), 'car') = ?");
+    p.push(opts.category);
   }
+  addBodyAndSegmentFilters(w, p, 'm', opts);
+  addBrandClassificationFilters(w, p, 'br', opts);
   if (opts.priceFrom) {
     w.push(`EXISTS (
       SELECT 1 FROM businesses t 
@@ -1159,6 +1237,7 @@ export async function searchCatalogModels(opts: SearchOpts): Promise<{ cards: Ca
        br.slug AS brand_slug,
        br.name AS brand_name,
        br.name_ar AS brand_name_ar,
+       br.custom_data AS brand_custom_data,
        (
          SELECT MIN(CAST(json_extract(t.custom_data, '$.sec_listing_price.official_price_egp') AS INTEGER))
          FROM businesses t
@@ -1197,7 +1276,10 @@ export async function searchCatalogModels(opts: SearchOpts): Promise<{ cards: Ca
 
   const cards: CatalogCard[] = rows.map((r) => {
     const customData = parseJson<Record<string, Record<string, unknown>>>(r.custom_data, {});
-    const cat = (customData?.sec_1_identity?.category as string) || 'Sedan';
+    const mId = customData?.sec_1_identity ?? {};
+    const bId = parseJson<Record<string, Record<string, unknown>>>(r.brand_custom_data, {}).sec_1_identity ?? {};
+    const vehicleCategory = (mId.vehicle_category as string) || 'car';
+    const bodyType = (mId.body_type as string) || (mId.category as string) || null;
     const brandName = ar ? (r.brand_name_ar?.trim() || r.brand_name) : r.brand_name;
     const modelName = ar ? (r.name_ar?.trim() || r.name) : r.name;
     const hasBrandPrefix =
@@ -1214,7 +1296,7 @@ export async function searchCatalogModels(opts: SearchOpts): Promise<{ cards: Ca
       title,
       unitKind: 'new',
       status: 'available',
-      year: 2025,
+      year: typeof mId.year === 'number' ? mId.year : 2026,
       mileageKm: null,
       priceEgp: r.min_price ?? null,
       currency: 'EGP',
@@ -1228,7 +1310,12 @@ export async function searchCatalogModels(opts: SearchOpts): Promise<{ cards: Ca
       brandSlug: r.brand_slug,
       brandName,
       sellerType: 'main_agency',
-      vehicleCategory: cat,
+      vehicleCategory,
+      bodyType,
+      segment: typeof mId.segment === 'string' ? mId.segment : null,
+      marketStatus: typeof bId.egypt_market_status === 'string' ? bId.egypt_market_status : null,
+      originRegion: typeof bId.origin_region === 'string' ? bId.origin_region : null,
+      warrantyYears: typeof mId.warranty_years === 'number' ? mId.warranty_years : null,
       trimCount: r.trim_count,
     };
   });
@@ -1243,11 +1330,19 @@ export interface BrandSummary {
   nameAr: string | null;
   logoUrl: string | null;
   count: number;
+  modelCount: number;
+  origin: string | null;
+  originRegion: string | null;
+  marketStatus: string | null;
+  entryYear: number | null;
+  localAssembly: boolean;
+  brandTier: string | null;
+  hasElectrified: boolean;
 }
 
-/** The public A→Z brand directory. Lists all verified automotive makes with their logos and stock. */
+/** The public brand directory. Lists all verified automotive makes with classification, origin, and stock. */
 export async function listBrands(locale: SiteLocale): Promise<BrandSummary[]> {
-  return cachePublicRead(`directory:brands:${locale}`, 300, () => listBrandsUncached(locale));
+  return cachePublicRead(`directory:brands:v2:${locale}`, 300, () => listBrandsUncached(locale));
 }
 
 async function listBrandsUncached(locale: SiteLocale): Promise<BrandSummary[]> {
@@ -1259,11 +1354,25 @@ async function listBrandsUncached(locale: SiteLocale): Promise<BrandSummary[]> {
     logo_url: string | null;
     custom_data: string | null;
     n: number;
+    model_count: number;
+    electrified_count: number;
   }>(
-    `SELECT br.slug, br.name, br.name_ar, sp.logo_url, br.custom_data, COUNT(u.id) AS n
+    `SELECT br.slug, br.name, br.name_ar, sp.logo_url, br.custom_data,
+            COUNT(DISTINCT u.id) AS n,
+            COUNT(DISTINCT m.id) AS model_count,
+            COUNT(DISTINCT CASE
+              WHEN LOWER(COALESCE(json_extract(m.custom_data, '$.sec_auto_specs.engine_type'), '') || ' ' || COALESCE(json_extract(m.custom_data, '$.sec_auto_specs.powertrain'), ''))
+                   LIKE '%electric%'
+                OR LOWER(COALESCE(json_extract(m.custom_data, '$.sec_auto_specs.engine_type'), '') || ' ' || COALESCE(json_extract(m.custom_data, '$.sec_auto_specs.powertrain'), ''))
+                   LIKE '%phev%'
+                OR LOWER(COALESCE(json_extract(m.custom_data, '$.sec_auto_specs.engine_type'), '') || ' ' || COALESCE(json_extract(m.custom_data, '$.sec_auto_specs.powertrain'), ''))
+                   LIKE '%erev%'
+                OR LOWER(COALESCE(json_extract(m.custom_data, '$.sec_auto_specs.engine_type'), '') || ' ' || COALESCE(json_extract(m.custom_data, '$.sec_auto_specs.powertrain'), ''))
+                   LIKE '%hybrid%'
+              THEN m.id END) AS electrified_count
        FROM businesses br
   LEFT JOIN site_profiles sp ON sp.target_type = 'business' AND sp.target_id = br.id
-  LEFT JOIN businesses m ON m.parent_business_id = br.id AND m.type_id = ?
+  LEFT JOIN businesses m ON m.parent_business_id = br.id AND m.type_id = ? AND m.published = 1
   LEFT JOIN units u ON u.model_business_id = m.id AND u.published = 1 AND u.status <> 'inactive'
       WHERE br.type_id = 'vehicle_brand' AND br.published = 1 AND br.status = 'active'
       GROUP BY br.id
@@ -1271,13 +1380,10 @@ async function listBrandsUncached(locale: SiteLocale): Promise<BrandSummary[]> {
     [SPEC_TYPE],
   );
   return rows.map((r) => {
-    let fallbackLogo = r.logo_url;
-    if (!fallbackLogo && r.custom_data) {
-      try {
-        const parsed = JSON.parse(r.custom_data);
-        fallbackLogo = parsed?.sec_1_identity?.logo_url || null;
-      } catch {}
-    }
+    const parsed = parseJson<Record<string, Record<string, unknown>>>(r.custom_data, {});
+    const idn = parsed.sec_1_identity ?? {};
+    const fallbackLogo = r.logo_url || (typeof idn.logo_url === 'string' ? idn.logo_url : null);
+    const origin = (idn.country_of_origin || idn.brand_origin || idn.origin || null) as string | null;
     return {
       slug: r.slug,
       name: ar ? (r.name_ar?.trim() || r.name) : r.name,
@@ -1285,6 +1391,14 @@ async function listBrandsUncached(locale: SiteLocale): Promise<BrandSummary[]> {
       nameAr: r.name_ar,
       logoUrl: fallbackLogo,
       count: r.n,
+      modelCount: r.model_count,
+      origin,
+      originRegion: typeof idn.origin_region === 'string' ? idn.origin_region : null,
+      marketStatus: typeof idn.egypt_market_status === 'string' ? idn.egypt_market_status : null,
+      entryYear: typeof idn.egypt_entry_year === 'number' ? idn.egypt_entry_year : null,
+      localAssembly: Boolean(idn.local_assembly),
+      brandTier: typeof idn.brand_tier === 'string' ? idn.brand_tier : null,
+      hasElectrified: r.electrified_count > 0,
     };
   });
 }
@@ -1381,11 +1495,13 @@ export async function searchCatalogBrands(opts: SearchOpts): Promise<{ brands: B
     brandW.push("br.slug = ?");
     brandP.push(opts.brand);
   }
+  addBrandClassificationFilters(brandW, brandP, 'br', opts);
 
   if (opts.category) {
-    modelW.push("m.custom_data LIKE ?");
-    modelP.push(`%"category":"${opts.category}"%`);
+    modelW.push("COALESCE(json_extract(m.custom_data, '$.sec_1_identity.vehicle_category'), 'car') = ?");
+    modelP.push(opts.category);
   }
+  addBodyAndSegmentFilters(modelW, modelP, 'm', opts);
 
   if (opts.priceFrom) {
     modelW.push(`EXISTS (
@@ -1447,8 +1563,9 @@ export async function searchCatalogBrands(opts: SearchOpts): Promise<{ brands: B
     slug: string;
     name: string;
     name_ar: string | null;
+    custom_data: string | null;
   }>(
-    `SELECT br.id, br.slug, br.name, br.name_ar
+    `SELECT br.id, br.slug, br.name, br.name_ar, br.custom_data
      FROM businesses br
      ${brandWhereClause}
      ORDER BY ${order}
@@ -1472,9 +1589,10 @@ export async function searchCatalogBrands(opts: SearchOpts): Promise<{ brands: B
   addModelPowertrainFilter(activeModelW, activeModelP, 'm', opts.powertrain);
 
   if (opts.category) {
-    activeModelW.push("m.custom_data LIKE ?");
-    activeModelP.push(`%"category":"${opts.category}"%`);
+    activeModelW.push("COALESCE(json_extract(m.custom_data, '$.sec_1_identity.vehicle_category'), 'car') = ?");
+    activeModelP.push(opts.category);
   }
+  addBodyAndSegmentFilters(activeModelW, activeModelP, 'm', opts);
   if (opts.priceFrom) {
     activeModelW.push(`EXISTS (
       SELECT 1 FROM businesses t 
@@ -1551,16 +1669,24 @@ export async function searchCatalogBrands(opts: SearchOpts): Promise<{ brands: B
     modelsByBrand.set(m.parent_business_id, list);
   }
 
-  const brands: BrandCardData[] = brandRows.map((b) => ({
-    id: b.id,
-    slug: b.slug,
-    name: b.name,
-    nameAr: b.name_ar,
-    logoUrl: null,
-    origin: null,
-    models: modelsByBrand.get(b.id) || [],
-    href: localePath(opts.locale, [b.slug]),
-  }));
+  const brands: BrandCardData[] = brandRows.map((b) => {
+    const bId = parseJson<Record<string, Record<string, unknown>>>(b.custom_data, {}).sec_1_identity ?? {};
+    return {
+      id: b.id,
+      slug: b.slug,
+      name: b.name,
+      nameAr: b.name_ar,
+      logoUrl: typeof bId.logo_url === 'string' ? bId.logo_url : null,
+      origin: (bId.country_of_origin || bId.brand_origin || bId.origin || null) as string | null,
+      originRegion: typeof bId.origin_region === 'string' ? bId.origin_region : null,
+      marketStatus: typeof bId.egypt_market_status === 'string' ? bId.egypt_market_status : null,
+      entryYear: typeof bId.egypt_entry_year === 'number' ? bId.egypt_entry_year : null,
+      localAssembly: Boolean(bId.local_assembly),
+      brandTier: typeof bId.brand_tier === 'string' ? bId.brand_tier : null,
+      models: modelsByBrand.get(b.id) || [],
+      href: localePath(opts.locale, [b.slug]),
+    };
+  });
 
   return { brands, total };
 }

@@ -1447,12 +1447,15 @@ async function buildShelf(spec: RelationshipSpec, businessId: string, section: S
     if (direction === 'out' || direction === 'both') rows = rows.concat(await build('out'));
     if (direction === 'in' || direction === 'both') rows = rows.concat(await build('in'));
     const seen = new Set<string>();
-    items = rows.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true))).map((r) => {
-      const role = r.role_data ? parseJson<Record<string, unknown>>(r.role_data, {}) : {};
-      const meta = loc(role.line as string, role.line_ar as string, locale)
-        || loc(role.plan as string, role.plan_ar as string, locale);
-      return { id: r.id, name: r.name, name_ar: r.name_ar, slug: r.slug, type_id: r.type_id, meta: meta ?? null };
-    });
+    items = rows
+      .filter((r) => (section.id === 'sec_auto_competitors' ? r.type_id === 'vehicle_model' : true))
+      .filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)))
+      .map((r) => {
+        const role = r.role_data ? parseJson<Record<string, unknown>>(r.role_data, {}) : {};
+        const meta = loc(role.line as string, role.line_ar as string, locale)
+          || loc(role.plan as string, role.plan_ar as string, locale);
+        return { id: r.id, name: r.name, name_ar: r.name_ar, slug: r.slug, type_id: r.type_id, meta: meta ?? null };
+      });
   }
 
   if (!items.length) return null;
@@ -1463,7 +1466,32 @@ async function buildShelf(spec: RelationshipSpec, businessId: string, section: S
   };
 }
 
-async function loadModelServiceLinks(modelId: string, locale: SiteLocale): Promise<ModelServiceCategory[]> {
+function mergeInheritedVehicleData(
+  parentData: Record<string, Record<string, unknown>>,
+  ownData: Record<string, Record<string, unknown>>,
+): Record<string, Record<string, unknown>> {
+  const merged: Record<string, Record<string, unknown>> = {};
+  for (const [sectionId, bag] of Object.entries(parentData)) {
+    if (sectionId === 'sec_listing_price' || sectionId.startsWith('_')) continue;
+    if (bag && typeof bag === 'object' && !Array.isArray(bag)) {
+      merged[sectionId] = { ...bag };
+    }
+  }
+  for (const [sectionId, bag] of Object.entries(ownData)) {
+    if (!bag || typeof bag !== 'object' || Array.isArray(bag)) continue;
+    const base = merged[sectionId] ? { ...merged[sectionId] } : {};
+    for (const [key, value] of Object.entries(bag)) {
+      if (value !== undefined) base[key] = value;
+    }
+    merged[sectionId] = base;
+  }
+  return merged;
+}
+
+async function loadModelServiceLinks(sourceBusinessIds: string[], locale: SiteLocale): Promise<ModelServiceCategory[]> {
+  const ids = [...new Set(sourceBusinessIds.filter(Boolean))];
+  if (!ids.length) return [];
+  const ph = ids.map(() => '?').join(',');
   const rows = await query<{
     relation_type: string;
     id: string;
@@ -1477,18 +1505,18 @@ async function loadModelServiceLinks(modelId: string, locale: SiteLocale): Promi
        JOIN businesses provider
          ON provider.id = CASE
            WHEN r.relation_type = 'parts_for' THEN r.from_business_id
-           WHEN r.relation_type = 'compatible_with' AND r.from_business_id = ? THEN r.to_business_id
-           WHEN r.relation_type = 'compatible_with' AND r.to_business_id = ? THEN r.from_business_id
+           WHEN r.relation_type = 'compatible_with' AND r.from_business_id IN (${ph}) THEN r.to_business_id
+           WHEN r.relation_type = 'compatible_with' AND r.to_business_id IN (${ph}) THEN r.from_business_id
            ELSE r.to_business_id
          END
       WHERE (
-          (r.from_business_id = ? AND r.relation_type IN ('sold_by', 'financed_by', 'insured_by', 'serviced_by'))
-          OR (r.to_business_id = ? AND r.relation_type = 'parts_for')
-          OR (r.relation_type = 'compatible_with' AND (r.from_business_id = ? OR r.to_business_id = ?))
+          (r.from_business_id IN (${ph}) AND r.relation_type IN ('sold_by', 'represented_by', 'distributed_by', 'financed_by', 'insured_by', 'serviced_by'))
+          OR (r.to_business_id IN (${ph}) AND r.relation_type = 'parts_for')
+          OR (r.relation_type = 'compatible_with' AND (r.from_business_id IN (${ph}) OR r.to_business_id IN (${ph})))
         )
         AND provider.published = 1 AND provider.status = 'active'
       ORDER BY provider.name`,
-    [modelId, modelId, modelId, modelId, modelId, modelId],
+    [...ids, ...ids, ...ids, ...ids, ...ids, ...ids],
   );
   const categories: ModelServiceCategory[] = [
     { id: 'showrooms', sectionId: 'sec_auto_inventory', label: 'Showrooms & sellers', label_ar: 'المعارض والبائعون', providers: [] },
@@ -1501,7 +1529,7 @@ async function loadModelServiceLinks(modelId: string, locale: SiteLocale): Promi
   const byCategory = new Map(categories.map((category) => [category.id, category]));
   for (const row of rows) {
     let categoryId: ModelServiceCategory['id'] | null = null;
-    if (row.relation_type === 'sold_by') categoryId = 'showrooms';
+    if (row.relation_type === 'sold_by' || row.relation_type === 'represented_by' || row.relation_type === 'distributed_by') categoryId = 'showrooms';
     else if (row.relation_type === 'financed_by') categoryId = 'finance';
     else if (row.relation_type === 'insured_by') categoryId = 'insurance';
     else if (row.relation_type === 'serviced_by') categoryId = 'maintenance';
@@ -1531,6 +1559,7 @@ async function loadModelServiceLinks(modelId: string, locale: SiteLocale): Promi
 export interface FeaturedItem {
   id: string; slug: string; name: string; name_ar: string | null;
   type_id: string; typeName: string | null; typeName_ar: string | null;
+  marketStatus?: string | null; originRegion?: string | null; localAssembly?: boolean;
 }
 
 /**
@@ -1539,9 +1568,9 @@ export interface FeaturedItem {
  * Pure-infrastructure kinds (factory) are excluded from the landing.
  */
 export async function listFeatured(): Promise<FeaturedItem[]> {
-  return cachePublicRead('home:featured:v1', 300, async () => {
-    const rows = await query<FeaturedItem>(
-      `SELECT b.id, b.slug, b.name, b.name_ar, b.type_id,
+  return cachePublicRead('home:featured:v2', 300, async () => {
+    const rows = await query<FeaturedItem & { custom_data: string | null }>(
+      `SELECT b.id, b.slug, b.name, b.name_ar, b.type_id, b.custom_data,
               bt.name AS typeName, bt.name_ar AS typeName_ar
          FROM businesses b
          LEFT JOIN business_types bt ON bt.id = b.type_id
@@ -1559,9 +1588,29 @@ export async function listFeatured(): Promise<FeaturedItem[]> {
             WHEN 'spare_parts'      THEN 7
             ELSE 8
           END,
+          CASE json_extract(b.custom_data, '$.sec_1_identity.egypt_market_status')
+            WHEN 'new_entrant' THEN 0
+            WHEN 'competing_challenger' THEN 1
+            WHEN 'upcoming_announced' THEN 2
+            ELSE 3
+          END,
           b.name`,
     );
-    return rows;
+    return rows.map((r) => {
+      const idn = parseJson<Record<string, Record<string, unknown>>>(r.custom_data, {}).sec_1_identity ?? {};
+      return {
+        id: r.id,
+        slug: r.slug,
+        name: r.name,
+        name_ar: r.name_ar,
+        type_id: r.type_id,
+        typeName: r.typeName,
+        typeName_ar: r.typeName_ar,
+        marketStatus: typeof idn.egypt_market_status === 'string' ? idn.egypt_market_status : null,
+        originRegion: typeof idn.origin_region === 'string' ? idn.origin_region : null,
+        localAssembly: Boolean(idn.local_assembly),
+      };
+    });
   });
 }
 
@@ -1591,21 +1640,39 @@ export async function loadMinisite(
   const activeSection =
     (sectionId && sections.find((s) => s.id === sectionId)) || sections[0] || null;
 
-  const customData = parseJson<Record<string, Record<string, unknown>>>(business.custom_data, {});
+  const ownCustomData = parseJson<Record<string, Record<string, unknown>>>(business.custom_data, {});
 
   // Enforce 30-day trial expiration: an expired trial is immediately blocked
-  if (customData._trial && typeof customData._trial === 'object') {
-    const trial = customData._trial as { is_trial?: boolean; expires_at?: string };
+  if (ownCustomData._trial && typeof ownCustomData._trial === 'object') {
+    const trial = ownCustomData._trial as { is_trial?: boolean; expires_at?: string };
     if (trial.is_trial && trial.expires_at && new Date(trial.expires_at) <= new Date()) {
       return null;
     }
   }
+
+  // If this is a standalone trim page, inherit parent model specs/media unless overridden by the trim
+  const parentModelRow = business.type_id === 'vehicle_trim' && business.parent_business_id
+    ? await queryOne<{ id: string; parent_business_id: string | null; custom_data: string | null }>(
+        'SELECT id, parent_business_id, custom_data FROM businesses WHERE id = ? AND type_id = ?',
+        [business.parent_business_id, 'vehicle_model'],
+      )
+    : null;
+  const parentModelData = parentModelRow
+    ? parseJson<Record<string, Record<string, unknown>>>(parentModelRow.custom_data, {})
+    : null;
+  const customData = parentModelData
+    ? mergeInheritedVehicleData(parentModelData, ownCustomData)
+    : ownCustomData;
+
+  const brandIdLookup = business.type_id === 'vehicle_brand'
+    ? business.id
+    : parentModelRow?.parent_business_id ?? business.parent_business_id;
   const brandRow = business.type_id === 'vehicle_brand'
-    ? { custom_data: business.custom_data }
-    : business.parent_business_id
-      ? await queryOne<{ custom_data: string | null }>(
-          'SELECT custom_data FROM businesses WHERE id = ? AND type_id = ?',
-          [business.parent_business_id, 'vehicle_brand'],
+    ? { id: business.id, custom_data: business.custom_data }
+    : brandIdLookup
+      ? await queryOne<{ id: string; custom_data: string | null }>(
+          'SELECT id, custom_data FROM businesses WHERE id = ? AND type_id = ?',
+          [brandIdLookup, 'vehicle_brand'],
         )
       : null;
   const brandData = parseJson<Record<string, Record<string, unknown>>>(brandRow?.custom_data, {});
@@ -1628,17 +1695,21 @@ export async function loadMinisite(
       groupsBySection.get(activeSection.id) ?? [],
       values, locale,
     );
-    const marketComparisons = business.type_id === 'vehicle_model' && activeSection.id === 'sec_auto_specs'
+    const marketComparisons = (business.type_id === 'vehicle_model' || business.type_id === 'vehicle_trim')
+      && activeSection.id === 'sec_auto_specs'
       ? readApprovedMarketComparisons(values.market_comparisons)
       : [];
     // One round trip for both surfaces: the grid tiles and the value slides are
     // two readings of the same rows, and splitting them in SQL would mean a
     // second query for every section view.
-    const rows = activeSection.enable_gallery
+    let rows = activeSection.enable_gallery
       ? await loadGalleryRows(business.id, activeSection.id)
       : [];
+    if (!rows.length && activeSection.enable_gallery && parentModelRow) {
+      rows = await loadGalleryRows(parentModelRow.id, activeSection.id);
+    }
     const gallery = toGalleryItems(rows, groups, locale);
-    const showAllVehicleData = business.type_id === 'vehicle_model'
+    const showAllVehicleData = (business.type_id === 'vehicle_model' || business.type_id === 'vehicle_trim')
       && activeSection.id.startsWith('sec_auto_');
     const ownSlides = activeSection.enable_gallery
       ? buildSlides(activeSection.id, rows, fieldsBySection, customData, locale, showAllVehicleData)
@@ -1709,8 +1780,15 @@ export async function loadMinisite(
       locale,
     ),
   }));
-  const modelServices = business.type_id === 'vehicle_model'
-    ? await loadModelServiceLinks(business.id, locale)
+  const modelServices = ['vehicle_model', 'vehicle_trim', 'vehicle_brand'].includes(business.type_id)
+    ? await loadModelServiceLinks(
+        [
+          business.id,
+          ...(parentModelRow?.id ? [parentModelRow.id] : []),
+          ...(brandRow?.id && brandRow.id !== business.id ? [brandRow.id] : []),
+        ],
+        locale,
+      )
     : [];
   const socialLinks = await loadSocialLinks(business.id, null, true);
   const relatedArticles = [

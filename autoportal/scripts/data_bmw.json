@@ -4,7 +4,12 @@
     "name": "BMW",
     "name_ar": "بي إم دبليو",
     "origin": "Germany",
-    "logo_url": "https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset/logos/optimized/bmw.svg"
+    "logo_url": "https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset/logos/optimized/bmw.svg",
+    "origin_region": "Europe",
+    "egypt_market_status": "established_leader",
+    "distribution_status": "official_exclusive_agent",
+    "local_assembly": false,
+    "brand_tier": "luxury"
   },
   "agency": {
     "slug": "global-auto-egypt",
@@ -80,7 +85,9 @@
             "seats": 5
           }
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "Hatchback"
     },
     {
       "slug": "bmw-2-series",
@@ -210,7 +217,9 @@
             "seats": 5
           }
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "Coupe"
     },
     {
       "slug": "bmw-3-series",
@@ -377,7 +386,9 @@
             "seats": 5
           }
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "Sedan"
     },
     {
       "slug": "bmw-4-series",
@@ -491,7 +502,9 @@
             "seats": 5
           }
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "Coupe"
     },
     {
       "slug": "bmw-5-series",
@@ -618,7 +631,9 @@
             "seats": 5
           }
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "Sedan"
     },
     {
       "slug": "bmw-7-series",
@@ -704,7 +719,9 @@
             "seats": 4
           }
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "Sedan"
     },
     {
       "slug": "bmw-x1",
@@ -798,7 +815,9 @@
             "seats": 5
           }
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     },
     {
       "slug": "bmw-x2",
@@ -892,7 +911,9 @@
             "seats": 5
           }
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     },
     {
       "slug": "bmw-x3",
@@ -980,7 +1001,9 @@
             "seats": 5
           }
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     },
     {
       "slug": "bmw-x5",
@@ -1069,7 +1092,9 @@
             "seats": 5
           }
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     },
     {
       "slug": "bmw-x6",
@@ -1156,7 +1181,9 @@
             "seats": 5
           }
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     },
     {
       "slug": "bmw-x7",
@@ -1230,7 +1257,9 @@
             "seats": 6
           }
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     },
     {
       "slug": "bmw-i4",
@@ -1302,7 +1331,9 @@
             "seats": 5
           }
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "Coupe"
     },
     {
       "slug": "bmw-i5",
@@ -1372,7 +1403,9 @@
             "seats": 5
           }
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "Sedan"
     },
     {
       "slug": "bmw-i7",
@@ -1442,7 +1475,9 @@
             "seats": 5
           }
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "Sedan"
     },
     {
       "slug": "bmw-ix1",
@@ -1514,7 +1549,9 @@
             "seats": 5
           }
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     },
     {
       "slug": "bmw-ix2",
@@ -1586,7 +1623,9 @@
             "seats": 5
           }
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     },
     {
       "slug": "bmw-ix",
@@ -1653,7 +1692,9 @@
             "seats": 5
           }
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     }
   ]
 }

@@ -7,7 +7,12 @@
     "logo_url": "https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset@master/logos/optimized/bmw.svg",
     "established_year": 1916,
     "description": "Bayerische Motoren Werke — German luxury automobile and motorcycle manufacturer, synonymous with performance and driving pleasure.",
-    "description_ar": "بايريشه موتورن فيرке — شركة ألمانية فاخرة لصناعة السيارات والدراجات النارية، مرادفة للأداء ومتعة القيادة."
+    "description_ar": "بايريشه موتورن فيرке — شركة ألمانية فاخرة لصناعة السيارات والدراجات النارية، مرادفة للأداء ومتعة القيادة.",
+    "origin_region": "Europe",
+    "egypt_market_status": "established_leader",
+    "distribution_status": "official_exclusive_agent",
+    "local_assembly": false,
+    "brand_tier": "luxury"
   },
   "agency": {
     "slug": "global-auto-bmw-egypt",
@@ -142,10 +147,30 @@
       "body_type": "Sedan",
       "brochure_url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/brochure-pool/jan2025/The%203%20Series%20Brochure%202025%20v2.pdf.asset.1737358373695.pdf",
       "images": [
-        { "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/3-series/3-series-sedan/PI_32754726_G20_BMW_3series_01.jpg", "section_id": "sec_1_identity", "caption": "BMW 3 Series — The Ultimate Sports Sedan", "caption_ar": "بي إم دبليو الفئة الثالثة — سيدان الأداء الأمثل" },
-        { "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/3-series/3-series-sedan/PI_32754726_G20_BMW_3series_02.jpg", "section_id": "sec_auto_exterior", "caption": "Iconic Kidney Grille Design", "caption_ar": "الشبكة الأمامية الكلوية الأيقونية" },
-        { "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/3-series/3-series-sedan/PI_32754726_G20_BMW_3series_03.jpg", "section_id": "sec_auto_interior", "caption": "Curved Display & BMW iDrive 8", "caption_ar": "الشاشة المنحنية ونظام BMW iDrive 8" },
-        { "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/3-series/3-series-sedan/PI_32754726_G20_BMW_3series_04.jpg", "section_id": "sec_auto_engine", "caption": "TwinPower Turbo Engine", "caption_ar": "محرك TwinPower Turbo" }
+        {
+          "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/3-series/3-series-sedan/PI_32754726_G20_BMW_3series_01.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "BMW 3 Series — The Ultimate Sports Sedan",
+          "caption_ar": "بي إم دبليو الفئة الثالثة — سيدان الأداء الأمثل"
+        },
+        {
+          "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/3-series/3-series-sedan/PI_32754726_G20_BMW_3series_02.jpg",
+          "section_id": "sec_auto_exterior",
+          "caption": "Iconic Kidney Grille Design",
+          "caption_ar": "الشبكة الأمامية الكلوية الأيقونية"
+        },
+        {
+          "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/3-series/3-series-sedan/PI_32754726_G20_BMW_3series_03.jpg",
+          "section_id": "sec_auto_interior",
+          "caption": "Curved Display & BMW iDrive 8",
+          "caption_ar": "الشاشة المنحنية ونظام BMW iDrive 8"
+        },
+        {
+          "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/3-series/3-series-sedan/PI_32754726_G20_BMW_3series_04.jpg",
+          "section_id": "sec_auto_engine",
+          "caption": "TwinPower Turbo Engine",
+          "caption_ar": "محرك TwinPower Turbo"
+        }
       ],
       "trims": [
         {
@@ -274,7 +299,7 @@
             "transmission": "8-Speed Steptronic Sport Automatic",
             "drive": "xDrive AWD",
             "fuel_type": "Petrol",
-            "fuel_economy_combined": 8.0,
+            "fuel_economy_combined": 8,
             "trunk_liters": 480,
             "weight_kg": 1695,
             "seats": 5,
@@ -284,9 +309,16 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "global-auto-bmw-egypt" },
-        { "type": "serviced_by", "target_slug": "bmw-service-abu-rawash" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "global-auto-bmw-egypt"
+        },
+        {
+          "type": "serviced_by",
+          "target_slug": "bmw-service-abu-rawash"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "slug": "bmw-5-series",
@@ -296,9 +328,24 @@
       "body_type": "Sedan",
       "brochure_url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/brochure-pool/The-5.pdf.asset.1681294407006.pdf",
       "images": [
-        { "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/5-series/5-series-sedan/bmw-5-series-01.jpg", "section_id": "sec_1_identity", "caption": "BMW 5 Series — Executive Luxury", "caption_ar": "بي إم دبليو الفئة الخامسة — الفخامة التنفيذية" },
-        { "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/5-series/5-series-sedan/bmw-5-series-02.jpg", "section_id": "sec_auto_exterior", "caption": "Elegant Executive Exterior", "caption_ar": "الهيكل الخارجي التنفيذي الأنيق" },
-        { "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/5-series/5-series-sedan/bmw-5-series-03.jpg", "section_id": "sec_auto_interior", "caption": "Panoramic Curved Display", "caption_ar": "الشاشة البانورامية المنحنية" }
+        {
+          "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/5-series/5-series-sedan/bmw-5-series-01.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "BMW 5 Series — Executive Luxury",
+          "caption_ar": "بي إم دبليو الفئة الخامسة — الفخامة التنفيذية"
+        },
+        {
+          "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/5-series/5-series-sedan/bmw-5-series-02.jpg",
+          "section_id": "sec_auto_exterior",
+          "caption": "Elegant Executive Exterior",
+          "caption_ar": "الهيكل الخارجي التنفيذي الأنيق"
+        },
+        {
+          "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/5-series/5-series-sedan/bmw-5-series-03.jpg",
+          "section_id": "sec_auto_interior",
+          "caption": "Panoramic Curved Display",
+          "caption_ar": "الشاشة البانورامية المنحنية"
+        }
       ],
       "trims": [
         {
@@ -355,9 +402,16 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "global-auto-bmw-egypt" },
-        { "type": "serviced_by", "target_slug": "bmw-service-abu-rawash" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "global-auto-bmw-egypt"
+        },
+        {
+          "type": "serviced_by",
+          "target_slug": "bmw-service-abu-rawash"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "slug": "bmw-x1",
@@ -367,9 +421,24 @@
       "body_type": "SUV",
       "brochure_url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/brochure-pool/jan-2026/X1%20Brochure%20Brochure%202025.pdf",
       "images": [
-        { "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/x1/bmw-x1-01.jpg", "section_id": "sec_1_identity", "caption": "BMW X1 — The Urban SAV", "caption_ar": "بي إم دبليو X1 — سيارة الدفع الرباعي الحضرية" },
-        { "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/x1/bmw-x1-02.jpg", "section_id": "sec_auto_exterior", "caption": "Bold Kidney Grille SUV Stance", "caption_ar": "الهيكل SUV بالشبكة الكلوية الجريئة" },
-        { "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/x1/bmw-x1-03.jpg", "section_id": "sec_auto_interior", "caption": "Spacious Panoramic Interior", "caption_ar": "المقصورة الداخلية البانورامية الواسعة" }
+        {
+          "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/x1/bmw-x1-01.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "BMW X1 — The Urban SAV",
+          "caption_ar": "بي إم دبليو X1 — سيارة الدفع الرباعي الحضرية"
+        },
+        {
+          "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/x1/bmw-x1-02.jpg",
+          "section_id": "sec_auto_exterior",
+          "caption": "Bold Kidney Grille SUV Stance",
+          "caption_ar": "الهيكل SUV بالشبكة الكلوية الجريئة"
+        },
+        {
+          "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/x1/bmw-x1-03.jpg",
+          "section_id": "sec_auto_interior",
+          "caption": "Spacious Panoramic Interior",
+          "caption_ar": "المقصورة الداخلية البانورامية الواسعة"
+        }
       ],
       "trims": [
         {
@@ -386,7 +455,7 @@
             "power_hp": 156,
             "torque_nm": 230,
             "torque_rpm": "1500-4600",
-            "acceleration_0_100": 9.0,
+            "acceleration_0_100": 9,
             "top_speed_kmh": 215,
             "transmission": "7-Speed Steptronic DCT",
             "drive": "sDrive (FWD)",
@@ -411,7 +480,7 @@
             "engine_cc": 1499,
             "power_hp": 156,
             "torque_nm": 230,
-            "acceleration_0_100": 9.0,
+            "acceleration_0_100": 9,
             "top_speed_kmh": 215,
             "transmission": "7-Speed Steptronic DCT",
             "drive": "sDrive (FWD)",
@@ -425,9 +494,16 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "global-auto-bmw-egypt" },
-        { "type": "serviced_by", "target_slug": "bmw-service-abu-rawash" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "global-auto-bmw-egypt"
+        },
+        {
+          "type": "serviced_by",
+          "target_slug": "bmw-service-abu-rawash"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "slug": "bmw-x3",
@@ -437,8 +513,18 @@
       "body_type": "SUV",
       "brochure_url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/brochure-pool/august-2026/The_ALL_New_X3_Brochure.pdf.asset.1786973207120.pdf",
       "images": [
-        { "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/x3/bmw-x3-01.jpg", "section_id": "sec_1_identity", "caption": "BMW X3 — The All-New Generation", "caption_ar": "بي إم دبليو X3 — الجيل الجديد الكلي" },
-        { "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/x3/bmw-x3-02.jpg", "section_id": "sec_auto_exterior", "caption": "Curved Panoramic Display & BMW iDrive", "caption_ar": "شاشة 14.9 بوصة منحنية ونظام BMW iDrive" }
+        {
+          "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/x3/bmw-x3-01.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "BMW X3 — The All-New Generation",
+          "caption_ar": "بي إم دبليو X3 — الجيل الجديد الكلي"
+        },
+        {
+          "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/x3/bmw-x3-02.jpg",
+          "section_id": "sec_auto_exterior",
+          "caption": "Curved Panoramic Display & BMW iDrive",
+          "caption_ar": "شاشة 14.9 بوصة منحنية ونظام BMW iDrive"
+        }
       ],
       "trims": [
         {
@@ -486,9 +572,16 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "global-auto-bmw-egypt" },
-        { "type": "serviced_by", "target_slug": "bmw-service-abu-rawash" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "global-auto-bmw-egypt"
+        },
+        {
+          "type": "serviced_by",
+          "target_slug": "bmw-service-abu-rawash"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "slug": "bmw-x5",
@@ -498,8 +591,18 @@
       "body_type": "SUV",
       "brochure_url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/brochure-pool/oct2024/The%20X5%20-%20MY2024.pdf.asset.1729094407795.pdf",
       "images": [
-        { "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/x5/bmw-x5-01.jpg", "section_id": "sec_1_identity", "caption": "BMW X5 — Locally Assembled in Egypt", "caption_ar": "بي إم دبليو X5 — مجمّعة محليًا في مصر" },
-        { "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/x5/bmw-x5-02.jpg", "section_id": "sec_auto_exterior", "caption": "Commanding SUV Presence", "caption_ar": "الحضور الفارض لسيارة SUV" }
+        {
+          "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/x5/bmw-x5-01.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "BMW X5 — Locally Assembled in Egypt",
+          "caption_ar": "بي إم دبليو X5 — مجمّعة محليًا في مصر"
+        },
+        {
+          "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/x5/bmw-x5-02.jpg",
+          "section_id": "sec_auto_exterior",
+          "caption": "Commanding SUV Presence",
+          "caption_ar": "الحضور الفارض لسيارة SUV"
+        }
       ],
       "trims": [
         {
@@ -553,10 +656,20 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "global-auto-bmw-egypt" },
-        { "type": "manufactured_at", "target_slug": "bmw-assembly-6october" },
-        { "type": "serviced_by", "target_slug": "bmw-service-abu-rawash" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "global-auto-bmw-egypt"
+        },
+        {
+          "type": "manufactured_at",
+          "target_slug": "bmw-assembly-6october"
+        },
+        {
+          "type": "serviced_by",
+          "target_slug": "bmw-service-abu-rawash"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "slug": "bmw-x6",
@@ -566,7 +679,12 @@
       "body_type": "Sports Activity Coupe",
       "brochure_url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/brochure-pool/The_new_X6_Brochure.pdf.asset.1701147693683.pdf",
       "images": [
-        { "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/x6/bmw-x6-01.jpg", "section_id": "sec_1_identity", "caption": "BMW X6 — The Sports Activity Coupe", "caption_ar": "بي إم دبليو X6 — سيارة الكوبيه الرياضية" }
+        {
+          "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/x6/bmw-x6-01.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "BMW X6 — The Sports Activity Coupe",
+          "caption_ar": "بي إم دبليو X6 — سيارة الكوبيه الرياضية"
+        }
       ],
       "trims": [
         {
@@ -612,9 +730,16 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "global-auto-bmw-egypt" },
-        { "type": "serviced_by", "target_slug": "bmw-service-abu-rawash" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "global-auto-bmw-egypt"
+        },
+        {
+          "type": "serviced_by",
+          "target_slug": "bmw-service-abu-rawash"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "slug": "bmw-7-series",
@@ -624,7 +749,12 @@
       "body_type": "Luxury Sedan",
       "brochure_url": "https://eg.hatla2ee.com/en/new-car/bmw/7-series/48223",
       "images": [
-        { "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/7-series/bmw-7-series-01.jpg", "section_id": "sec_1_identity", "caption": "BMW 7 Series — Pinnacle of Luxury", "caption_ar": "بي إم دبليو الفئة السابعة — قمة الفخامة" }
+        {
+          "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/7-series/bmw-7-series-01.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "BMW 7 Series — Pinnacle of Luxury",
+          "caption_ar": "بي إم دبليو الفئة السابعة — قمة الفخامة"
+        }
       ],
       "trims": [
         {
@@ -665,8 +795,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "global-auto-bmw-egypt" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "global-auto-bmw-egypt"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "slug": "bmw-i4",
@@ -676,7 +810,12 @@
       "body_type": "Electric Gran Coupe",
       "brochure_url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/brochure-pool/august2024/The_New_4_Series_Brochure_August2024.pdf.asset.1723800538554.pdf",
       "images": [
-        { "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/i4/bmw-i4-01.jpg", "section_id": "sec_1_identity", "caption": "BMW i4 — Electric Gran Coupe", "caption_ar": "بي إم دبليو i4 — جران كوبيه كهربائي" }
+        {
+          "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/i4/bmw-i4-01.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "BMW i4 — Electric Gran Coupe",
+          "caption_ar": "بي إم دبليو i4 — جران كوبيه كهربائي"
+        }
       ],
       "trims": [
         {
@@ -709,9 +848,16 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "global-auto-bmw-egypt" },
-        { "type": "serviced_by", "target_slug": "bmw-service-abu-rawash" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "global-auto-bmw-egypt"
+        },
+        {
+          "type": "serviced_by",
+          "target_slug": "bmw-service-abu-rawash"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "slug": "bmw-ix1",
@@ -721,7 +867,12 @@
       "body_type": "Electric SUV",
       "brochure_url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/brochure-pool/jan-2026/X1%20Brochure%20Brochure%202025.pdf",
       "images": [
-        { "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/ix1/bmw-ix1-01.jpg", "section_id": "sec_1_identity", "caption": "BMW iX1 — Electric SAV", "caption_ar": "بي إم دبليو iX1 — سيارة الدفع الرباعي الكهربائية" }
+        {
+          "url": "https://www.bmw-egypt.com/content/dam/bmw/marketEG/bmw-eg_com/models/ix1/bmw-ix1-01.jpg",
+          "section_id": "sec_1_identity",
+          "caption": "BMW iX1 — Electric SAV",
+          "caption_ar": "بي إم دبليو iX1 — سيارة الدفع الرباعي الكهربائية"
+        }
       ],
       "trims": [
         {
@@ -753,9 +904,16 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "global-auto-bmw-egypt" },
-        { "type": "serviced_by", "target_slug": "bmw-service-abu-rawash" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "global-auto-bmw-egypt"
+        },
+        {
+          "type": "serviced_by",
+          "target_slug": "bmw-service-abu-rawash"
+        }
+      ],
+      "vehicle_category": "car"
     },
     {
       "slug": "bmw-1-series",
@@ -781,8 +939,12 @@
         }
       ],
       "relations": [
-        { "type": "sold_by", "target_slug": "global-auto-bmw-egypt" }
-      ]
+        {
+          "type": "sold_by",
+          "target_slug": "global-auto-bmw-egypt"
+        }
+      ],
+      "vehicle_category": "car"
     }
   ]
 }

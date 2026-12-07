@@ -3,7 +3,12 @@
     "slug": "audi",
     "name": "Audi",
     "name_ar": "أودي",
-    "origin": "Germany"
+    "origin": "Germany",
+    "origin_region": "Europe",
+    "egypt_market_status": "established_leader",
+    "distribution_status": "official_exclusive_agent",
+    "local_assembly": false,
+    "brand_tier": "luxury"
   },
   "agency": {
     "slug": "eatc-audi",
@@ -71,7 +76,9 @@
           "climate_zones": 4
         }
       },
-      "trims": []
+      "trims": [],
+      "vehicle_category": "car",
+      "body_type": "Sedan"
     },
     {
       "slug": "audi-a3-sedan",
@@ -130,7 +137,9 @@
           "infotainment_size_in": 10.1
         }
       },
-      "trims": []
+      "trims": [],
+      "vehicle_category": "car",
+      "body_type": "Sedan"
     },
     {
       "slug": "audi-a3-sportback",
@@ -190,7 +199,9 @@
           "climate_zones": 3
         }
       },
-      "trims": []
+      "trims": [],
+      "vehicle_category": "car",
+      "body_type": "Hatchback"
     },
     {
       "slug": "audi-a5",
@@ -241,7 +252,9 @@
           "top_speed_kmh": 246
         }
       },
-      "trims": []
+      "trims": [],
+      "vehicle_category": "car",
+      "body_type": "Sedan"
     },
     {
       "slug": "audi-q3",
@@ -313,7 +326,9 @@
           "name": "S line",
           "name_ar": "إس لاين"
         }
-      ]
+      ],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     },
     {
       "slug": "audi-q3-sportback",
@@ -373,7 +388,9 @@
           "climate_zones": 2
         }
       },
-      "trims": []
+      "trims": [],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     },
     {
       "slug": "audi-q7",
@@ -436,7 +453,9 @@
           "top_speed_kmh": 231
         }
       },
-      "trims": []
+      "trims": [],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     },
     {
       "slug": "audi-q8",
@@ -487,7 +506,9 @@
           "top_speed_kmh": 250
         }
       },
-      "trims": []
+      "trims": [],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     },
     {
       "slug": "audi-rs-q8-performance",
@@ -538,7 +559,9 @@
           "top_speed_kmh": 305
         }
       },
-      "trims": []
+      "trims": [],
+      "vehicle_category": "car",
+      "body_type": "SUV"
     }
   ]
 }
