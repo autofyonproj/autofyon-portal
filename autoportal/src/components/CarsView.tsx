@@ -13,15 +13,9 @@
  * clause. The `q` free-text goes across title / title_ar / seller name.
  */
 import Link from 'next/link';
-import { cachePublicRead } from '@/lib/db';
 import { searchUnits, searchCatalogModels, searchCatalogBrands, catalogFacets, type CatalogCard, type SearchOpts } from '@/lib/units';
 import { localePath, localeDir, type SiteLocale } from '@/lib/site-locale';
 import {
-  BODY_TYPES,
-  EGYPT_MARKET_STATUSES,
-  ORIGIN_REGIONS,
-  VEHICLE_CATEGORIES,
-  VEHICLE_SEGMENTS,
   bodyTypeLabel,
   egyptMarketStatusLabel,
   originRegionLabel,
@@ -29,7 +23,7 @@ import {
 } from '@/lib/unit-terms';
 import AnalyticsTracker from '@/components/AnalyticsTracker';
 import BrandMiniCarouselCard, { type BrandCardData } from '@/components/BrandMiniCarouselCard';
-import CatalogFilterShell from '@/components/CatalogFilterShell';
+import CatalogSearchEngine from '@/components/CatalogSearchEngine';
 
 export interface CarsSearchParams {
   tab?: string;
@@ -77,26 +71,57 @@ const KIND_LABEL: Record<SiteLocale, Record<string, string>> = {
   ar: { new: 'جديد', used: 'مستعمل', demo: 'تجريبي', lease_return: 'إرجاع تأجير' },
   en: { new: 'New', used: 'Used', demo: 'Demo', lease_return: 'Lease return' },
 };
-const POWERTRAIN_LABEL: Record<SiteLocale, Record<string, string>> = {
-  ar: {
-    electric: 'كهربائي بالكامل (BEV)',
-    erev: 'كهربائي بمدى ممتد (EREV)',
-    plug_in_hybrid: 'هجين قابل للشحن (PHEV)',
-    hybrid: 'هجين (HEV)',
-    mild_hybrid: 'هجين خفيف (MHEV)',
-    diesel: 'ديزل',
-    petrol: 'بنزين',
-    lpg_cng: 'غاز طبيعي / غاز مسال',
+const POWERTRAIN_BADGE: Record<
+  NonNullable<CatalogCard['powertrainType']>,
+  { icon: string; ar: string; en: string; cls: string }
+> = {
+  electric: {
+    icon: '⚡',
+    ar: 'كهربائي BEV',
+    en: 'Electric BEV',
+    cls: 'border-emerald-400/50 bg-emerald-950/85 text-emerald-200',
   },
-  en: {
-    electric: 'Battery Electric (BEV)',
-    erev: 'Range Extender (EREV)',
-    plug_in_hybrid: 'Plug-in Hybrid (PHEV)',
-    hybrid: 'Full Hybrid (HEV)',
-    mild_hybrid: 'Mild Hybrid (MHEV)',
-    diesel: 'Diesel',
-    petrol: 'Petrol / Gasoline',
-    lpg_cng: 'CNG / LPG',
+  erev: {
+    icon: '🔋',
+    ar: 'مدى ممتد EREV',
+    en: 'EREV Range Ext.',
+    cls: 'border-cyan-400/50 bg-cyan-950/85 text-cyan-200',
+  },
+  plug_in_hybrid: {
+    icon: '🔌',
+    ar: 'هجين PHEV',
+    en: 'Plug-in PHEV',
+    cls: 'border-teal-400/50 bg-teal-950/85 text-teal-200',
+  },
+  hybrid: {
+    icon: '♻️',
+    ar: 'هجين HEV',
+    en: 'Hybrid HEV',
+    cls: 'border-lime-400/50 bg-lime-950/85 text-lime-200',
+  },
+  mild_hybrid: {
+    icon: '⚙️',
+    ar: 'هجين خفيف',
+    en: 'Mild Hybrid',
+    cls: 'border-sky-400/50 bg-sky-950/85 text-sky-200',
+  },
+  petrol: {
+    icon: '⛽',
+    ar: 'بنزين',
+    en: 'Petrol',
+    cls: 'border-amber-400/45 bg-[#12100a]/85 text-[#f3d69b]',
+  },
+  diesel: {
+    icon: '🛢️',
+    ar: 'ديزل',
+    en: 'Diesel',
+    cls: 'border-orange-400/45 bg-orange-950/85 text-orange-200',
+  },
+  lpg_cng: {
+    icon: '🌿',
+    ar: 'غاز طبيعي',
+    en: 'CNG / LPG',
+    cls: 'border-green-400/45 bg-green-950/85 text-green-200',
   },
 };
 const POWERTRAIN_FILTERS = ['electric', 'erev', 'plug_in_hybrid', 'hybrid', 'mild_hybrid', 'diesel', 'petrol', 'lpg_cng'] as const;
@@ -245,24 +270,20 @@ export default async function CarsView({
 
   const isModelsView = tab === 'models' && (
     Boolean(
-      opts.brand || opts.q || opts.category || opts.bodyType || opts.segment ||
+      opts.brand || opts.model || opts.q || opts.category || opts.bodyType || opts.segment ||
       opts.marketStatus || opts.originRegion || opts.localAssembly ||
       opts.powertrain || opts.priceFrom || opts.priceTo
     ) ||
     searchParams.view !== 'brands'
   );
 
-  const facetsPromise = cachePublicRead(
-    `cars:facets:${locale}:${opts.powertrain ?? 'all'}`,
-    600,
-    () => catalogFacets(locale, opts.powertrain),
-  );
-  const searchKey = `cars:${tab}:${isModelsView ? 'models' : 'brands'}:${JSON.stringify(opts)}`;
-  const dataPromise = cachePublicRead<{ cards?: CatalogCard[]; brands?: BrandCardData[]; total: number }>(searchKey, 300, () => {
-    if (tab === 'units') return searchUnits(opts);
-    if (isModelsView) return searchCatalogModels(opts);
-    return searchCatalogBrands(opts);
-  });
+  const facetsPromise = catalogFacets(locale, opts.powertrain);
+  const dataPromise: Promise<{ cards?: CatalogCard[]; brands?: BrandCardData[]; total: number }> =
+    tab === 'units'
+      ? searchUnits(opts)
+      : isModelsView
+        ? searchCatalogModels(opts)
+        : searchCatalogBrands(opts);
   const [dataResult, facets] = await Promise.all([dataPromise, facetsPromise]);
 
   const brands: BrandCardData[] = (!isModelsView && tab === 'models') ? (dataResult.brands ?? []) : [];
@@ -271,31 +292,42 @@ export default async function CarsView({
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const activeBrandFacet = opts.brand ? facets.brands.find((b) => b.slug.toLowerCase() === opts.brand?.toLowerCase()) : null;
-  const quickBrands = facets.brands.slice(0, 12);
-  if (activeBrandFacet && !quickBrands.some((brand) => brand.slug === activeBrandFacet.slug)) {
-    quickBrands.push(activeBrandFacet);
-  }
-
-  const inputCls = 'catalog-input';
-  const labelCls = 'catalog-label';
 
   return (
     <main dir={dir} className="catalog-page">
       <AnalyticsTracker />
       {/* Header */}
       <header className="catalog-heading">
-        <nav className="catalog-breadcrumb">
-          <Link href={localePath(locale, [])} className="hover:underline">{t.home}</Link>
-          <span>/</span>
-          <span className="font-bold">{pageTitle}</span>
-        </nav>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <nav className="catalog-breadcrumb">
+            <Link href={localePath(locale, [])} className="hover:underline">{t.home}</Link>
+            <span>/</span>
+            <span className="font-bold">{pageTitle}</span>
+          </nav>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Link
+              href={localePath(locale, ['compare'])}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--gold-border)] bg-[var(--gold-glass)] px-3 py-1.5 font-bold text-[var(--gold-deep)] hover:border-[var(--gold)] transition"
+            >
+              <span>⚖️</span>
+              <span>{isAr ? 'مقارنة السيارات' : 'Compare Vehicles'}</span>
+            </Link>
+            <Link
+              href={localePath(locale, ['brands'])}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 font-bold text-[var(--ink-soft)] hover:text-[var(--ink)] transition"
+            >
+              <span>🛡️</span>
+              <span>{isAr ? `${facets.brands.length} علامة معتمدة` : `${facets.brands.length} Official Brands`}</span>
+            </Link>
+          </div>
+        </div>
         <div className="catalog-heading-kicker">
           <span>{isElectrified
             ? (isAr ? 'سوق السيارات الكهربائية في مصر' : 'ELECTRIFIED CARS IN EGYPT')
-            : (isAr ? 'سوق السيارات في مصر' : 'EGYPT AUTO MARKETPLACE')}</span>
+            : (isAr ? 'سوق السيارات في مصر · محرك التصنيف الذكي' : 'EGYPT AUTO MARKETPLACE · SMART SEARCH')}</span>
           <span>{isElectrified
             ? (isAr ? 'كهربائية بالكامل وهجينة قابلة للشحن' : 'Battery electric and plug-in hybrid')
-            : (isAr ? 'موديلات ومخزون موثّق' : 'Models and verified inventory')}</span>
+            : (isAr ? 'تصنيف حسب نوع الوقود والماركة والموديل والميزانية' : 'Filter by Fuel Architecture, Brand, Model & Budget')}</span>
         </div>
         <h1>{pageTitle}</h1>
         <p>{pageDescription}</p>
@@ -363,14 +395,14 @@ export default async function CarsView({
           href={`${listingPath}${qs(searchParams, { tab: 'models', page: '1' })}`}
           className={`px-5 py-3 font-bold text-sm border-b-2 transition-colors flex items-center gap-2 ${
             tab === 'models'
-              ? 'border-[#c4a265] text-[#8b7340] dark:text-[#e6cb97]'
-              : 'border-transparent text-gray-500 hover:text-gray-900 dark:hover:text-gray-200'
+              ? 'border-[#c4a265] text-[var(--gold-deep)]'
+              : 'border-transparent text-[var(--ink-soft)] hover:text-[var(--ink)]'
           }`}
         >
           <span>🚗</span>
           <span>{isAr ? 'دليل وكتالوج موديلات السيارات' : 'Car Models Catalog'}</span>
           {tab === 'models' && (
-            <span className="text-xs px-2 py-0.5 rounded-full bg-[#c4a265]/15 text-[#8b7340] dark:text-[#e6cb97] font-mono">
+            <span className="text-xs px-2 py-0.5 rounded-full bg-[#c4a265]/15 text-[var(--gold-deep)] font-mono">
               {total} {isModelsView ? (isAr ? 'طراز' : 'models') : (isAr ? 'علامة' : 'brands')}
             </span>
           )}
@@ -379,281 +411,85 @@ export default async function CarsView({
           href={`${listingPath}${qs(searchParams, { tab: 'units', page: '1' })}`}
           className={`px-5 py-3 font-bold text-sm border-b-2 transition-colors flex items-center gap-2 ${
             tab === 'units'
-              ? 'border-[#c4a265] text-[#8b7340] dark:text-[#e6cb97]'
-              : 'border-transparent text-gray-500 hover:text-gray-900 dark:hover:text-gray-200'
+              ? 'border-[#c4a265] text-[var(--gold-deep)]'
+              : 'border-transparent text-[var(--ink-soft)] hover:text-[var(--ink)]'
           }`}
         >
           <span>🏢</span>
           <span>{isAr ? 'عروض وسيارات المعارض' : 'Showroom Inventory'}</span>
-          {tab === 'units' && <span className="text-xs px-2 py-0.5 rounded-full bg-[#c4a265]/15 text-[#8b7340] dark:text-[#e6cb97] font-mono">{total}</span>}
+          {tab === 'units' && <span className="text-xs px-2 py-0.5 rounded-full bg-[#c4a265]/15 text-[var(--gold-deep)] font-mono">{total}</span>}
         </Link>
       </nav>
 
-      <div className="catalog-result-count">{t.resultsCount(total)}</div>
+      {/* Interactive Classification & Search Engine (Keyword + Brand->Model Cascade + Fuel Architecture + Budget + Pro Facets) */}
+      <CatalogSearchEngine
+        locale={locale}
+        listingPath={listingPath}
+        isElectrified={isElectrified}
+        evType={evType}
+        initial={{
+          tab,
+          brand: searchParams.brand ?? '',
+          model: searchParams.model ?? '',
+          powertrain: isElectrified ? selectedPowertrain : (opts.powertrain ?? ''),
+          body_type: searchParams.body_type ?? '',
+          category: searchParams.category ?? '',
+          segment: searchParams.segment ?? '',
+          market_status: searchParams.market_status ?? '',
+          origin_region: searchParams.origin_region ?? '',
+          local_assembly: searchParams.local_assembly ?? '',
+          kind: searchParams.kind ?? '',
+          seller_type: searchParams.seller_type ?? '',
+          price_from: searchParams.price_from ?? '',
+          price_to: searchParams.price_to ?? '',
+          year_from: searchParams.year_from ?? '',
+          year_to: searchParams.year_to ?? '',
+          q: searchParams.q ?? '',
+          sort: searchParams.sort ?? 'recent',
+        }}
+        brands={facets.brands}
+        models={facets.models}
+        kinds={facets.kinds.map((k) => KIND_LABEL[locale][k] ?? k)}
+        sellerTypes={facets.sellerTypes.map((st) => SELLER_TYPE_LABEL[locale][st] ?? st)}
+      />
 
-      {/* Vehicle Body-Type & New-Brands Quick Filter Strip */}
-      <div className="catalog-brand-strip" role="group" aria-label={isAr ? 'تصفية حسب نمط المركبة وحالة العلامة' : 'Quick filter by body type and market presence'}>
-        <Link
-          href={`${listingPath}${qs(searchParams, { body_type: undefined, market_status: undefined, page: '1' })}`}
-          className={`catalog-brand-chip ${!opts.bodyType && !opts.marketStatus ? 'is-selected' : ''}`}
-        >
-          {isAr ? 'كل الأنواع' : 'All Types'}
-        </Link>
-        <Link
-          href={`${listingPath}${qs(searchParams, { market_status: opts.marketStatus === 'new_entrant,competing_challenger' ? undefined : 'new_entrant,competing_challenger', page: '1' })}`}
-          className={`catalog-brand-chip ${opts.marketStatus === 'new_entrant,competing_challenger' ? 'is-selected' : ''}`}
-        >
-          <span>✨</span>
-          <span>{isAr ? 'علامات جديدة ومنافسة في مصر' : 'New & Competing in Egypt'}</span>
-        </Link>
-        {(['SUV', 'Crossover', 'Sedan', 'Hatchback', 'MPV', 'Pickup'] as const).map((bt) => {
-          const isSelected = opts.bodyType?.toLowerCase() === bt.toLowerCase();
-          return (
-            <Link
-              key={bt}
-              href={`${listingPath}${qs(searchParams, { body_type: isSelected ? undefined : bt, page: '1' })}`}
-              className={`catalog-brand-chip ${isSelected ? 'is-selected' : ''}`}
-            >
-              <span>{bodyTypeLabel(bt, isAr)}</span>
-            </Link>
-          );
-        })}
-      </div>
-
-      {/* Brand Fast Selector Chips Bar */}
-      <div className="catalog-brand-strip" role="group" aria-label={isAr ? 'تصفية سريعة حسب العلامة' : 'Quick filter by brand'}>
-        <Link
-          href={`${listingPath}${qs(searchParams, { brand: undefined, page: '1' })}`}
-          className={`catalog-brand-chip ${
-            !opts.brand
-              ? 'is-selected'
-              : ''
-          }`}
-        >
-          {t.allBrands}
-        </Link>
-        {quickBrands.map((b) => {
-          const isSelected = opts.brand?.toLowerCase() === b.slug.toLowerCase();
-          return (
-            <Link
-              key={b.slug}
-              href={`${listingPath}${qs(searchParams, { brand: b.slug, page: '1' })}`}
-              className={`catalog-brand-chip ${isSelected ? 'is-selected' : ''}`}
-            >
-              <span className="catalog-brand-monogram" aria-hidden="true">{brandMonogram(b.name)}</span>
-              <span>{b.name}</span>
-            </Link>
-          );
-        })}
-        <Link href={localePath(locale, ['brands'])} className="catalog-brand-directory-link">
-          {t.viewAllBrands}
-        </Link>
-      </div>
-
-      {/* Active Brand Banner */}
+      {/* Active Brand Spotlight Banner */}
       {opts.brand && (
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-2xl bg-gradient-to-r from-[#c4a265]/15 via-[#c4a265]/5 to-transparent border border-[#c4a265]/25 mb-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-2xl bg-gradient-to-r from-[#c4a265]/15 via-[#c4a265]/5 to-transparent border border-[#c4a265]/30">
           <div className="flex items-center gap-3">
             <div className="catalog-brand-monogram catalog-brand-monogram-large" aria-hidden="true">
               {brandMonogram(activeBrandFacet?.name || opts.brand)}
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold text-[var(--ink)] flex items-center gap-2">
                 <span>{isAr ? `طرازات وموديلات ${activeBrandFacet?.name || opts.brand.toUpperCase()}` : `${activeBrandFacet?.name || opts.brand.toUpperCase()} Models in Egypt`}</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-[#c4a265]/20 text-[#8b7340] dark:text-[#e6cb97] font-mono">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-[#c4a265]/20 text-[var(--gold-deep)] font-mono">
                   {total} {isAr ? 'موديل' : 'models'}
                 </span>
               </h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
+              <p className="text-xs text-[var(--ink-soft)]">
                 {isAr ? 'الأسعار الرسمية المعتمدة والمواصفات الكاملة من الوكيل وشبكة التوزيع في مصر' : 'Official MSRP and verified specifications from authorized distributor network in Egypt'}
               </p>
             </div>
           </div>
           <Link
-            href={`${listingPath}${qs(searchParams, { brand: undefined, page: '1' })}`}
-            className="text-xs px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors font-medium self-end sm:self-center"
+            href={`${listingPath}${qs(searchParams, { brand: undefined, model: undefined, page: '1' })}`}
+            className="text-xs px-3 py-1.5 rounded-lg border border-[var(--line)] hover:border-[var(--gold)] text-[var(--ink-soft)] hover:text-[var(--ink)] transition-colors font-medium self-end sm:self-center"
           >
             {isAr ? 'عرض جميع العلامات ✕' : 'Clear Brand ✕'}
           </Link>
         </div>
       )}
 
-      {/* Filter form (GET so it works without JS; collapsible on mobile) */}
-      <CatalogFilterShell
-        isAr={isAr}
-        activeCount={[
-          searchParams.brand, searchParams.kind, searchParams.category, searchParams.body_type,
-          searchParams.segment, searchParams.market_status, searchParams.origin_region,
-          searchParams.powertrain, searchParams.seller_type, searchParams.price_from,
-          searchParams.price_to, searchParams.q,
-        ].filter(Boolean).length}
-      >
-      <form method="GET" className="catalog-filter-panel">
-        <input type="hidden" name="tab" value={tab} />
-        {isElectrified && <input type="hidden" name="ev_type" value={evType} />}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
-          <div>
-            <label className={labelCls}>{t.brand}</label>
-            <select name="brand" defaultValue={searchParams.brand ?? ''} className={inputCls}>
-              <option value="">{t.allBrands}</option>
-              {facets.brands.map((b) => (
-                <option key={b.slug} value={b.slug}>{b.name}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className={labelCls}>{t.kind}</label>
-            <select name="kind" defaultValue={searchParams.kind ?? ''} className={inputCls}>
-              <option value="">{t.allKinds}</option>
-              {facets.kinds.map((k) => (
-                <option key={k} value={k}>{KIND_LABEL[locale][k] ?? k}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className={labelCls}>{t.category}</label>
-            <select name="category" defaultValue={searchParams.category ?? ''} className={inputCls}>
-              <option value="">{t.allCategories}</option>
-              {VEHICLE_CATEGORIES.map((category) => (
-                <option key={category} value={category}>
-                  {vehicleCategoryLabel(category, locale === 'ar')}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className={labelCls}>{isAr ? 'نمط الهيكل' : 'Body style'}</label>
-            <select name="body_type" defaultValue={searchParams.body_type ?? ''} className={inputCls}>
-              <option value="">{isAr ? 'كل الأنماط' : 'All body styles'}</option>
-              {BODY_TYPES.map((bt) => (
-                <option key={bt} value={bt}>{bodyTypeLabel(bt, isAr)}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className={labelCls}>{isAr ? 'الشريحة' : 'Segment'}</label>
-            <select name="segment" defaultValue={searchParams.segment ?? ''} className={inputCls}>
-              <option value="">{isAr ? 'كل الشرائح' : 'All segments'}</option>
-              {VEHICLE_SEGMENTS.map((seg) => (
-                <option key={seg} value={seg}>{seg}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className={labelCls}>{isAr ? 'حالة العلامة في مصر' : 'Market presence'}</label>
-            <select name="market_status" defaultValue={searchParams.market_status ?? ''} className={inputCls}>
-              <option value="">{isAr ? 'كل العلامات' : 'All market statuses'}</option>
-              <option value="new_entrant,competing_challenger">
-                {isAr ? 'علامات جديدة ومنافسة' : 'New & Competing Brands'}
-              </option>
-              {EGYPT_MARKET_STATUSES.map((st) => (
-                <option key={st} value={st}>{egyptMarketStatusLabel(st, isAr)}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className={labelCls}>{isAr ? 'منطقة المنشأ' : 'Origin region'}</label>
-            <select name="origin_region" defaultValue={searchParams.origin_region ?? ''} className={inputCls}>
-              <option value="">{isAr ? 'كل المناطق' : 'All regions'}</option>
-              {ORIGIN_REGIONS.map((region) => (
-                <option key={region} value={region}>{originRegionLabel(region, isAr)}</option>
-              ))}
-            </select>
-          </div>
-
-          {!isElectrified && (
-            <div>
-              <label className={labelCls}>{t.powertrain}</label>
-              <select name="powertrain" defaultValue={opts.powertrain ?? ''} className={inputCls}>
-                <option value="">{t.allPowertrains}</option>
-                {POWERTRAIN_FILTERS.map((powertrain) => (
-                  <option key={powertrain} value={powertrain}>{POWERTRAIN_LABEL[locale][powertrain]}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {tab === 'units' && (
-            <div>
-              <label className={labelCls}>{t.sellerType}</label>
-              <select name="seller_type" defaultValue={searchParams.seller_type ?? ''} className={inputCls}>
-                <option value="">{t.allSellers}</option>
-                {facets.sellerTypes.map((s) => (
-                  <option key={s} value={s}>{SELLER_TYPE_LABEL[locale][s] ?? s}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div>
-            <label className={labelCls}>{t.priceRange}</label>
-            <div className="flex gap-1">
-              <input type="number" name="price_from" placeholder={t.from} defaultValue={searchParams.price_from ?? ''} className={inputCls} />
-              <input type="number" name="price_to" placeholder={t.to} defaultValue={searchParams.price_to ?? ''} className={inputCls} />
-            </div>
-          </div>
-
-          <div>
-            <label className={labelCls}>{t.search}</label>
-            <input type="search" name="q" placeholder={isAr ? 'ابحث بالاسم أو الماركة...' : 'Search by model or brand...'} defaultValue={searchParams.q ?? ''} className={inputCls} />
-          </div>
-
-          <div>
-            <label className={labelCls}>{t.sort}</label>
-            <select name="sort" defaultValue={searchParams.sort ?? 'recent'} className={inputCls}>
-              <option value="recent">{t.sortRecent}</option>
-              <option value="price_asc">{t.sortPriceAsc}</option>
-              <option value="price_desc">{t.sortPriceDesc}</option>
-              <option value="year_desc">{t.sortYearDesc}</option>
-              <option value="mileage_asc">{t.sortMileageAsc}</option>
-            </select>
-          </div>
-
-          <div className="col-span-2 sm:col-span-3 lg:col-span-6 flex items-end gap-2 pt-2">
-            <button type="submit" className="catalog-submit">
-              {t.apply}
-            </button>
-            <Link
-              href={isElectrified
-                ? `${listingPath}${qs(searchParams, {
-                    tab,
-                    page: '1',
-                    brand: undefined,
-                    model: undefined,
-                    kind: undefined,
-                    category: undefined,
-                    body_type: undefined,
-                    segment: undefined,
-                    market_status: undefined,
-                    origin_region: undefined,
-                    local_assembly: undefined,
-                    powertrain: undefined,
-                    seller_type: undefined,
-                    year_from: undefined,
-                    year_to: undefined,
-                    price_from: undefined,
-                    price_to: undefined,
-                    q: undefined,
-                    sort: undefined,
-                    view: undefined,
-                  })}`
-                : `${listingPath}?tab=${tab}`}
-              className="catalog-clear"
-            >
-              {t.clearAll}
-            </Link>
-          </div>
-        </div>
-        {/* Preserve page=1 on new filter submit */}
-        <input type="hidden" name="page" value="1" />
-      </form>
-      </CatalogFilterShell>
+      {/* Result Count Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-soft)]">
+        <span className="font-bold text-[var(--ink)]">{t.resultsCount(total)}</span>
+        <span className="text-[11px]">
+          {isAr
+            ? 'جميع الأسعار والمواصفات قابلة للمقارنة المباشرة عبر الصفحات المصغرة للوكلاء.'
+            : 'Click any model card for full trims, official brochure, and dealer network.'}
+        </span>
+      </div>
 
       {/* Result grid */}
       {tab === 'models' && !isModelsView ? (
@@ -663,7 +499,7 @@ export default async function CarsView({
             <div className="font-bold">{t.empty}</div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 mt-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 mt-2">
             {brands.map((b) => (
               <BrandMiniCarouselCard key={b.id} brand={b} locale={locale} />
             ))}
@@ -676,87 +512,133 @@ export default async function CarsView({
             <div className="font-bold">{t.empty}</div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 mt-6">
-            {cards.map((c) => (
-              <Link
-                key={c.id}
-                href={c.href}
-                className="car-card group flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--line)] bg-white dark:bg-[#121518] hover:border-[#c4a265]/50 transition-all duration-300 shadow-sm hover:shadow-xl no-underline"
-                data-analytics-business-id={c.sellerBusinessId}
-                data-analytics-unit-id={c.id}
-              >
-                <div className="car-card-media relative overflow-hidden bg-gradient-to-b from-gray-50 to-gray-100 dark:from-[#181c22] dark:to-[#121518]">
-                  {c.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={c.imageUrl} alt={c.title} loading="lazy" decoding="async" className="car-card-image aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                  ) : (
-                    <div className="car-card-placeholder">
-                      <span className="car-card-placeholder-monogram" aria-hidden="true">
-                        {brandMonogram(c.brandName || c.brandSlug)}
-                      </span>
-                      <span className="car-card-placeholder-category">
-                        {vehicleCategoryLabel(c.vehicleCategory, isAr)}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="car-card-body p-4 flex flex-col flex-1 justify-between gap-3">
-                  <div>
-                    <div className="car-card-meta flex flex-wrap items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 font-medium">
-                      {c.brandName && <span className="font-bold text-[#8b7340] dark:text-[#e6cb97]">{c.brandName}</span>}
-                      {c.brandName && <span>·</span>}
-                      <span>{c.bodyType ? bodyTypeLabel(c.bodyType, isAr) : vehicleCategoryLabel(c.vehicleCategory, isAr)}</span>
-                      {c.marketStatus && (c.marketStatus === 'new_entrant' || c.marketStatus === 'competing_challenger') && (
-                        <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                          {egyptMarketStatusLabel(c.marketStatus, isAr)}
-                        </span>
-                      )}
-                    </div>
-                    <div className="car-card-title text-base font-bold text-gray-900 dark:text-gray-100 line-clamp-1 mt-1 group-hover:text-[#8b7340] dark:group-hover:text-[#e6cb97] transition-colors">
-                      {c.title}
-                    </div>
-                    <div className="car-card-details text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center justify-between">
-                      <span>{c.sellerName}</span>
-                      <span className="text-[11px] font-semibold text-[#8b7340] dark:text-[#e6cb97]">
-                        {isAr ? 'الموقع المصغر ←' : 'Minisite →'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {(typeof c.trimCount === 'number' && c.trimCount > 0) || c.warrantyYears ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      {typeof c.trimCount === 'number' && c.trimCount > 0 && (
-                        <div className="car-card-trim-count">
-                          {c.trimCount} {isAr ? 'فئات متاحة' : 'available trims'}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 mt-2">
+            {cards.map((c) => {
+              const ptBadge = c.powertrainType ? POWERTRAIN_BADGE[c.powertrainType] : null;
+              const compareSlug = c.modelSlug || c.slug;
+              return (
+                <article
+                  key={c.id}
+                  className="car-card group flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] hover:border-[var(--gold)] transition-all duration-300 shadow-sm hover:shadow-xl"
+                >
+                  <Link
+                    href={c.href}
+                    className="block no-underline flex-1"
+                    data-analytics-business-id={c.sellerBusinessId}
+                    data-analytics-unit-id={c.id}
+                  >
+                    <div className="car-card-media relative overflow-hidden">
+                      {c.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={c.imageUrl}
+                          alt={c.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="car-card-image aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="car-card-placeholder">
+                          <span className="car-card-placeholder-monogram" aria-hidden="true">
+                            {brandMonogram(c.brandName || c.brandSlug)}
+                          </span>
+                          <span className="car-card-placeholder-category">
+                            {vehicleCategoryLabel(c.vehicleCategory, isAr)}
+                          </span>
                         </div>
                       )}
-                      {c.warrantyYears ? (
-                        <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                          {isAr ? `ضمان ${c.warrantyYears} سنوات` : `${c.warrantyYears}y warranty`}
+
+                      {/* Floating Fuel/Powertrain & Status Badges */}
+                      <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex items-start justify-between gap-1.5">
+                        {ptBadge ? (
+                          <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-black backdrop-blur-md shadow ${ptBadge.cls}`}>
+                            <span>{ptBadge.icon}</span>
+                            <span>{isAr ? ptBadge.ar : ptBadge.en}</span>
+                          </span>
+                        ) : <span />}
+
+                        {c.localAssembly ? (
+                          <span className="inline-flex items-center rounded-full border border-sky-400/40 bg-sky-950/85 px-2 py-0.5 text-[10px] font-bold text-sky-200 backdrop-blur-md">
+                            {isAr ? 'تجميع CKD' : 'CKD'}
+                          </span>
+                        ) : c.marketStatus === 'new_entrant' || c.marketStatus === 'competing_challenger' ? (
+                          <span className="inline-flex items-center rounded-full border border-[#c4a265]/50 bg-[#0d1016]/85 px-2 py-0.5 text-[10px] font-bold text-[#dfbe7e] backdrop-blur-md">
+                            {egyptMarketStatusLabel(c.marketStatus, isAr)}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="car-card-body p-4 flex flex-col gap-2.5">
+                      <div className="car-card-meta flex items-center justify-between gap-2 text-xs text-[var(--ink-soft)] font-medium">
+                        <span className="inline-flex items-center gap-1.5 min-w-0">
+                          {c.brandLogoUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={c.brandLogoUrl} alt="" className="h-4 w-4 rounded-full object-contain bg-white/10 p-0.5" loading="lazy" />
+                          ) : null}
+                          {c.brandName && <span className="font-bold text-[var(--gold-deep)] truncate">{c.brandName}</span>}
+                        </span>
+                        <span className="text-[11px] shrink-0">
+                          {c.bodyType ? bodyTypeLabel(c.bodyType, isAr) : vehicleCategoryLabel(c.vehicleCategory, isAr)}
+                        </span>
+                      </div>
+
+                      <div className="car-card-title text-base font-black text-[var(--ink)] line-clamp-1 group-hover:text-[var(--gold-deep)] transition-colors">
+                        {c.title}
+                      </div>
+
+                      <div className="car-card-details text-[11px] text-[var(--ink-soft)] flex flex-wrap items-center justify-between gap-2">
+                        <span>{c.sellerName}</span>
+                        {c.originRegion && (
+                          <span className="opacity-80">{originRegionLabel(c.originRegion, isAr)}</span>
+                        )}
+                      </div>
+
+                      {(typeof c.trimCount === 'number' && c.trimCount > 0) || c.warrantyYears ? (
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                          {typeof c.trimCount === 'number' && c.trimCount > 0 && (
+                            <span className="rounded-md border border-[var(--line)] bg-[var(--page-sunk)] px-2 py-0.5 text-[10px] font-bold text-[var(--ink-soft)]">
+                              {c.trimCount} {isAr ? 'فئات' : 'trims'}
+                            </span>
+                          )}
+                          {c.warrantyYears ? (
+                            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                              {isAr ? `ضمان ${c.warrantyYears} س` : `${c.warrantyYears}y warranty`}
+                            </span>
+                          ) : null}
                         </div>
                       ) : null}
                     </div>
-                  ) : null}
+                  </Link>
 
-                  <div className="car-card-price pt-2 border-t border-black/5 dark:border-white/5 font-bold text-sm text-gray-900 dark:text-gray-100">
-                    {c.priceEgp ? (
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-xs text-gray-500 font-normal">{isAr ? 'يبدأ من' : 'From'}</span>
-                        <span className="text-[#8b7340] dark:text-[#e6cb97] font-mono text-base font-black">
-                          {c.priceEgp.toLocaleString(isAr ? 'ar-EG' : 'en-US')}
+                  <div className="px-4 pb-3.5 pt-2.5 border-t border-[var(--line)] flex items-center justify-between gap-2">
+                    <div className="font-bold text-sm text-[var(--ink)]">
+                      {c.priceEgp ? (
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-[11px] text-[var(--ink-soft)] font-normal">{isAr ? 'يبدأ من' : 'From'}</span>
+                          <span className="text-[var(--gold-deep)] font-mono text-base font-black">
+                            {c.priceEgp.toLocaleString(isAr ? 'ar-EG' : 'en-US')}
+                          </span>
+                          <span className="text-[10px] font-normal text-[var(--ink-soft)]">{c.currency}</span>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-[var(--ink-soft)] font-normal">
+                          {isAr ? 'عرض المواصفات ←' : 'Specs & Trims →'}
                         </span>
-                        <span className="text-xs font-normal text-gray-500">{c.currency}</span>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-gray-500 font-normal">
-                        {isAr ? 'تصفّح المواصفات والفئات' : 'View Specs & Trims'}
-                      </span>
-                    )}
+                      )}
+                    </div>
+
+                    <Link
+                      href={`${localePath(locale, ['compare'])}?models=${encodeURIComponent(compareSlug)}`}
+                      className="rounded-lg border border-[var(--line)] bg-[var(--page-sunk)] px-2.5 py-1 text-[10px] font-bold text-[var(--ink-soft)] hover:border-[var(--gold)] hover:text-[var(--gold-deep)] transition no-underline shrink-0"
+                      title={isAr ? 'أضف للمقارنة' : 'Compare'}
+                    >
+                      ⚖️ {isAr ? 'قارن' : 'Compare'}
+                    </Link>
                   </div>
-                </div>
-              </Link>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )
       )}
