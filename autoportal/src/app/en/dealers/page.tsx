@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import DealersDirectoryClient from '@/components/DealersDirectoryClient';
 import { getDealersWithVerified } from '@/lib/dealers-directory';
+import { getRequestPortalBrand } from '@/lib/request-brand';
 import { DICTIONARY } from '@/data/dealers_i18n';
 import { IconBuilding } from '@/components/icons';
 
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
 };
 
 export default async function EnglishDealersDirectoryPage() {
-  const dealers = await getDealersWithVerified();
+  const [dealers, portalBrand] = await Promise.all([getDealersWithVerified(), getRequestPortalBrand()]);
   const dict = DICTIONARY.en;
 
   const jsonLd = {
@@ -36,14 +37,14 @@ export default async function EnglishDealersDirectoryPage() {
         '@type': 'CollectionPage',
         name: dict.headerTitle,
         description: dict.headerSubtitle,
-        url: 'https://autofyon.com/en/dealers',
+        url: `${portalBrand.baseUrl}/en/dealers`,
         inLanguage: 'en-US',
       },
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://autofyon.com/en' },
-          { '@type': 'ListItem', position: 2, name: dict.headerTitle, item: 'https://autofyon.com/en/dealers' },
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${portalBrand.baseUrl}/en` },
+          { '@type': 'ListItem', position: 2, name: dict.headerTitle, item: `${portalBrand.baseUrl}/en/dealers` },
         ],
       },
     ],

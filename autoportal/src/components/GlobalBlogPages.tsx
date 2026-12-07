@@ -6,6 +6,7 @@ import {
   localized, markdownToSafeHtml, BLOG_WIDGETS, type BlogWidget, type GlobalBlogPost,
 } from '@/lib/global-blog';
 import { cachePublicRead, queryOne } from '@/lib/db';
+import { getRequestPortalBrand } from '@/lib/request-brand';
 import BlogCarousel from '@/components/BlogCarousel';
 
 const language = (locale: SiteLocale) => locale === 'ar' ? 'ar-EG' : 'en';
@@ -121,7 +122,7 @@ export async function GlobalBlogIndex({
 }
 
 export async function GlobalBlogPostPage({ slug, locale }: { slug: string; locale: SiteLocale }) {
-  const post = await getPublishedPost(slug);
+  const [post, portalBrand] = await Promise.all([getPublishedPost(slug), getRequestPortalBrand()]);
   if (!post) return null;
   const title = localized(post, 'title', 'title_ar', locale);
   const content = localized(post, 'content', 'content_ar', locale);
@@ -133,7 +134,7 @@ export async function GlobalBlogPostPage({ slug, locale }: { slug: string; local
     .map((item) => item.trim())
     .filter(Boolean)
     .slice(0, 6);
-  const articleUrl = `https://autofyon.com${localePath(locale, ['blog', post.slug])}`;
+  const articleUrl = `${portalBrand.baseUrl}${localePath(locale, ['blog', post.slug])}`;
   const articleJsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -151,26 +152,26 @@ export async function GlobalBlogPostPage({ slug, locale }: { slug: string; local
               image: [
                 post.featured_image_url.startsWith('http')
                   ? post.featured_image_url
-                  : `https://autofyon.com${post.featured_image_url}`,
+                  : `${portalBrand.baseUrl}${post.featured_image_url}`,
               ],
             }
           : {}),
         author: {
           '@type': 'Person',
-          name: post.author_name || 'AutoFyon Editorial',
+          name: post.author_name || `${portalBrand.nameEn} Editorial`,
         },
         publisher: {
           '@type': 'Organization',
-          name: 'AutoFyon',
-          url: 'https://autofyon.com',
-          logo: { '@type': 'ImageObject', url: 'https://autofyon.com/brand/autofyon-logo-dark.png' },
+          name: portalBrand.nameEn,
+          url: portalBrand.baseUrl,
+          logo: { '@type': 'ImageObject', url: `${portalBrand.baseUrl}${portalBrand.defaultLogoDark}` },
         },
       },
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: locale === 'ar' ? 'الرئيسية' : 'Home', item: `https://autofyon.com${localePath(locale, [])}` },
-          { '@type': 'ListItem', position: 2, name: locale === 'ar' ? 'المقالات والأخبار' : 'Journal', item: `https://autofyon.com${localePath(locale, ['blog'])}` },
+          { '@type': 'ListItem', position: 1, name: locale === 'ar' ? 'الرئيسية' : 'Home', item: `${portalBrand.baseUrl}${localePath(locale, [])}` },
+          { '@type': 'ListItem', position: 2, name: locale === 'ar' ? 'المقالات والأخبار' : 'Journal', item: `${portalBrand.baseUrl}${localePath(locale, ['blog'])}` },
           { '@type': 'ListItem', position: 3, name: title, item: articleUrl },
         ],
       },

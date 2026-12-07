@@ -15,6 +15,7 @@
 import Link from 'next/link';
 import { searchUnits, searchCatalogModels, searchCatalogBrands, catalogFacets, type CatalogCard, type SearchOpts } from '@/lib/units';
 import { localePath, localeDir, type SiteLocale } from '@/lib/site-locale';
+import { getRequestPortalBrand } from '@/lib/request-brand';
 import {
   bodyTypeLabel,
   egyptMarketStatusLabel,
@@ -284,7 +285,7 @@ export default async function CarsView({
       : isModelsView
         ? searchCatalogModels(opts)
         : searchCatalogBrands(opts);
-  const [dataResult, facets] = await Promise.all([dataPromise, facetsPromise]);
+  const [dataResult, facets, brandProfile] = await Promise.all([dataPromise, facetsPromise, getRequestPortalBrand()]);
 
   const brands: BrandCardData[] = (!isModelsView && tab === 'models') ? (dataResult.brands ?? []) : [];
   const cards = (isModelsView || tab === 'units') ? (dataResult.cards ?? []) : [];
@@ -293,7 +294,7 @@ export default async function CarsView({
 
   const activeBrandFacet = opts.brand ? facets.brands.find((b) => b.slug.toLowerCase() === opts.brand?.toLowerCase()) : null;
 
-  const canonicalUrl = `https://autofyon.com${listingPath}`;
+  const canonicalUrl = `${brandProfile.baseUrl}${listingPath}`;
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -307,7 +308,7 @@ export default async function CarsView({
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: t.home, item: `https://autofyon.com${localePath(locale, [])}` },
+          { '@type': 'ListItem', position: 1, name: t.home, item: `${brandProfile.baseUrl}${localePath(locale, [])}` },
           { '@type': 'ListItem', position: 2, name: pageTitle, item: canonicalUrl },
         ],
       },
@@ -322,8 +323,8 @@ export default async function CarsView({
                 item: {
                   '@type': 'Product',
                   name: c.title,
-                  url: `https://autofyon.com${c.href}`,
-                  ...(c.imageUrl ? { image: c.imageUrl.startsWith('http') ? c.imageUrl : `https://autofyon.com${c.imageUrl}` } : {}),
+                  url: `${brandProfile.baseUrl}${c.href}`,
+                  ...(c.imageUrl ? { image: c.imageUrl.startsWith('http') ? c.imageUrl : `${brandProfile.baseUrl}${c.imageUrl}` } : {}),
                   ...(c.brandName ? { brand: { '@type': 'Brand', name: c.brandName } } : {}),
                   ...(c.priceEgp
                     ? {

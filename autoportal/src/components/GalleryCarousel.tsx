@@ -29,6 +29,7 @@ import type { CarouselDefaults, Slide } from '@/lib/minisite';
 import type { SlideFieldsIndex } from '@/lib/slide-blocks';
 import type { SiteLocale } from '@/lib/site-locale';
 import { localePath } from '@/lib/site-locale';
+import { normalizePortalWatermark, resolvePortalBrand } from '@/lib/portal-brand';
 import SlideInfoBlocksOverlay from '@/components/SlideInfoBlocksOverlay';
 import SlideQuizWidget from '@/components/SlideQuizWidget';
 import CarouselReelExporterModal from '@/components/CarouselReelExporterModal';
@@ -303,7 +304,11 @@ export default function GalleryCarousel({
   const scrim = slide.overlayOpacity ?? (slide.mediaType === 'branded' ? 0 : 0.58);
   const isVideoPane = slide.mediaType === 'youtube' || slide.mediaType === 'video';
   const headline = slide.title || slide.eyebrow;
-  const watermark = slide.watermark ?? defaults.watermark ?? (brand ? `${brand} · autofyon.com` : 'autofyon.com');
+  const activePortalBrand = resolvePortalBrand();
+  const rawWatermark = slide.watermark ?? defaults.watermark;
+  const watermark = rawWatermark
+    ? normalizePortalWatermark(rawWatermark, activePortalBrand)
+    : (brand ? `${brand} · ${activePortalBrand.domain}` : activePortalBrand.domain);
   const textOnly = slide.displayMode === 'text_only';
   const carouselType = defaults.carouselType ?? 'cinematic';
   const sourceDate = slide.sourcePublishedAt && Number.isFinite(new Date(slide.sourcePublishedAt).valueOf())

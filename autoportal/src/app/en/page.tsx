@@ -5,6 +5,7 @@ import { listFeatured } from '@/lib/minisite';
 import { loadPortalPageState, loadPublishedPortalContent } from '@/lib/portal-site';
 import { buildLiveAutomatedNews } from '@/lib/auto-news';
 import { loadMarketInsights } from '@/lib/market-insights';
+import { getRequestPortalBrand } from '@/lib/request-brand';
 import HomeListing from '@/components/HomeListing';
 
 export const dynamic = 'force-dynamic';
@@ -37,13 +38,14 @@ export const metadata: Metadata = {
 };
 
 export default async function EnglishHome({ searchParams }: { searchParams: Promise<{ preview?: string }> }) {
-  const [items, marketInsights, search, requestHeaders] = await Promise.all([
+  const [items, marketInsights, search, requestHeaders, brand] = await Promise.all([
     listFeatured(),
     loadMarketInsights('en'),
     searchParams,
     headers(),
+    getRequestPortalBrand(),
   ]);
-  const request = new Request('http://localhost/en', { headers: Object.fromEntries(requestHeaders.entries()) });
+  const request = new Request(`${brand.baseUrl}/en`, { headers: Object.fromEntries(requestHeaders.entries()) });
   const isPreview = search.preview === '1' && !(await requirePlatformAdmin(request) instanceof Response);
   const content = isPreview ? (await loadPortalPageState()).draft : await loadPublishedPortalContent();
   const autoNews = await buildLiveAutomatedNews('en', content.autoNewsSettings);
@@ -53,29 +55,29 @@ export default async function EnglishHome({ searchParams }: { searchParams: Prom
     '@graph': [
       {
         '@type': 'WebSite',
-        '@id': 'https://autofyon.com/en#website',
-        url: 'https://autofyon.com/en',
-        name: 'AutoFyon Egypt',
-        description: 'Premier Automotive & Dealerships Portal in Egypt',
+        '@id': `${brand.baseUrl}/en#website`,
+        url: `${brand.baseUrl}/en`,
+        name: `${brand.nameEn} Egypt`,
+        description: brand.footerBlurbEn,
         inLanguage: 'en-US',
         potentialAction: {
           '@type': 'SearchAction',
           target: {
             '@type': 'EntryPoint',
-            urlTemplate: 'https://autofyon.com/en/cars?q={search_term_string}',
+            urlTemplate: `${brand.baseUrl}/en/cars?q={search_term_string}`,
           },
           'query-input': 'required name=search_term_string',
         },
       },
       {
         '@type': 'Organization',
-        '@id': 'https://autofyon.com/#organization',
-        name: 'AutoFyon',
-        alternateName: 'أوتوفيون',
-        url: 'https://autofyon.com',
+        '@id': `${brand.baseUrl}/#organization`,
+        name: brand.nameEn,
+        alternateName: brand.nameAr,
+        url: brand.baseUrl,
         logo: {
           '@type': 'ImageObject',
-          url: 'https://autofyon.com/brand/autofyon-logo-dark.png',
+          url: `${brand.baseUrl}${brand.defaultLogoDark}`,
         },
         sameAs: ['https://www.facebook.com/autofyon'],
       },
@@ -95,6 +97,7 @@ export default async function EnglishHome({ searchParams }: { searchParams: Prom
         marketInsights={marketInsights}
         autoNewsSlides={autoNews.carouselSlides}
         autoNewsRibbon={autoNews.ribbonItems}
+        portalBrand={brand}
         preview={isPreview}
       />
     </>

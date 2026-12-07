@@ -30,7 +30,9 @@ export async function middleware(req: NextRequest) {
     host === '127.0.0.1' ||
     host === '::1' ||
     host === 'autofyon.com' ||
-    host === 'www.autofyon.com'
+    host === 'www.autofyon.com' ||
+    host === 'autonegypt.com' ||
+    host === 'www.autonegypt.com'
   ) {
     return NextResponse.next({ request: { headers: requestHeaders } });
   }

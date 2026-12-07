@@ -19,6 +19,7 @@ import {
   type PortalCarouselSlide,
 } from '@/lib/portal-site';
 import { localePath, type SiteLocale } from '@/lib/site-locale';
+import { normalizePortalWatermark, resolvePortalBrand } from '@/lib/portal-brand';
 import type { Slide } from '@/lib/minisite';
 
 const FALLBACK_NEWS_BG = '/images/market-news-egypt.svg';
@@ -433,7 +434,7 @@ export function portalSlideToCarouselSlide(
     captionBg: slide.captionBg,
     displayMode: slide.displayMode,
     holdMs: slide.holdMs,
-    watermark: slide.watermark ?? watermark ?? 'AutoFyon · autofyon.com',
+    watermark: normalizePortalWatermark(slide.watermark ?? watermark, resolvePortalBrand()),
   };
 }
 

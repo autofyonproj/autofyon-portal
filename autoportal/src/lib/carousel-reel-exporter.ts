@@ -1,6 +1,7 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import type { Slide } from '@/lib/minisite';
 import type { SiteLocale } from '@/lib/site-locale';
+import { normalizePortalWatermark, resolvePortalBrand } from '@/lib/portal-brand';
 
 export type ReelPresetId = 'reels_9_16' | 'ig_feed_4_5' | 'square_1_1' | 'wide_16_9';
 export type ReelFitMode = 'studio' | 'cover';
@@ -398,7 +399,11 @@ function renderSlideLayer(
   }
 
   // 5. Brand / Portal Mark Header Badge inside Reels Top Safe Zone
-  const brandLabel = (options.brand || slide.watermark || options.watermark || 'AUTOFYON.COM').trim();
+  const activePortalBrand = resolvePortalBrand();
+  const brandLabel = normalizePortalWatermark(
+    options.brand || slide.watermark || options.watermark,
+    activePortalBrand,
+  );
   ctx.save();
   ctx.direction = isAr ? 'rtl' : 'ltr';
   const badgeH = Math.round(width * 0.056);
@@ -441,7 +446,11 @@ function renderSlideLayer(
 
   const anchorX = isAr ? width - padX : padX;
   const maxTextW = width - padX * 2;
-  const ctaText = (slide.ctaText || options.ctaHandle || (isAr ? 'اكتشف المزيد على AutoFyon.com' : 'Explore more at AutoFyon.com')).trim();
+  const ctaText = (
+    slide.ctaText ||
+    options.ctaHandle ||
+    (isAr ? `اكتشف المزيد على ${activePortalBrand.domain}` : `Explore more at ${activePortalBrand.domain}`)
+  ).trim();
   const ctaFontPx = Math.round(width * 0.028);
   const ctaH = Math.round(ctaFontPx * 2.15);
 
@@ -522,10 +531,10 @@ function renderSlideLayer(
         readableUrl = rawCtaLink;
       }
     } else if (rawCtaLink.startsWith('/')) {
-      readableUrl = `autofyon.com${rawCtaLink}`;
+      readableUrl = `${activePortalBrand.domain}${rawCtaLink}`;
     }
   } else {
-    readableUrl = 'autofyon.com';
+    readableUrl = activePortalBrand.domain;
   }
 
   if (ctaText) {

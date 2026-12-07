@@ -14,12 +14,13 @@
 import type { MetadataRoute } from 'next';
 import { cachePublicRead, query } from '@/lib/db';
 import { localePath } from '@/lib/site-locale';
+import { getRequestPortalBrand } from '@/lib/request-brand';
 
 export const dynamic = 'force-dynamic';
 
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://autofyon.com';
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const brand = await getRequestPortalBrand();
+  const BASE = brand.baseUrl;
   const { businesses, units, posts } = await cachePublicRead(
     'seo:sitemap:v2',
     3600,

@@ -1,3 +1,5 @@
+import { isPortalOwnedDomain } from '@/lib/portal-brand';
+
 export function parseCustomDomain(value: unknown): { domain: string | null; error?: string } {
   if (value === undefined || value === null || value === '') {
     return { domain: null };
@@ -13,8 +15,8 @@ export function parseCustomDomain(value: unknown): { domain: string | null; erro
     labels.length >= 2 &&
     labels.every((label) => label.length > 0 && label.length <= 63 && /^[a-z\d](?:[a-z\d-]*[a-z\d])?$/i.test(label));
 
-  if (!isValid || domain === 'autofyon.com' || domain.endsWith('.autofyon.com')) {
-    return { domain: null, error: 'Enter a valid domain that is not owned by the AutoFyon portal.' };
+  if (!isValid || isPortalOwnedDomain(domain)) {
+    return { domain: null, error: 'Enter a valid domain that is not owned by the AutoFyon / AutoNEgypt portal.' };
   }
 
   return { domain };

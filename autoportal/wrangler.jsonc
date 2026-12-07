@@ -25,10 +25,41 @@
     { "pattern": "autofyon.com/*",      "zone_name": "autofyon.com" },
     { "pattern": "www.autofyon.com/*",  "zone_name": "autofyon.com" }
   ],
+  "vars": {
+    "NEXT_PUBLIC_PORTAL_BRAND": "autofyon",
+    "NEXT_PUBLIC_SITE_URL": "https://autofyon.com"
+  },
   "triggers": {
     "crons": ["0 3 * * *"]
   },
   "env": {
+    "autonegypt": {
+      "name": "autonegypt",
+      "routes": [
+        { "pattern": "autonegypt.com/*",      "zone_name": "autonegypt.com" },
+        { "pattern": "www.autonegypt.com/*",  "zone_name": "autonegypt.com" }
+      ],
+      "vars": {
+        "NEXT_PUBLIC_PORTAL_BRAND": "autonegypt",
+        "NEXT_PUBLIC_SITE_URL": "https://autonegypt.com"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "autoportal-d1",
+          "database_id": "857337f7-3880-4111-b51f-c6f1fdb95550"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "MEDIA",
+          "bucket_name": "autoportal-media"
+        }
+      ],
+      "triggers": {
+        "crons": ["0 3 * * *"]
+      }
+    },
     "staging": {
       "name": "peeppeepmasr",
       "workers_dev": true

@@ -6,6 +6,12 @@ import { localePath, localeDir, type SiteLocale } from '@/lib/site-locale';
 import type { FeaturedItem } from '@/lib/minisite';
 import type { PlatformNewsItem, PortalCarouselSlide, PortalPageContent } from '@/lib/portal-site';
 import type { MarketInsightsData } from '@/lib/market-insights';
+import {
+  adaptPortalCopy,
+  normalizePortalWatermark,
+  resolvePortalBrand,
+  type PortalBrandProfile,
+} from '@/lib/portal-brand';
 import { egyptMarketStatusLabel, originRegionLabel } from '@/lib/unit-terms';
 import MarketInsights from '@/components/MarketInsights';
 import GalleryCarousel from '@/components/GalleryCarousel';
@@ -25,6 +31,7 @@ export default function HomeListing({
   marketInsights,
   autoNewsSlides = [],
   autoNewsRibbon = [],
+  portalBrand,
   preview = false,
 }: {
   locale: SiteLocale;
@@ -33,8 +40,10 @@ export default function HomeListing({
   marketInsights: MarketInsightsData;
   autoNewsSlides?: PortalCarouselSlide[];
   autoNewsRibbon?: PlatformNewsItem[];
+  portalBrand?: PortalBrandProfile;
   preview?: boolean;
 }) {
+  const brandProfile = portalBrand ?? resolvePortalBrand();
   const isAr = locale === 'ar';
   const [activeTab, setActiveTab] = useState<'all' | 'new_brands' | 'showrooms' | 'brands'>('all');
 
@@ -46,7 +55,18 @@ export default function HomeListing({
       item.marketStatus === 'upcoming_announced',
   );
   const showrooms = items.filter((item) => item.type_id !== 'vehicle_brand');
-  const copy = content[locale];
+  const rawCopy = content[locale];
+  const copy = {
+    badge: adaptPortalCopy(rawCopy.badge, brandProfile),
+    title: adaptPortalCopy(rawCopy.title, brandProfile),
+    description: adaptPortalCopy(rawCopy.description, brandProfile),
+    productsTitle: adaptPortalCopy(rawCopy.productsTitle, brandProfile),
+    productsDescription: adaptPortalCopy(rawCopy.productsDescription, brandProfile),
+    featuredTitle: adaptPortalCopy(rawCopy.featuredTitle, brandProfile),
+    ctaTitle: adaptPortalCopy(rawCopy.ctaTitle, brandProfile),
+    ctaDescription: adaptPortalCopy(rawCopy.ctaDescription, brandProfile),
+    ctaButton: adaptPortalCopy(rawCopy.ctaButton, brandProfile),
+  };
   const manualCarouselSlides = content.carouselSlides.filter((slide) => slide.active !== false);
   const combinedPortalSlides = [...manualCarouselSlides];
   const seenSlideIds = new Set(combinedPortalSlides.map((s) => s.id));
@@ -67,7 +87,7 @@ export default function HomeListing({
   }
 
   const portalCarouselSlides: Slide[] = combinedPortalSlides.map((slide, index) => {
-      const title = (isAr ? slide.title_ar : slide.title_en) || 'AutoFyon';
+      const title = (isAr ? slide.title_ar : slide.title_en) || brandProfile.nameEn;
       const caption = (isAr ? slide.caption_ar : slide.caption_en) ?? null;
 
       return {
@@ -95,7 +115,10 @@ export default function HomeListing({
         captionBg: slide.captionBg,
         displayMode: slide.displayMode,
         holdMs: slide.holdMs,
-        watermark: slide.watermark ?? content.carouselSettings?.watermark ?? 'AutoFyon · autofyon.com',
+        watermark: normalizePortalWatermark(
+          slide.watermark ?? content.carouselSettings?.watermark,
+          brandProfile,
+        ),
       };
     });
 
@@ -118,7 +141,8 @@ export default function HomeListing({
             <GalleryCarousel
               slides={portalCarouselSlides}
               locale={locale}
-              label={isAr ? 'عروض أوتوفيون المميزة' : 'AutoFyon featured offers'}
+              label={isAr ? brandProfile.heroLabelAr : brandProfile.heroLabelEn}
+              brand={brandProfile.nameEn}
               defaults={{
                 carouselType: content.carouselType,
                 aspect: content.carouselSettings?.aspect ?? '21 / 9',
@@ -129,7 +153,7 @@ export default function HomeListing({
                 showArrows: content.carouselSettings?.showArrows ?? true,
                 showIndicators: content.carouselSettings?.showIndicators ?? true,
                 showProgress: content.carouselSettings?.showProgress ?? true,
-                watermark: content.carouselSettings?.watermark ?? 'AutoFyon · autofyon.com',
+                watermark: normalizePortalWatermark(content.carouselSettings?.watermark, brandProfile),
               }}
             />
           </div>

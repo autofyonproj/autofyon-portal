@@ -4,30 +4,50 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useEffect, useState, useCallback, useSyncExternalStore } from 'react';
 import { localePath, type SiteLocale } from '@/lib/site-locale';
+import { resolvePortalBrand, type PortalBrandProfile } from '@/lib/portal-brand';
 import PublicLanguageSwitch from '@/components/PublicLanguageSwitch';
 
-/* ─── Brand Logo ───────────────────────────────────────────────────────────
-   Authentic AutoFyon brand logo:
-   Sports car silhouette + tachometer gauge + stylized 'A' + split-color
-   AUTOFY[charcoal/white] ON[crimson red] .com + tagline DRIVE • EXPLORE • CONNECT.
-   Seamless CSS dark/light mode switching with zero flicker.
-─────────────────────────────────────────────────────────────────────────── */
-function AutoFyonBrandLogo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
+function PortalBrandWordmark({
+  brand,
+  locale,
+  size = 'md',
+}: {
+  brand: PortalBrandProfile;
+  locale: SiteLocale;
+  size?: 'sm' | 'md' | 'lg';
+}) {
+  if (brand.key === 'autonegypt') {
+    const isAr = locale === 'ar';
+    return (
+      <span className="inline-flex items-center gap-2.5 select-none">
+        <span className="public-brand-mark" aria-hidden="true">A</span>
+        <span className="public-brand-copy">
+          <span className="public-brand-name">
+            {isAr ? brand.nameAr : brand.nameEn}
+            <span className="text-[#e01f26]">.com</span>
+          </span>
+          <span className="public-brand-caption">
+            {isAr ? brand.taglineAr : brand.taglineEn}
+          </span>
+        </span>
+      </span>
+    );
+  }
   const hClass = size === 'sm' ? 'h-7' : size === 'lg' ? 'h-12' : 'h-9 md:h-10';
   return (
     <span className={`inline-flex items-center relative ${hClass} max-w-[210px] md:max-w-[260px]`}>
       {/* Light mode logo */}
       <img
-        src="/brand/autofyon-logo-light.png"
-        alt="AutoFyon.com — Drive • Explore • Connect"
+        src={brand.defaultLogoLight}
+        alt={`${brand.domain} — ${brand.taglineEn}`}
         className={`${hClass} w-auto object-contain logo-light select-none`}
         width={340}
         height={95}
       />
       {/* Dark mode logo */}
       <img
-        src="/brand/autofyon-logo-dark.png"
-        alt="AutoFyon.com — Drive • Explore • Connect"
+        src={brand.defaultLogoDark}
+        alt={`${brand.domain} — ${brand.taglineEn}`}
         className={`${hClass} w-auto object-contain logo-dark select-none`}
         width={340}
         height={95}
@@ -97,11 +117,14 @@ function getThemeSnapshot(): boolean {
 /* ─── Component ─────────────────────────────────────────────────────────── */
 export default function PublicSiteChrome({
   locale,
+  initialBrand,
   children,
 }: {
   locale: SiteLocale;
+  initialBrand?: PortalBrandProfile;
   children: ReactNode;
 }) {
+  const brand = initialBrand ?? resolvePortalBrand();
   const isAr = locale === 'ar';
   const isDark = useSyncExternalStore(subscribeTheme, getThemeSnapshot, () => true);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -164,9 +187,9 @@ export default function PublicSiteChrome({
           <Link
             className="public-brand"
             href={localePath(locale, [])}
-            aria-label={isAr ? 'أوتوفيون — قُدْ، اكتشف، تواصل' : 'AutoFyon — Drive, Explore, Connect'}
+            aria-label={`${isAr ? brand.nameAr : brand.nameEn} — ${isAr ? brand.taglineAr : brand.taglineEn}`}
           >
-            <AutoFyonBrandLogo size="md" />
+            <PortalBrandWordmark brand={brand} locale={locale} size="md" />
           </Link>
 
           {/* ── Desktop Navigation ──────────────────────────────────── */}
@@ -262,18 +285,11 @@ export default function PublicSiteChrome({
 
           {/* Col 1 — Brand */}
           <div className="space-y-3">
-            <Link href={localePath(locale, [])} className="inline-block" aria-label="AutoFyon">
-              <img
-                src="/brand/autofyon-logo-dark.png"
-                alt="AutoFyon.com — Drive • Explore • Connect"
-                className="h-10 w-auto object-contain select-none"
-                width={340}
-                height={95}
-              />
+            <Link href={localePath(locale, [])} className="inline-block" aria-label={brand.nameEn}>
+              <PortalBrandWordmark brand={brand} locale={locale} size="md" />
             </Link>
-            <p className="text-xs opacity-70 leading-relaxed max-w-sm">{isAr
-              ? 'مساحة واحدة لاكتشاف السيارات والمعارض في مصر.'
-              : 'The automotive operating system for Egypt\'s car market.'}
+            <p className="text-xs opacity-70 leading-relaxed max-w-sm">
+              {isAr ? brand.footerBlurbAr : brand.footerBlurbEn}
             </p>
           </div>
 
@@ -294,10 +310,10 @@ export default function PublicSiteChrome({
           {/* Col 3 — Copyright */}
           <div>
             <span className="public-footer-note">
-              © {new Date().getFullYear()} AutoFyon.com<br />
+              © {new Date().getFullYear()} {brand.domain}<br />
               {isAr ? 'جميع الحقوق محفوظة' : 'All rights reserved'}<br />
               <span style={{ color: 'rgba(224,31,38,0.6)', letterSpacing: '0.15em', fontSize: 10 }}>
-                {isAr ? 'قُدْ • اكتشف • تواصل' : 'DRIVE • EXPLORE • CONNECT'}
+                {isAr ? brand.taglineAr : brand.taglineEn}
               </span>
             </span>
           </div>

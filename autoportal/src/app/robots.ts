@@ -1,8 +1,11 @@
 import type { MetadataRoute } from 'next';
+import { getRequestPortalBrand } from '@/lib/request-brand';
 
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://autofyon.com';
+export const dynamic = 'force-dynamic';
 
-export default function robots(): MetadataRoute.Robots {
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const brand = await getRequestPortalBrand();
+  const base = brand.baseUrl;
   return {
     rules: [
       {
@@ -17,7 +20,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/admin', '/api/admin'],
       },
     ],
-    sitemap: `${BASE}/sitemap.xml`,
-    host: BASE,
+    sitemap: `${base}/sitemap.xml`,
+    host: base,
   };
 }

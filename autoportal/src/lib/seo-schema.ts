@@ -4,6 +4,8 @@
  * to maximize Generative Engine Optimization (GEO) & citations in ChatGPT, Perplexity, Gemini, etc.
  */
 
+import { resolvePortalBrand } from '@/lib/portal-brand';
+
 export interface SeoSchemaOptions {
   businessId: string;
   slug?: string | null;
@@ -20,6 +22,7 @@ export interface SeoSchemaOptions {
 }
 
 export function generateMinisiteJsonLd(options: SeoSchemaOptions) {
+  const brand = resolvePortalBrand(options.canonicalUrl);
   const isAr = options.locale === 'ar';
   const isCar = options.typeId === 'vehicle_model' || options.typeId === 'vehicle_trim';
   const isDealer = ['showroom', 'main_agency', 'distributor', 'agent_broker', 'used_car_dealer'].includes(options.typeId);
@@ -35,9 +38,9 @@ export function generateMinisiteJsonLd(options: SeoSchemaOptions) {
     inLanguage: options.locale === 'ar' ? 'ar-EG' : 'en-US',
     isPartOf: {
       '@type': 'WebSite',
-      '@id': 'https://autofyon.com/#website',
-      name: 'AutoFyon (أوتوفيون)',
-      url: 'https://autofyon.com',
+      '@id': `${brand.baseUrl}/#website`,
+      name: `${brand.nameEn} (${brand.nameAr})`,
+      url: brand.baseUrl,
     },
   });
 

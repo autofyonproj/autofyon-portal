@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Slide } from '@/lib/minisite';
 import type { SiteLocale } from '@/lib/site-locale';
+import { normalizePortalWatermark, resolvePortalBrand } from '@/lib/portal-brand';
 import {
   exportCarouselToMp4,
   REEL_PRESETS,
@@ -37,15 +38,19 @@ export default function CarouselReelExporterModal({
   initialSlideIndex = 0,
 }: Props) {
   const isAr = locale === 'ar';
+  const activePortalBrand = useMemo(() => resolvePortalBrand(), []);
   const [preset, setPreset] = useState<ReelPresetId>('reels_9_16');
   const [fitMode, setFitMode] = useState<ReelFitMode>('studio');
   const [secondsPerSlide, setSecondsPerSlide] = useState<number>(3.5);
   const [previewIdx, setPreviewIdx] = useState<number>(initialSlideIndex);
   const [selectedIds, setSelectedIds] = useState<string[]>(() => slides.slice(0, 8).map((s) => s.id));
-  const [brandInput, setBrandInput] = useState<string>(() => (brand || watermark || 'AUTOFYON.COM').trim());
-  const [ctaInput, setCtaInput] = useState<string>(() =>
-    isAr ? 'اكتشف التفاصيل والأسعار على AutoFyon.com' : 'Explore prices & specs on AutoFyon.com',
+  const [brandInput, setBrandInput] = useState<string>(() =>
+    normalizePortalWatermark(brand || watermark, resolvePortalBrand()),
   );
+  const [ctaInput, setCtaInput] = useState<string>(() => {
+    const b = resolvePortalBrand();
+    return isAr ? `اكتشف التفاصيل والأسعار على ${b.domain}` : `Explore prices & specs on ${b.domain}`;
+  });
 
   const [exporting, setExporting] = useState(false);
   const [progress, setProgress] = useState<{
@@ -100,7 +105,7 @@ export default function CarouselReelExporterModal({
       fitMode,
       locale,
       secondsPerSlide,
-      brand: brandInput.trim() || 'AUTOFYON.COM',
+      brand: brandInput.trim() || activePortalBrand.watermark,
       watermark: watermark || brandInput.trim(),
       logoUrl,
       ctaHandle: ctaInput.trim(),
@@ -125,10 +130,11 @@ export default function CarouselReelExporterModal({
     watermark,
     logoUrl,
     ctaInput,
+    activePortalBrand.watermark,
   ]);
 
   const socialCaptionPack = useMemo(() => {
-    const base = 'https://autofyon.com';
+    const base = activePortalBrand.baseUrl;
     const headlines = selectedSlides
       .map((s) => (s.title || s.eyebrow || '').trim())
       .filter(Boolean)
@@ -143,31 +149,25 @@ export default function CarouselReelExporterModal({
     }
     if (directUrls.size === 0) directUrls.add(base);
 
-    const cleanBrandTag = (brandInput || 'AutoFyon')
+    const cleanBrandTag = (brandInput || activePortalBrand.nameEn)
       .replace(/[^\p{L}\p{N}\s]+/gu, '')
       .trim()
       .replace(/\s+/g, '_');
 
-    const tags = new Set<string>([
-      '#AutoFyon',
-      '#أوتوفيون',
-      '#سيارات_مصر',
-      '#أسعار_السيارات',
-      '#معارض_سيارات',
-      '#EgyptCars',
-      '#ReelsEgypt',
-    ]);
+    const tags = new Set<string>(activePortalBrand.defaultHashtags);
     if (cleanBrandTag && cleanBrandTag.length > 1) tags.add(`#${cleanBrandTag}`);
 
     return [
-      headlines.length ? headlines.join(' · ') : (ctaInput || 'AutoFyon Egypt'),
+      headlines.length ? headlines.join(' · ') : (ctaInput || `${activePortalBrand.nameEn} Egypt`),
       '',
-      isAr ? '🔗 روابط الصفحات المباشرة على أوتوفيون:' : '🔗 Direct links on AutoFyon:',
+      isAr
+        ? `🔗 روابط الصفحات المباشرة على ${activePortalBrand.nameAr}:`
+        : `🔗 Direct links on ${activePortalBrand.nameEn}:`,
       ...[...directUrls].slice(0, 5),
       '',
       [...tags].join(' '),
     ].join('\n');
-  }, [selectedSlides, brandInput, ctaInput, isAr]);
+  }, [selectedSlides, brandInput, ctaInput, isAr, activePortalBrand]);
 
   if (!open) return null;
 
@@ -200,7 +200,7 @@ export default function CarouselReelExporterModal({
         fitMode,
         locale,
         secondsPerSlide,
-        brand: brandInput.trim() || 'AUTOFYON.COM',
+        brand: brandInput.trim() || activePortalBrand.watermark,
         watermark: watermark || brandInput.trim(),
         logoUrl,
         ctaHandle: ctaInput.trim(),
@@ -247,7 +247,7 @@ export default function CarouselReelExporterModal({
         return;
       }
       await navigator.share({
-        title: brandInput || 'AutoFyon Reel',
+        title: brandInput || `${activePortalBrand.nameEn} Reel`,
         text: socialCaptionPack,
         files: [file],
       });

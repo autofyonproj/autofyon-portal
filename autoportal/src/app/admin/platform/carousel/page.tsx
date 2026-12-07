@@ -7,6 +7,7 @@ import CarouselReelExporterModal from '@/components/CarouselReelExporterModal';
 import type { Slide } from '@/lib/minisite';
 import { extractYouTubeVideoId } from '@/lib/youtube';
 import { uploadImageToServer } from '@/lib/image-upload';
+import { normalizePortalWatermark, resolvePortalBrand } from '@/lib/portal-brand';
 import type {
   AutoNewsSettings,
   CarouselPresentationType,
@@ -1715,8 +1716,8 @@ export default function PlatformCarouselAdminPage() {
           onClose={() => setShowReelExporter(false)}
           slides={previewSlides}
           locale="ar"
-          brand="AutoFyon"
-          watermark={carouselSettings.watermark || 'AutoFyon · autofyon.com'}
+          brand={resolvePortalBrand().nameEn}
+          watermark={normalizePortalWatermark(carouselSettings.watermark, resolvePortalBrand())}
         />
       )}
     </div>

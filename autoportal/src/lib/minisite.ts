@@ -1882,6 +1882,8 @@ const PORTAL_HOST_SET = new Set([
   '::1',
   'autofyon.com',
   'www.autofyon.com',
+  'autonegypt.com',
+  'www.autonegypt.com',
 ]);
 
 export async function loadMinisiteForRequest(
