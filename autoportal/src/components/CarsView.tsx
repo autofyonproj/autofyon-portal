@@ -293,8 +293,62 @@ export default async function CarsView({
 
   const activeBrandFacet = opts.brand ? facets.brands.find((b) => b.slug.toLowerCase() === opts.brand?.toLowerCase()) : null;
 
+  const canonicalUrl = `https://autofyon.com${listingPath}`;
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        name: pageTitle,
+        description: pageDescription,
+        url: canonicalUrl,
+        inLanguage: isAr ? 'ar-EG' : 'en-US',
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: t.home, item: `https://autofyon.com${localePath(locale, [])}` },
+          { '@type': 'ListItem', position: 2, name: pageTitle, item: canonicalUrl },
+        ],
+      },
+      ...(cards.length > 0
+        ? [
+            {
+              '@type': 'ItemList',
+              numberOfItems: total,
+              itemListElement: cards.slice(0, 24).map((c, idx) => ({
+                '@type': 'ListItem',
+                position: idx + 1,
+                item: {
+                  '@type': 'Product',
+                  name: c.title,
+                  url: `https://autofyon.com${c.href}`,
+                  ...(c.imageUrl ? { image: c.imageUrl.startsWith('http') ? c.imageUrl : `https://autofyon.com${c.imageUrl}` } : {}),
+                  ...(c.brandName ? { brand: { '@type': 'Brand', name: c.brandName } } : {}),
+                  ...(c.priceEgp
+                    ? {
+                        offers: {
+                          '@type': 'Offer',
+                          priceCurrency: c.currency || 'EGP',
+                          price: c.priceEgp,
+                          availability: 'https://schema.org/InStock',
+                        },
+                      }
+                    : {}),
+                },
+              })),
+            },
+          ]
+        : []),
+    ],
+  };
+
   return (
     <main dir={dir} className="catalog-page">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <AnalyticsTracker />
       {/* Header */}
       <header className="catalog-heading">

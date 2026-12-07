@@ -133,8 +133,55 @@ export async function GlobalBlogPostPage({ slug, locale }: { slug: string; local
     .map((item) => item.trim())
     .filter(Boolean)
     .slice(0, 6);
+  const articleUrl = `https://autofyon.com${localePath(locale, ['blog', post.slug])}`;
+  const articleJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'NewsArticle',
+        headline: title,
+        description: excerpt || title,
+        url: articleUrl,
+        mainEntityOfPage: { '@type': 'WebPage', '@id': articleUrl },
+        inLanguage: locale === 'ar' ? 'ar-EG' : 'en-US',
+        datePublished: post.published_at ?? post.created_at ?? undefined,
+        dateModified: post.updated_at ?? post.published_at ?? post.created_at ?? undefined,
+        ...(post.featured_image_url
+          ? {
+              image: [
+                post.featured_image_url.startsWith('http')
+                  ? post.featured_image_url
+                  : `https://autofyon.com${post.featured_image_url}`,
+              ],
+            }
+          : {}),
+        author: {
+          '@type': 'Person',
+          name: post.author_name || 'AutoFyon Editorial',
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: 'AutoFyon',
+          url: 'https://autofyon.com',
+          logo: { '@type': 'ImageObject', url: 'https://autofyon.com/brand/autofyon-logo-dark.png' },
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: locale === 'ar' ? 'الرئيسية' : 'Home', item: `https://autofyon.com${localePath(locale, [])}` },
+          { '@type': 'ListItem', position: 2, name: locale === 'ar' ? 'المقالات والأخبار' : 'Journal', item: `https://autofyon.com${localePath(locale, ['blog'])}` },
+          { '@type': 'ListItem', position: 3, name: title, item: articleUrl },
+        ],
+      },
+    ],
+  };
   return (
     <main className="blog-post-page" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+      />
       <Link href={localePath(locale, ['blog'])} className="text-sm text-[var(--gold)] hover:underline">
         {locale === 'ar' ? '← العودة للمقالات' : '← Back to stories'}
       </Link>

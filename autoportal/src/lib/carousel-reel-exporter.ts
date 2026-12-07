@@ -510,7 +510,24 @@ function renderSlideLayer(
     }
   }
 
-  // Bottom CTA gold pill + subtle autofyon.com watermark
+  // Bottom CTA gold pill + exact direct page path pill for direct discovery
+  const rawCtaLink = (slide.ctaLink || '').trim();
+  let readableUrl = '';
+  if (rawCtaLink) {
+    if (/^https?:\/\//i.test(rawCtaLink)) {
+      try {
+        const u = new URL(rawCtaLink);
+        readableUrl = `${u.hostname.replace(/^www\./, '')}${u.pathname === '/' ? '' : u.pathname}`;
+      } catch {
+        readableUrl = rawCtaLink;
+      }
+    } else if (rawCtaLink.startsWith('/')) {
+      readableUrl = `autofyon.com${rawCtaLink}`;
+    }
+  } else {
+    readableUrl = 'autofyon.com';
+  }
+
   if (ctaText) {
     const ctaY = height - bottomSafe - ctaH + slideOffset;
     ctx.font = `800 ${ctaFontPx}px Cairo, Inter, "Segoe UI", sans-serif`;
@@ -527,6 +544,22 @@ function renderSlideLayer(
     ctx.fillStyle = '#120f08';
     ctx.textBaseline = 'middle';
     ctx.fillText(ctaText, isAr ? cx + cw - 26 : cx + 26, ctaY + ctaH / 2 + 1, cw - 52);
+
+    // Direct website URL right under the CTA pill so viewers can search/visit immediately
+    if (readableUrl) {
+      const urlFontPx = Math.max(18, Math.round(width * 0.022));
+      ctx.font = `700 ${urlFontPx}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      ctx.fillStyle = 'rgba(223, 190, 126, 0.92)';
+      ctx.direction = 'ltr';
+      ctx.textAlign = isAr ? 'right' : 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(
+        `🔗 ${readableUrl.slice(0, 48)}`,
+        anchorX,
+        ctaY + ctaH + 12,
+        maxTextW,
+      );
+    }
   }
   ctx.restore();
 }

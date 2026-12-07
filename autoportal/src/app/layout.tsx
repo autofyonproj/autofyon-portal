@@ -52,6 +52,9 @@ export const metadata: Metadata = {
       "en-US": "/en",
       "x-default": "/",
     },
+    types: {
+      "application/opensearchdescription+xml": "/opensearch.xml",
+    },
   },
   openGraph: {
     type: "website",

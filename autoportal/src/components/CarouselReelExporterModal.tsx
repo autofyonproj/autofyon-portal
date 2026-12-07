@@ -57,6 +57,7 @@ export default function CarouselReelExporterModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<ReelExportResult | null>(null);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
+  const [copiedCaption, setCopiedCaption] = useState(false);
 
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -125,6 +126,48 @@ export default function CarouselReelExporterModal({
     logoUrl,
     ctaInput,
   ]);
+
+  const socialCaptionPack = useMemo(() => {
+    const base = 'https://autofyon.com';
+    const headlines = selectedSlides
+      .map((s) => (s.title || s.eyebrow || '').trim())
+      .filter(Boolean)
+      .slice(0, 4);
+
+    const directUrls = new Set<string>();
+    for (const s of selectedSlides) {
+      const link = (s.ctaLink || '').trim();
+      if (!link) continue;
+      if (/^https?:\/\//i.test(link)) directUrls.add(link);
+      else if (link.startsWith('/')) directUrls.add(`${base}${link}`);
+    }
+    if (directUrls.size === 0) directUrls.add(base);
+
+    const cleanBrandTag = (brandInput || 'AutoFyon')
+      .replace(/[^\p{L}\p{N}\s]+/gu, '')
+      .trim()
+      .replace(/\s+/g, '_');
+
+    const tags = new Set<string>([
+      '#AutoFyon',
+      '#أوتوفيون',
+      '#سيارات_مصر',
+      '#أسعار_السيارات',
+      '#معارض_سيارات',
+      '#EgyptCars',
+      '#ReelsEgypt',
+    ]);
+    if (cleanBrandTag && cleanBrandTag.length > 1) tags.add(`#${cleanBrandTag}`);
+
+    return [
+      headlines.length ? headlines.join(' · ') : (ctaInput || 'AutoFyon Egypt'),
+      '',
+      isAr ? '🔗 روابط الصفحات المباشرة على أوتوفيون:' : '🔗 Direct links on AutoFyon:',
+      ...[...directUrls].slice(0, 5),
+      '',
+      [...tags].join(' '),
+    ].join('\n');
+  }, [selectedSlides, brandInput, ctaInput, isAr]);
 
   if (!open) return null;
 
@@ -205,7 +248,7 @@ export default function CarouselReelExporterModal({
       }
       await navigator.share({
         title: brandInput || 'AutoFyon Reel',
-        text: ctaInput || undefined,
+        text: socialCaptionPack,
         files: [file],
       });
     } catch {
@@ -214,6 +257,16 @@ export default function CarouselReelExporterModal({
   };
 
   const canShareFiles = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  const handleCopyCaption = async () => {
+    try {
+      await navigator.clipboard.writeText(socialCaptionPack);
+      setCopiedCaption(true);
+      window.setTimeout(() => setCopiedCaption(false), 2500);
+    } catch {
+      /* clipboard permission denied */
+    }
+  };
 
   return (
     <div
@@ -565,6 +618,25 @@ export default function CarouselReelExporterModal({
                   >
                     {isAr ? 'تعديل وإعادة التوليد' : 'Adjust'}
                   </button>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-black/40 p-2.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-[#dfbe7e]">
+                      {isAr ? '📢 نص النشر + الروابط المباشرة + الهاشتاجات للوصول والـ SEO:' : '📢 Ready-to-Post Social Caption, Direct Links & SEO Hashtags:'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyCaption()}
+                      className="rounded-lg border border-[#c4a265]/40 bg-[#c4a265]/15 px-2.5 py-1 text-[10px] font-bold text-[#dfbe7e] hover:bg-[#c4a265]/25 transition cursor-pointer"
+                    >
+                      {copiedCaption
+                        ? (isAr ? '✓ تم النسخ' : '✓ Copied')
+                        : (isAr ? '📋 نسخ الكابشن والروابط' : '📋 Copy Caption & Links')}
+                    </button>
+                  </div>
+                  <pre className="whitespace-pre-wrap text-[11px] text-neutral-300 font-sans leading-relaxed max-h-28 overflow-y-auto">
+                    {socialCaptionPack}
+                  </pre>
                 </div>
               </div>
             ) : (

@@ -21,8 +21,47 @@ export default async function BrandsView({ locale }: { locale: SiteLocale }) {
   const browse = isAr ? 'تصفّح كل السيارات المعروضة ←' : 'Browse all vehicles in market →';
   const home = isAr ? 'الرئيسية' : 'Home';
 
+  const canonicalUrl = `https://autofyon.com${localePath(locale, ['brands'])}`;
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        name: title,
+        description: subtitle,
+        url: canonicalUrl,
+        inLanguage: isAr ? 'ar-EG' : 'en-US',
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: home, item: `https://autofyon.com${localePath(locale, [])}` },
+          { '@type': 'ListItem', position: 2, name: title, item: canonicalUrl },
+        ],
+      },
+      {
+        '@type': 'ItemList',
+        numberOfItems: brands.length,
+        itemListElement: brands.slice(0, 40).map((b, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          item: {
+            '@type': 'Brand',
+            name: b.name,
+            url: `https://autofyon.com${localePath(locale, [b.slug])}`,
+            ...(b.logoUrl ? { logo: b.logoUrl.startsWith('http') ? b.logoUrl : `https://autofyon.com${b.logoUrl}` } : {}),
+          },
+        })),
+      },
+    ],
+  };
+
   return (
     <main dir={dir} className="min-h-screen bg-[var(--page)] text-[var(--ink)] selection:bg-[#c4a265] selection:text-[#07090c] px-4 py-8 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* Ambient lighting */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden opacity-20 z-0">
         <div className="absolute top-0 right-1/4 w-96 h-96 bg-red-600/20 rounded-full blur-[120px]" />

@@ -50,11 +50,36 @@ export default async function EnglishHome({ searchParams }: { searchParams: Prom
 
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    url: 'https://autofyon.com/en',
-    name: 'AutoFyon Egypt',
-    description: 'Premier Automotive & Dealerships Portal in Egypt',
-    inLanguage: 'en-US',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': 'https://autofyon.com/en#website',
+        url: 'https://autofyon.com/en',
+        name: 'AutoFyon Egypt',
+        description: 'Premier Automotive & Dealerships Portal in Egypt',
+        inLanguage: 'en-US',
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: {
+            '@type': 'EntryPoint',
+            urlTemplate: 'https://autofyon.com/en/cars?q={search_term_string}',
+          },
+          'query-input': 'required name=search_term_string',
+        },
+      },
+      {
+        '@type': 'Organization',
+        '@id': 'https://autofyon.com/#organization',
+        name: 'AutoFyon',
+        alternateName: 'أوتوفيون',
+        url: 'https://autofyon.com',
+        logo: {
+          '@type': 'ImageObject',
+          url: 'https://autofyon.com/brand/autofyon-logo-dark.png',
+        },
+        sameAs: ['https://www.facebook.com/autofyon'],
+      },
+    ],
   };
 
   return (

@@ -29,12 +29,36 @@ export default async function EnglishDealersDirectoryPage() {
   const dealers = await getDealersWithVerified();
   const dict = DICTIONARY.en;
 
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        name: dict.headerTitle,
+        description: dict.headerSubtitle,
+        url: 'https://autofyon.com/en/dealers',
+        inLanguage: 'en-US',
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://autofyon.com/en' },
+          { '@type': 'ListItem', position: 2, name: dict.headerTitle, item: 'https://autofyon.com/en/dealers' },
+        ],
+      },
+    ],
+  };
+
   return (
     <main
       lang="en"
       dir="ltr"
       className="min-h-screen bg-[var(--page)] text-[var(--ink)] selection:bg-[#c4a265] selection:text-[#07090c] px-4 py-8 sm:px-6 lg:px-8 max-w-7xl mx-auto pb-24"
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* Ambient background glow */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden opacity-25 z-0">
         <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-red-600/20 rounded-full blur-[140px]" />

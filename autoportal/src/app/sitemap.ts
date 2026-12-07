@@ -20,11 +20,11 @@ export const dynamic = 'force-dynamic';
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://autofyon.com';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const { businesses, units } = await cachePublicRead(
-    'seo:sitemap:v1',
+  const { businesses, units, posts } = await cachePublicRead(
+    'seo:sitemap:v2',
     3600,
     async () => {
-      const [businessesRows, unitRows] = await Promise.all([
+      const [businessesRows, unitRows, postRows] = await Promise.all([
         query<{ slug: string; updated_at: string }>(
           `SELECT slug, updated_at FROM businesses
             WHERE published = 1 AND status = 'active'
@@ -36,8 +36,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             WHERE u.published = 1 AND u.status <> 'inactive'
             LIMIT 5000`,
         ),
+        query<{ slug: string; updated_at: string }>(
+          `SELECT slug, COALESCE(published_at, updated_at, created_at) AS updated_at
+             FROM global_blog_posts
+            WHERE status = 'published'
+            ORDER BY COALESCE(published_at, created_at) DESC
+            LIMIT 5000`,
+        ),
       ]);
-      return { businesses: businessesRows, units: unitRows };
+      return { businesses: businessesRows, units: unitRows, posts: postRows };
     },
   );
 
@@ -49,6 +56,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { segments: ['packages'], priority: 0.95, freq: 'daily' as const },
     { segments: ['cars'], priority: 0.9, freq: 'hourly' as const },
     { segments: ['electric-cars'], priority: 0.9, freq: 'hourly' as const },
+    { segments: ['compare'], priority: 0.9, freq: 'daily' as const },
     { segments: ['dealers'], priority: 0.9, freq: 'daily' as const },
     { segments: ['brands'], priority: 0.85, freq: 'daily' as const },
     { segments: ['blog'], priority: 0.8, freq: 'daily' as const },
@@ -103,6 +111,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           languages: {
             ar: `${BASE}${localePath('ar', [u.seller_slug, 'u', u.unit_slug])}`,
             en: `${BASE}${localePath('en', [u.seller_slug, 'u', u.unit_slug])}`,
+          },
+        },
+      });
+    }
+  }
+
+  // Global Blog & News articles
+  for (const p of posts) {
+    const lastModified = p.updated_at ? new Date(p.updated_at) : undefined;
+    for (const loc of ['ar', 'en'] as const) {
+      out.push({
+        url: `${BASE}${localePath(loc, ['blog', p.slug])}`,
+        lastModified,
+        changeFrequency: 'weekly',
+        priority: 0.8,
+        alternates: {
+          languages: {
+            ar: `${BASE}${localePath('ar', ['blog', p.slug])}`,
+            en: `${BASE}${localePath('en', ['blog', p.slug])}`,
           },
         },
       });
