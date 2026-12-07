@@ -100,7 +100,7 @@ export default function HomeListing({
     });
 
   return (
-    <main dir={localeDir(locale)} lang={locale} style={{ backgroundColor: content.backgroundColor, '--portal-accent': content.accentColor } as React.CSSProperties} className="min-h-screen bg-[#07090c] text-[#f0f4f8] selection:bg-[#c4a265] selection:text-black font-['Cairo',sans-serif]">
+    <main dir={localeDir(locale)} lang={locale} style={{ backgroundColor: content.backgroundColor, '--portal-accent': content.accentColor } as React.CSSProperties} className="min-h-screen overflow-x-clip bg-[#07090c] text-[#f0f4f8] selection:bg-[#c4a265] selection:text-black font-['Cairo',sans-serif]">
       {preview ? <div className="sticky top-0 z-50 bg-amber-300 px-4 py-2 text-center text-sm font-bold text-black">Admin draft preview — this version is not live</div> : null}
       {combinedNewsRibbon.length ? (
         <PlatformNewsRibbon items={combinedNewsRibbon} locale={locale} />
@@ -239,13 +239,22 @@ export default function HomeListing({
                   : 'Jump straight to your vehicle body style or explore new competing brands delivering benchmark quality in Egypt.'}
               </p>
             </div>
-            <Link
-              href={`${localePath(locale, ['cars'])}?market_status=new_entrant,competing_challenger`}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#c4a265]/40 bg-[#c4a265]/10 px-4 py-2.5 text-xs font-bold text-[#dfbe7e] hover:bg-[#c4a265]/20 transition whitespace-nowrap self-start"
-            >
-              <span>✨</span>
-              <span>{isAr ? 'استكشف العلامات الجديدة والمنافسة ←' : 'Explore New & Competing Brands →'}</span>
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={localePath(locale, ['compare'])}
+                className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-400/10 px-4 py-2.5 text-xs font-bold text-emerald-200 hover:bg-emerald-400/20 transition whitespace-nowrap"
+              >
+                <span>⚖️</span>
+                <span>{isAr ? 'مقارنة السيارات جنباً إلى جنب' : 'Compare Side-by-Side'}</span>
+              </Link>
+              <Link
+                href={`${localePath(locale, ['cars'])}?market_status=new_entrant,competing_challenger`}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#c4a265]/40 bg-[#c4a265]/10 px-4 py-2.5 text-xs font-bold text-[#dfbe7e] hover:bg-[#c4a265]/20 transition whitespace-nowrap"
+              >
+                <span>✨</span>
+                <span>{isAr ? 'استكشف العلامات الجديدة والمنافسة ←' : 'Explore New & Competing Brands →'}</span>
+              </Link>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -318,7 +327,7 @@ export default function HomeListing({
                 : 'Explore battery-electric cars and plug-in hybrids separately, using the same vehicle catalog and available price data.'}
             </p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-3 md:min-w-[420px] md:grid-cols-1">
+          <div className="grid w-full gap-3 sm:grid-cols-3 md:w-[340px] lg:w-[400px] md:grid-cols-1">
             <Link
               href={`${localePath(locale, ['electric-cars'])}?ev_type=bev`}
               className="flex items-center justify-between gap-4 rounded-xl border border-emerald-200/20 bg-white/[0.04] px-5 py-4 text-white transition hover:border-emerald-200/50 hover:bg-emerald-300/[0.08]"

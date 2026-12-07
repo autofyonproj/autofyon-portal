@@ -805,13 +805,21 @@ export default async function MinisiteView({
                 <a
                   href={`/api/cars/${b.slug}/brochure`}
                   download
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-red-600/15 border border-red-500/30 hover:bg-red-600/25 text-xs font-semibold text-red-300 transition shadow-sm hover:text-white"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-red-600/15 border border-red-500/30 hover:bg-red-600/25 text-xs font-semibold text-red-700 dark:text-red-300 transition shadow-sm"
                   title={locale === 'ar' ? 'تحميل مباشر للبروشور دون مغادرة الموقع' : 'Download official brochure without leaving'}
                 >
-                  <svg className="w-4 h-4 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="w-4 h-4 text-red-500 dark:text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
                   <span>{locale === 'ar' ? 'تحميل الكتالوج الرسمي (PDF)' : 'Download Official Brochure (PDF)'}</span>
+                </a>
+
+                <a
+                  href={`${localePath(locale, ['compare'])}?models=${encodeURIComponent(b.slug)}`}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--line-strong)] bg-[var(--gold-glass)] hover:opacity-90 text-xs font-semibold text-[var(--ink)] transition"
+                >
+                  <span>⚖️</span>
+                  <span>{locale === 'ar' ? 'قارن مع المنافسين' : 'Compare with Rivals'}</span>
                 </a>
 
                 {Boolean(b.identity.show_agent_link && b.identity.agent_source_url) ? (

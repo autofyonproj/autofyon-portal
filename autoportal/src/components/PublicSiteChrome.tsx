@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useSyncExternalStore } from 'react';
 import { localePath, type SiteLocale } from '@/lib/site-locale';
 import PublicLanguageSwitch from '@/components/PublicLanguageSwitch';
 
@@ -78,6 +78,22 @@ function ChevronIcon({ dir = 'right' }: { dir?: 'left' | 'right' }) {
   );
 }
 
+function subscribeTheme(cb: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener('af-theme-change', cb);
+  window.addEventListener('storage', cb);
+  return () => {
+    window.removeEventListener('af-theme-change', cb);
+    window.removeEventListener('storage', cb);
+  };
+}
+
+function getThemeSnapshot(): boolean {
+  if (typeof window === 'undefined') return false;
+  const stored = localStorage.getItem('af-dark');
+  return stored !== null ? stored === '1' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
 /* ─── Component ─────────────────────────────────────────────────────────── */
 export default function PublicSiteChrome({
   locale,
@@ -87,26 +103,20 @@ export default function PublicSiteChrome({
   children: ReactNode;
 }) {
   const isAr = locale === 'ar';
-  const [isDark, setIsDark] = useState(false);
+  const isDark = useSyncExternalStore(subscribeTheme, getThemeSnapshot, () => false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
-  /* Persist dark mode preference */
+  /* Sync <html> .dark class cleanly to DOM without triggering React state loops */
   useEffect(() => {
-    const stored = localStorage.getItem('af-dark');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const dark = stored !== null ? stored === '1' : prefersDark;
-    setIsDark(dark);
-    document.documentElement.classList.toggle('dark', dark);
-  }, []);
+    document.documentElement.classList.toggle('dark', isDark);
+  }, [isDark]);
 
   const toggleDark = useCallback(() => {
-    setIsDark((prev) => {
-      const next = !prev;
-      document.documentElement.classList.toggle('dark', next);
-      localStorage.setItem('af-dark', next ? '1' : '0');
-      return next;
-    });
+    const next = !getThemeSnapshot();
+    localStorage.setItem('af-dark', next ? '1' : '0');
+    document.documentElement.classList.toggle('dark', next);
+    window.dispatchEvent(new Event('af-theme-change'));
   }, []);
 
   /* Scroll-aware shadow intensification */
@@ -116,20 +126,26 @@ export default function PublicSiteChrome({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  /* Close mobile nav on resize to desktop */
+  /* Close mobile nav on resize to desktop or Escape */
   useEffect(() => {
-    const onResize = () => { if (window.innerWidth > 767) setMenuOpen(false); };
+    const onResize = () => { if (window.innerWidth > 820) setMenuOpen(false); };
+    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false); };
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
 
   const navLinks = [
-    { href: localePath(locale, ['cars']),     label: isAr ? 'السيارات'  : 'Vehicles' },
-    { href: localePath(locale, ['electric-cars']), label: isAr ? 'الكهربائية' : 'Electric' },
-    { href: localePath(locale, ['brands']),   label: isAr ? 'الماركات'  : 'Brands'   },
-    { href: localePath(locale, ['dealers']),  label: isAr ? 'المعارض'   : 'Dealers'  },
-    { href: localePath(locale, ['packages']), label: isAr ? 'الباقات والحلول' : 'Packages' },
-    { href: localePath(locale, ['blog']),     label: isAr ? 'المقالات'  : 'Journal'  },
+    { href: localePath(locale, ['cars']),          label: isAr ? 'السيارات'        : 'Vehicles' },
+    { href: localePath(locale, ['electric-cars']), label: isAr ? 'الكهربائية'      : 'Electric' },
+    { href: localePath(locale, ['brands']),        label: isAr ? 'الماركات'        : 'Brands'   },
+    { href: localePath(locale, ['compare']),       label: isAr ? 'المقارنة'        : 'Compare'  },
+    { href: localePath(locale, ['dealers']),       label: isAr ? 'المعارض'         : 'Dealers'  },
+    { href: localePath(locale, ['packages']),      label: isAr ? 'الباقات والحلول' : 'Packages' },
+    { href: localePath(locale, ['blog']),          label: isAr ? 'الأخبار'         : 'News'     },
   ];
 
   return (
@@ -200,57 +216,35 @@ export default function PublicSiteChrome({
           <nav
             id="mobile-nav"
             aria-label={isAr ? 'التنقل الرئيسي' : 'Main navigation'}
-            style={{
-              borderTop: '1px solid var(--line)',
-              background: 'var(--page)',
-              padding: '0.5rem clamp(16px,4vw,48px) 1rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 0,
-            }}
+            className="border-t border-[#c4a265]/25 bg-[#12110e] px-4 pb-5 pt-2 flex flex-col max-h-[calc(100vh-64px)] overflow-y-auto"
           >
             {navLinks.map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
                 onClick={() => setMenuOpen(false)}
-                style={{
-                  padding: '0.85rem 0',
-                  fontWeight: 600,
-                  fontSize: 15,
-                  color: 'var(--ink)',
-                  textDecoration: 'none',
-                  borderBottom: '1px solid var(--line)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  transition: 'color 140ms ease',
-                }}
+                className="flex items-center justify-between py-3.5 text-sm font-semibold text-[#f0e6d2] border-b border-white/10 hover:text-[#d7b66f] transition-colors"
               >
                 {l.label}
                 <ChevronIcon dir={isAr ? 'left' : 'right'} />
               </Link>
             ))}
-            <Link
-              href="/join"
-              onClick={() => setMenuOpen(false)}
-              style={{
-                marginTop: '1rem',
-                padding: '0.85rem',
-                borderRadius: 8,
-                background: 'var(--af-red, #e01f26)',
-                color: 'white',
-                fontWeight: 700,
-                fontSize: 13,
-                textAlign: 'center',
-                textDecoration: 'none',
-                letterSpacing: '0.06em',
-                textTransform: 'uppercase',
-                boxShadow: '0 4px 16px rgba(224,31,38,0.3)',
-              }}
-            >
-              {isAr ? 'سجّل معرضك مجاناً' : 'List Your Dealership Free'}
-            </Link>
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <Link
+                href={localePath(locale, ['packages'])}
+                onClick={() => setMenuOpen(false)}
+                className="rounded-lg border border-[#c4a265]/50 py-2.5 text-center text-xs font-bold text-[#dfbe7e]"
+              >
+                {isAr ? 'باقات المعارض' : 'For Dealers'}
+              </Link>
+              <Link
+                href="/join"
+                onClick={() => setMenuOpen(false)}
+                className="rounded-lg bg-[#e01f26] py-2.5 text-center text-xs font-bold text-white shadow-md"
+              >
+                {isAr ? 'سجّل معرضك' : 'List Showroom'}
+              </Link>
+            </div>
           </nav>
         )}
       </header>
@@ -288,6 +282,7 @@ export default function PublicSiteChrome({
             <Link href={localePath(locale, ['cars'])}>{isAr ? 'السيارات' : 'Vehicles'}</Link>
             <Link href={localePath(locale, ['electric-cars'])}>{isAr ? 'السيارات الكهربائية' : 'Electric cars'}</Link>
             <Link href={localePath(locale, ['brands'])}>{isAr ? 'الماركات' : 'Brands'}</Link>
+            <Link href={localePath(locale, ['compare'])}>{isAr ? 'مقارنة السيارات' : 'Compare Vehicles'}</Link>
             <Link href={localePath(locale, ['dealers'])}>{isAr ? 'المعارض' : 'Dealers'}</Link>
             <Link href={localePath(locale, ['packages'])}>{isAr ? 'باقات وحلول المعارض' : 'Dealership Packages'}</Link>
             <a href="/brochure/autofyon-brochure-en.html" target="_blank" rel="noopener noreferrer">{isAr ? 'البروشور الرسمي (PDF)' : 'Official Brochure (PDF)'}</a>

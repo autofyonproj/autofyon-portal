@@ -29,6 +29,7 @@ import {
 } from '@/lib/unit-terms';
 import AnalyticsTracker from '@/components/AnalyticsTracker';
 import BrandMiniCarouselCard, { type BrandCardData } from '@/components/BrandMiniCarouselCard';
+import CatalogFilterShell from '@/components/CatalogFilterShell';
 
 export interface CarsSearchParams {
   tab?: string;
@@ -477,7 +478,16 @@ export default async function CarsView({
         </div>
       )}
 
-      {/* Filter form (GET so it works without JS) */}
+      {/* Filter form (GET so it works without JS; collapsible on mobile) */}
+      <CatalogFilterShell
+        isAr={isAr}
+        activeCount={[
+          searchParams.brand, searchParams.kind, searchParams.category, searchParams.body_type,
+          searchParams.segment, searchParams.market_status, searchParams.origin_region,
+          searchParams.powertrain, searchParams.seller_type, searchParams.price_from,
+          searchParams.price_to, searchParams.q,
+        ].filter(Boolean).length}
+      >
       <form method="GET" className="catalog-filter-panel">
         <input type="hidden" name="tab" value={tab} />
         {isElectrified && <input type="hidden" name="ev_type" value={evType} />}
@@ -643,6 +653,7 @@ export default async function CarsView({
         {/* Preserve page=1 on new filter submit */}
         <input type="hidden" name="page" value="1" />
       </form>
+      </CatalogFilterShell>
 
       {/* Result grid */}
       {tab === 'models' && !isModelsView ? (
@@ -768,6 +779,10 @@ export default async function CarsView({
       )}
 
       <div className="catalog-breadcrumb">
+        <Link href={localePath(locale, ['compare'])} className="hover:underline font-bold">
+          {isAr ? '⚖️ مقارنة السيارات ←' : '⚖️ Compare Vehicles →'}
+        </Link>
+        <span>·</span>
         <Link href={localePath(locale, ['brands'])} className="hover:underline font-bold">{t.viewAllBrands}</Link>
         <span>·</span>
         <Link href={localePath(locale, [])} className="hover:underline">{t.home}</Link>
