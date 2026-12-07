@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import GalleryCarousel from '@/components/GalleryCarousel';
+import CarouselReelExporterModal from '@/components/CarouselReelExporterModal';
 import type { Slide } from '@/lib/minisite';
 import { extractYouTubeVideoId } from '@/lib/youtube';
 import { uploadImageToServer } from '@/lib/image-upload';
@@ -107,6 +108,7 @@ export default function PlatformCarouselAdminPage() {
   const [uploadingNewsBg, setUploadingNewsBg] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [uploadedFolder, setUploadedFolder] = useState<string | null>(null);
+  const [showReelExporter, setShowReelExporter] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
 
   const [carouselType, setCarouselType] = useState<CarouselPresentationType>('cinematic');
@@ -591,6 +593,15 @@ export default function PlatformCarouselAdminPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={previewSlides.length === 0}
+            onClick={() => setShowReelExporter(true)}
+            className="px-4 py-2.5 rounded-xl border border-rose-500/40 bg-rose-500/15 text-xs font-black text-rose-200 hover:bg-rose-500/25 transition flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+          >
+            <span>🎬</span>
+            <span>تصدير Reels / Instagram MP4</span>
+          </button>
           <Link
             href="/admin/platform/announcements"
             className="px-4 py-2.5 rounded-xl border border-red-500/30 text-xs font-bold text-red-300 hover:bg-red-500/10 transition"
@@ -1696,6 +1707,17 @@ export default function PlatformCarouselAdminPage() {
             </form>
           </div>
         </div>
+      )}
+
+      {showReelExporter && (
+        <CarouselReelExporterModal
+          open={showReelExporter}
+          onClose={() => setShowReelExporter(false)}
+          slides={previewSlides}
+          locale="ar"
+          brand="AutoFyon"
+          watermark={carouselSettings.watermark || 'AutoFyon · autofyon.com'}
+        />
       )}
     </div>
   );

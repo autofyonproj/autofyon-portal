@@ -31,9 +31,10 @@ import type { SiteLocale } from '@/lib/site-locale';
 import { localePath } from '@/lib/site-locale';
 import SlideInfoBlocksOverlay from '@/components/SlideInfoBlocksOverlay';
 import SlideQuizWidget from '@/components/SlideQuizWidget';
+import CarouselReelExporterModal from '@/components/CarouselReelExporterModal';
 import YouTubePane, { YouTubePoster } from '@/components/YouTubePane';
 import {
-  ArrowStep, IconCamera, IconCollapse, IconExpand, IconPause, IconPlay,
+  ArrowStep, IconCamera, IconCollapse, IconExpand, IconFilm, IconPause, IconPlay,
 } from '@/components/icons';
 
 const UI: Record<string, { en: string; ar: string }> = {
@@ -43,6 +44,8 @@ const UI: Record<string, { en: string; ar: string }> = {
   pause: { en: 'Pause slideshow', ar: 'إيقاف العرض مؤقتاً' },
   fullscreen: { en: 'Full screen', ar: 'ملء الشاشة' },
   exitFullscreen: { en: 'Exit full screen', ar: 'إنهاء ملء الشاشة' },
+  exportReel: { en: 'Export promo video as MP4 for Reels & Instagram', ar: 'تصدير السلايدر كفيديو ريلز / إنستجرام MP4' },
+  exportReelBadge: { en: 'Reels MP4', ar: 'MP4 ريلز' },
   photoPending: { en: 'Photography pending', ar: 'التصوير لم يكتمل' },
   valuePending: { en: 'Value not authored yet', ar: 'لم تُدخل القيمة بعد' },
   slideOf: { en: 'slide', ar: 'شريحة' },
@@ -148,6 +151,8 @@ export interface GalleryCarouselProps {
   brand?: string;
   /** The vehicle-brand emblem, shown on the carousel as a distinct overlay. */
   logoUrl?: string | null;
+  /** Allow exporting this carousel's slides into a vertical/square/wide MP4 Promo Reel. */
+  allowVideoExport?: boolean;
   /**
    * The business slug, so a slide aimed at a shelf that is not on this page can
    * still lead the visitor there. A slug and not a callback because a Server
@@ -165,6 +170,7 @@ export default function GalleryCarousel({
   fieldsIndex,
   brand,
   logoUrl,
+  allowVideoExport = true,
   slug,
 }: GalleryCarouselProps) {
   const isAr = locale === 'ar';
@@ -184,6 +190,7 @@ export default function GalleryCarousel({
   const [tabVisible, setTabVisible] = useState(true);
   const reduced = useSyncExternalStore(subscribeReduce, prefersReducedMotion, () => false);
   const [isFull, setIsFull] = useState(false);
+  const [reelModalOpen, setReelModalOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
@@ -239,7 +246,7 @@ export default function GalleryCarousel({
   }, [defaults.interval, slide]);
 
   const autoplay = count > 1 && defaults.autoPlay !== false && !reduced
-    && !userPaused && !isVideoPlaying && (!isMediaSlide || mediaPlaybackEnabled)
+    && !userPaused && !reelModalOpen && !isVideoPlaying && (!isMediaSlide || mediaPlaybackEnabled)
     && !hovered && !focused && tabVisible;
   const paused = userPaused || isVideoPlaying || (isMediaSlide && !mediaPlaybackEnabled);
   const transition = defaults.transition ?? DEFAULT_TRANSITION;
@@ -533,6 +540,18 @@ export default function GalleryCarousel({
           ) : null}
 
           <div className="deck-tools">
+            {allowVideoExport && count > 0 ? (
+              <button
+                type="button"
+                className="tool tool-reel"
+                onClick={() => setReelModalOpen(true)}
+                aria-label={t('exportReel')}
+                title={t('exportReel')}
+              >
+                <IconFilm size={14} />
+                <span>{t('exportReelBadge')}</span>
+              </button>
+            ) : null}
             {count > 1 ? (
               <button
                 type="button"
@@ -604,6 +623,19 @@ export default function GalleryCarousel({
       <p className="sr-only" aria-live="polite" aria-atomic>
         {`${safeIndex + 1} ${t('slideOf')} — ${headline}`}
       </p>
+
+      {reelModalOpen ? (
+        <CarouselReelExporterModal
+          open={reelModalOpen}
+          onClose={() => setReelModalOpen(false)}
+          slides={slides}
+          locale={locale}
+          brand={brand || label}
+          watermark={slide?.watermark ?? defaults.watermark}
+          logoUrl={logoUrl}
+          initialSlideIndex={safeIndex}
+        />
+      ) : null}
     </div>
   );
 }

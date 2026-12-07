@@ -951,6 +951,26 @@ html:not(.dark) .logo-light {
     color: var(--glass-ink);
   }
 
+  .tool.tool-reel {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    width: auto;
+    padding-inline: 0.6rem;
+    border-color: rgba(223, 190, 126, 0.45);
+    background: rgba(196, 162, 101, 0.12);
+    color: #dfbe7e;
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 999px;
+  }
+
+  .tool.tool-reel:hover {
+    border-color: rgba(223, 190, 126, 0.85);
+    background: rgba(196, 162, 101, 0.24);
+    color: #fff6e0;
+  }
+
   .counter {
     font-family: var(--font-geist-mono), ui-monospace, Consolas, monospace;
     font-size: 11px;
