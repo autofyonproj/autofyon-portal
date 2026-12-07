@@ -3,8 +3,9 @@
 import React, { useState, useRef, useCallback, useMemo } from 'react';
 import type { StudioGalleryItem, StudioField, ContentPermissions } from '@/lib/content-admin';
 import GalleryCarousel from '@/components/GalleryCarousel';
-import type { Slide } from '@/lib/minisite';
+import type { CarouselDefaults, Slide } from '@/lib/minisite';
 import { extractYouTubeVideoId } from '@/lib/youtube';
+import { uploadImageToServer } from '@/lib/image-upload';
 
 interface Props {
   businessId: string;
@@ -13,53 +14,34 @@ interface Props {
   items: StudioGalleryItem[];
   fields: StudioField[];
   permissions: ContentPermissions;
+  initialCarouselSettings?: Record<string, unknown>;
   onUpdate: (items: StudioGalleryItem[]) => void;
 }
 
-/**
- * Client-side canvas image compression to ensure camera & device uploads
- * are fast (<200KB WebP) and never fail on mobile networks.
- */
-async function compressImage(file: File): Promise<File> {
-  if (file.size < 300 * 1024) return file;
-  return new Promise((resolve) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      const maxDim = 1600;
-      let w = img.width;
-      let h = img.height;
-      if (w > maxDim || h > maxDim) {
-        if (w > h) {
-          h = Math.round((h * maxDim) / w);
-          w = maxDim;
-        } else {
-          w = Math.round((w * maxDim) / h);
-          h = maxDim;
-        }
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return resolve(file);
-      ctx.drawImage(img, 0, 0, w, h);
-      canvas.toBlob(
-        (blob) => {
-          if (!blob) return resolve(file);
-          const compressed = new File([blob], file.name.replace(/\.[^.]+$/, '.webp'), {
-            type: 'image/webp',
-          });
-          resolve(compressed);
-        },
-        'image/webp',
-        0.82
-      );
-    };
-    img.onerror = () => resolve(file);
-    img.src = url;
-  });
+type SectionCarouselConfig = {
+  carouselType: NonNullable<CarouselDefaults['carouselType']>;
+  aspect: string;
+  interval: number;
+  autoPlay: boolean;
+  showArrows: boolean;
+  showIndicators: boolean;
+  showProgress: boolean;
+};
+
+function parseSectionCarouselConfig(raw?: Record<string, unknown>): SectionCarouselConfig {
+  const ct = typeof raw?.carouselType === 'string' &&
+    ['cinematic', 'modern_split', 'card_stage', 'filmstrip', 'fade_minimal'].includes(raw.carouselType)
+    ? (raw.carouselType as NonNullable<CarouselDefaults['carouselType']>)
+    : 'cinematic';
+  return {
+    carouselType: ct,
+    aspect: typeof raw?.aspect === 'string' ? raw.aspect : '21 / 9',
+    interval: typeof raw?.interval === 'number' && Number.isFinite(raw.interval) ? raw.interval : 6000,
+    autoPlay: typeof raw?.autoPlay === 'boolean' ? raw.autoPlay : true,
+    showArrows: typeof raw?.showArrows === 'boolean' ? raw.showArrows : true,
+    showIndicators: typeof raw?.showIndicators === 'boolean' ? raw.showIndicators : true,
+    showProgress: typeof raw?.showProgress === 'boolean' ? raw.showProgress : true,
+  };
 }
 
 export default function GalleryManager({
@@ -69,19 +51,56 @@ export default function GalleryManager({
   items,
   fields,
   permissions,
+  initialCarouselSettings,
   onUpdate,
 }: Props) {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const [lastUploadedFolder, setLastUploadedFolder] = useState<string | null>(null);
   const [youtubeUrl, setYoutubeUrl] = useState('');
   const [addingYoutube, setAddingYoutube] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showLivePreview, setShowLivePreview] = useState(false);
+  const [showStageConfig, setShowStageConfig] = useState(false);
+  const [savingStage, setSavingStage] = useState(false);
+  const [stageNotice, setStageNotice] = useState<string | null>(null);
+  const [stageConfigBySection, setStageConfigBySection] = useState<Record<string, SectionCarouselConfig>>({});
+  const stageConfig = stageConfigBySection[sectionId] ?? parseSectionCarouselConfig(initialCarouselSettings);
+  const setStageConfig = (updater: (prev: SectionCarouselConfig) => SectionCarouselConfig) => {
+    setStageNotice(null);
+    setStageConfigBySection((prev) => ({
+      ...prev,
+      [sectionId]: updater(prev[sectionId] ?? parseSectionCarouselConfig(initialCarouselSettings)),
+    }));
+  };
 
   const fileRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+
+  const saveStageConfig = async () => {
+    setSavingStage(true);
+    setStageNotice(null);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/content', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          business_id: businessId,
+          section_id: 'carousel_settings',
+          values: { [sectionId]: stageConfig },
+        }),
+      });
+      if (!res.ok) throw new Error('تعذر حفظ إعدادات الكاروسيل لهذا القسم');
+      setStageNotice('✓ تم حفظ إعدادات عرض الكاروسيل للقسم');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'تعذر حفظ إعدادات الكاروسيل.');
+    } finally {
+      setSavingStage(false);
+    }
+  };
 
   // ── Upload handler (supports both Camera and Device Files) ──
   const handleFiles = useCallback(async (files: FileList | File[]) => {
@@ -98,23 +117,13 @@ export default function GalleryManager({
       }
       setUploadProgress(`جاري معالجة ورفع صورة ${i + 1} من ${fileArray.length}...`);
       try {
-        const file = await compressImage(originalFile);
-        const form = new FormData();
-        form.append('file', file);
-        form.append('business_id', businessId);
-        if (unitId) form.append('unit_id', unitId);
-        form.append('section_id', sectionId);
-
-        const upRes = await fetch('/api/upload', {
-          method: 'POST',
-          body: form,
+        const uploaded = await uploadImageToServer(originalFile, {
+          scope: unitId ? 'unit' : 'business',
+          businessId,
+          sectionId,
+          unitId,
         });
-
-        if (!upRes.ok) {
-          const errData = await upRes.json().catch(() => ({}));
-          throw new Error(errData.error || `فشل رفع ${file.name} (رمز ${upRes.status})`);
-        }
-        const { url } = (await upRes.json()) as { url: string };
+        setLastUploadedFolder(uploaded.folder);
 
         // Insert into vendor_gallery
         const addRes = await fetch('/api/admin/media', {
@@ -124,21 +133,22 @@ export default function GalleryManager({
             business_id: businessId,
             unit_id: unitId,
             section_id: sectionId,
-            url,
+            url: uploaded.url,
+            media_data: { storageKey: uploaded.key },
             placement: 'carousel',
             is_hero: items.length === 0 && newItems.length === 0 ? 1 : 0,
           }),
         });
 
-        if (!addRes.ok) throw new Error(`تعذر حفظ الصورة في المعرض`);
+        if (!addRes.ok) throw new Error('تعذر حفظ الصورة في المعرض');
         const added = (await addRes.json()) as { id: string; approval_status: string };
 
         newItems.push({
           id: added.id,
-          url,
+          url: uploaded.url,
           caption: null,
           caption_ar: null,
-          media_data: null,
+          media_data: { storageKey: uploaded.key },
           group_key: null,
           field_key: null,
           field_section_id: null,
@@ -270,19 +280,24 @@ export default function GalleryManager({
     }
   };
 
-  // ── Caption ──
-  const setCaption = async (id: string, caption: string, caption_ar: string) => {
+  // ── Caption & per-slide staging media_data ──
+  const saveSlideEdits = async (
+    id: string,
+    caption: string,
+    caption_ar: string,
+    media_data: Record<string, unknown>,
+  ) => {
     try {
       const response = await fetch('/api/admin/media', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, caption, caption_ar }),
+        body: JSON.stringify({ id, caption, caption_ar, media_data }),
       });
-      if (!response.ok) throw new Error('تعذر حفظ الوصف.');
-      onUpdate(items.map((i) => (i.id === id ? { ...i, caption, caption_ar } : i)));
+      if (!response.ok) throw new Error('تعذر حفظ تعديلات الشريحة.');
+      onUpdate(items.map((i) => (i.id === id ? { ...i, caption, caption_ar, media_data } : i)));
       setError(null);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'تعذر حفظ الوصف.');
+      setError(reason instanceof Error ? reason.message : 'تعذر حفظ تعديلات الشريحة.');
     }
   };
 
@@ -333,19 +348,32 @@ export default function GalleryManager({
   const previewSlides: Slide[] = useMemo(() => {
     return items
       .filter((i) => i.placement === 'carousel' || i.placement === 'both' || i.is_hero === 1)
-      .map((item) => ({
-        id: item.id,
-        mediaType: (item.media_type as 'image' | 'youtube' | 'video' | 'embed') || 'image',
-        url: item.url,
-        videoId: item.video_id,
-        title: item.caption_ar || item.caption || (item.media_type === 'youtube' ? 'فيديو مراجعة يوتيوب' : 'معرض السيارة'),
-        eyebrow: item.is_hero === 1 ? '🌟 Cover Slide' : '',
-        fieldKey: item.field_key || '',
-        fieldSectionId: item.field_section_id || sectionId,
-        note: null,
-        isHero: item.is_hero ?? 0,
-        placeholder: false,
-      }));
+      .map((item) => {
+        const md = (item.media_data ?? {}) as Record<string, unknown>;
+        return {
+          id: item.id,
+          mediaType: (item.media_type as 'image' | 'youtube' | 'video' | 'embed') || 'image',
+          url: item.url,
+          videoId: item.video_id,
+          title: item.caption_ar || item.caption || (item.media_type === 'youtube' ? 'فيديو مراجعة يوتيوب' : 'معرض السيارة'),
+          eyebrow: item.is_hero === 1 ? '🌟 Cover Slide' : '',
+          fieldKey: item.field_key || '',
+          fieldSectionId: item.field_section_id || sectionId,
+          note: null,
+          isHero: item.is_hero ?? 0,
+          placeholder: false,
+          animation: md.animation as Slide['animation'],
+          imageFit: md.imageFit as Slide['imageFit'],
+          imagePosition: md.imagePosition as Slide['imagePosition'],
+          captionBg: md.captionBg as Slide['captionBg'],
+          overlayOpacity: typeof md.overlayOpacity === 'number' ? md.overlayOpacity : undefined,
+          holdMs: typeof md.holdMs === 'number' ? md.holdMs : undefined,
+          ctaText: typeof md.ctaText === 'string' ? md.ctaText : undefined,
+          ctaLink: typeof md.ctaLink === 'string' ? md.ctaLink : undefined,
+          startTime: typeof md.startTime === 'number' ? md.startTime : undefined,
+          endTime: typeof md.endTime === 'number' ? md.endTime : undefined,
+        };
+      });
   }, [items, sectionId]);
 
   return (
@@ -365,11 +393,22 @@ export default function GalleryManager({
             <span>استوديو الكاروسيل والوسائط المتطور</span>
           </h2>
           <p className="text-xs opacity-60 mt-0.5">
-            تحكم كامل في شرائح الكاروسيل، التقاط صور من الكاميرا، رفع ملفات الجهاز، وتضمين مقاطع اليوتيوب.
+            تحكم كامل في نمط وشرائح الكاروسيل، رفع الصور من الجهاز مع تجهيز المسار تلقائياً، وتضمين مقاطع اليوتيوب.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowStageConfig((p) => !p)}
+            className={`text-xs px-3.5 py-2 rounded-xl font-bold flex items-center gap-1.5 transition ${
+              showStageConfig
+                ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 shadow'
+                : 'bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15'
+            }`}
+          >
+            <span>⚙️ إعدادات نمط الكاروسيل</span>
+          </button>
           {previewSlides.length > 0 && (
             <button
               type="button"
@@ -386,13 +425,116 @@ export default function GalleryManager({
         </div>
       </div>
 
+      {/* ── Section Carousel Presentation & Timing Settings ── */}
+      {showStageConfig && (
+        <div className="p-4 rounded-2xl border border-black/10 dark:border-white/15 bg-black/[.02] dark:bg-white/[.03] space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold">🎨 إعدادات كاروسيل هذا القسم</h3>
+              <p className="text-[11px] opacity-60">اختر شكل الكاروسيل وسرعة العرض لهذه الصفحة مباشرة.</p>
+            </div>
+            {stageNotice && <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{stageNotice}</span>}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div>
+              <label className="block font-bold opacity-70 mb-1">نمط الكاروسيل:</label>
+              <select
+                value={stageConfig.carouselType}
+                onChange={(e) => setStageConfig((c) => ({
+                  ...c,
+                  carouselType: e.target.value as SectionCarouselConfig['carouselType'],
+                }))}
+                className="w-full rounded-xl border border-black/15 dark:border-white/20 bg-white dark:bg-neutral-900 p-2"
+              >
+                <option value="cinematic">سينمائي (Cinematic)</option>
+                <option value="modern_split">مسرح مقسم (Modern Split)</option>
+                <option value="card_stage">بطاقات بارزة (3D Card Stage)</option>
+                <option value="filmstrip">شريط مصغرات (Filmstrip)</option>
+                <option value="fade_minimal">تلاشي ناعم (Fade Minimal)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-bold opacity-70 mb-1">نسبة الأبعاد:</label>
+              <select
+                value={stageConfig.aspect}
+                onChange={(e) => setStageConfig((c) => ({ ...c, aspect: e.target.value }))}
+                className="w-full rounded-xl border border-black/15 dark:border-white/20 bg-white dark:bg-neutral-900 p-2"
+              >
+                <option value="21 / 9">21:9 — بانورامي</option>
+                <option value="16 / 9">16:9 — عريض</option>
+                <option value="4 / 3">4:3 — قياسي</option>
+                <option value="4 / 5">4:5 — عمودي</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-bold opacity-70 mb-1">المدة بين الشرائح ({Math.round(stageConfig.interval / 1000)} ث):</label>
+              <input
+                type="range"
+                min={3000}
+                max={15000}
+                step={500}
+                value={stageConfig.interval}
+                onChange={(e) => setStageConfig((c) => ({ ...c, interval: Number(e.target.value) }))}
+                className="w-full accent-red-600 mt-2"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-black/10 dark:border-white/10 text-xs">
+            <div className="flex flex-wrap gap-4">
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={stageConfig.autoPlay}
+                  onChange={(e) => setStageConfig((c) => ({ ...c, autoPlay: e.target.checked }))}
+                />
+                <span>تشغيل تلقائي</span>
+              </label>
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={stageConfig.showArrows}
+                  onChange={(e) => setStageConfig((c) => ({ ...c, showArrows: e.target.checked }))}
+                />
+                <span>الأسهم</span>
+              </label>
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={stageConfig.showIndicators}
+                  onChange={(e) => setStageConfig((c) => ({ ...c, showIndicators: e.target.checked }))}
+                />
+                <span>المؤشرات</span>
+              </label>
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={stageConfig.showProgress}
+                  onChange={(e) => setStageConfig((c) => ({ ...c, showProgress: e.target.checked }))}
+                />
+                <span>شريط الوقت</span>
+              </label>
+            </div>
+            <button
+              type="button"
+              onClick={() => void saveStageConfig()}
+              disabled={savingStage}
+              className="px-4 py-1.5 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 disabled:opacity-50"
+            >
+              {savingStage ? 'جاري الحفظ...' : 'حفظ إعدادات الكاروسيل'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ── Live Carousel Preview Container ── */}
       {showLivePreview && previewSlides.length > 0 && (
         <div className="p-4 rounded-2xl border-2 border-red-500/40 bg-black text-white shadow-2xl space-y-2">
           <div className="flex items-center justify-between text-xs font-bold px-2">
             <span className="text-red-400 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
-              معاينة حية مباشرة كما تظهر للجمهور في الميني سايت
+              معاينة حية مباشرة كما تظهر للجمهور في الميني سايت ({stageConfig.carouselType})
             </span>
             <span className="opacity-50">{previewSlides.length} شرائح في الكاروسيل</span>
           </div>
@@ -402,14 +544,14 @@ export default function GalleryManager({
               locale="ar"
               label="معاينة حية للكاروسيل"
               defaults={{
-                carouselType: 'cinematic',
-                aspect: '21 / 9',
-                interval: 6000,
+                carouselType: stageConfig.carouselType,
+                aspect: stageConfig.aspect,
+                interval: stageConfig.interval,
                 transition: 700,
-                autoPlay: true,
-                showArrows: true,
-                showIndicators: true,
-                showProgress: true,
+                autoPlay: stageConfig.autoPlay,
+                showArrows: stageConfig.showArrows,
+                showIndicators: stageConfig.showIndicators,
+                showProgress: stageConfig.showProgress,
               }}
             />
           </div>
@@ -458,6 +600,12 @@ export default function GalleryManager({
           {uploadProgress && (
             <div className="text-xs font-bold text-red-600 dark:text-red-400 animate-pulse">
               {uploadProgress}
+            </div>
+          )}
+
+          {lastUploadedFolder && !uploadProgress && (
+            <div className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400" dir="ltr">
+              ✓ Saved to server folder: {lastUploadedFolder}
             </div>
           )}
 
@@ -600,7 +748,7 @@ export default function GalleryManager({
                       item={item}
                       fields={fields}
                       permissions={permissions}
-                      onSave={(caption, captionAr) => setCaption(item.id, caption, captionAr)}
+                      onSave={(caption, captionAr, mediaData) => saveSlideEdits(item.id, caption, captionAr, mediaData)}
                       onPlacement={(p) => setPlacement(item.id, p)}
                       onClose={() => setEditingId(null)}
                     />
@@ -689,12 +837,71 @@ function InlineEditor({
   item: StudioGalleryItem;
   fields: StudioField[];
   permissions: ContentPermissions;
-  onSave: (caption: string, captionAr: string) => void;
+  onSave: (caption: string, captionAr: string, mediaData: Record<string, unknown>) => void;
   onPlacement: (p: string) => void;
   onClose: () => void;
 }) {
+  const existingMd = (item.media_data ?? {}) as Record<string, unknown>;
   const [caption, setCap] = useState(item.caption ?? '');
   const [captionAr, setCapAr] = useState(item.caption_ar ?? '');
+  const [animation, setAnimation] = useState<string>(
+    typeof existingMd.animation === 'string' ? existingMd.animation : 'kenburns',
+  );
+  const [imageFit, setImageFit] = useState<string>(
+    typeof existingMd.imageFit === 'string' ? existingMd.imageFit : 'cover',
+  );
+  const [imagePosition, setImagePosition] = useState<string>(
+    typeof existingMd.imagePosition === 'string' ? existingMd.imagePosition : 'center',
+  );
+  const [captionBg, setCaptionBg] = useState<string>(
+    typeof existingMd.captionBg === 'string' ? existingMd.captionBg : 'transparent',
+  );
+  const [holdSec, setHoldSec] = useState<string>(
+    typeof existingMd.holdMs === 'number' ? String(Math.round(existingMd.holdMs / 1000)) : '',
+  );
+  const [overlayOpacity, setOverlayOpacity] = useState<number>(
+    typeof existingMd.overlayOpacity === 'number' ? existingMd.overlayOpacity : 0.58,
+  );
+  const [ctaText, setCtaText] = useState<string>(
+    typeof existingMd.ctaText === 'string' ? existingMd.ctaText : '',
+  );
+  const [ctaLink, setCtaLink] = useState<string>(
+    typeof existingMd.ctaLink === 'string' ? existingMd.ctaLink : '',
+  );
+  const [startTime, setStartTime] = useState<string>(
+    typeof existingMd.startTime === 'number' ? String(existingMd.startTime) : '',
+  );
+  const [endTime, setEndTime] = useState<string>(
+    typeof existingMd.endTime === 'number' ? String(existingMd.endTime) : '',
+  );
+
+  const buildUpdatedMediaData = (): Record<string, unknown> => {
+    const next: Record<string, unknown> = {
+      ...existingMd,
+      animation,
+      imageFit,
+      imagePosition,
+      captionBg,
+      overlayOpacity,
+    };
+    const parsedHold = parseFloat(holdSec);
+    if (Number.isFinite(parsedHold) && parsedHold >= 2) {
+      next.holdMs = Math.min(60000, Math.round(parsedHold * 1000));
+    } else {
+      delete next.holdMs;
+    }
+    if (ctaText.trim()) next.ctaText = ctaText.trim();
+    else delete next.ctaText;
+    if (ctaLink.trim()) next.ctaLink = ctaLink.trim();
+    else delete next.ctaLink;
+    const st = parseFloat(startTime);
+    if (Number.isFinite(st) && st >= 0) next.startTime = Math.round(st);
+    else delete next.startTime;
+    const et = parseFloat(endTime);
+    if (Number.isFinite(et) && et > 0) next.endTime = Math.round(et);
+    else delete next.endTime;
+    return next;
+  };
 
   return (
     <div className="space-y-3 mt-2 p-3.5 rounded-xl bg-black/[.03] dark:bg-white/5 border border-black/10 dark:border-white/10">
@@ -719,6 +926,127 @@ function InlineEditor({
             className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-black/15 dark:border-white/20 bg-white dark:bg-neutral-900 focus:outline-none"
           />
         </div>
+      </div>
+
+      {/* Per-slide Motion, Framing & Overlay */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+        <div>
+          <label className="text-[10px] font-bold opacity-60 block mb-1">الحركة:</label>
+          <select
+            value={animation}
+            onChange={(e) => setAnimation(e.target.value)}
+            className="w-full px-2 py-1 rounded-lg border border-black/15 dark:border-white/20 bg-white dark:bg-neutral-900"
+          >
+            <option value="kenburns">Ken Burns</option>
+            <option value="fade">Fade</option>
+            <option value="zoom">Zoom</option>
+            <option value="slide">Slide</option>
+          </select>
+        </div>
+        <div>
+          <label className="text-[10px] font-bold opacity-60 block mb-1">احتواء الصورة:</label>
+          <select
+            value={imageFit}
+            onChange={(e) => setImageFit(e.target.value)}
+            className="w-full px-2 py-1 rounded-lg border border-black/15 dark:border-white/20 bg-white dark:bg-neutral-900"
+          >
+            <option value="cover">Cover</option>
+            <option value="contain">Contain</option>
+          </select>
+        </div>
+        <div>
+          <label className="text-[10px] font-bold opacity-60 block mb-1">الموضع:</label>
+          <select
+            value={imagePosition}
+            onChange={(e) => setImagePosition(e.target.value)}
+            className="w-full px-2 py-1 rounded-lg border border-black/15 dark:border-white/20 bg-white dark:bg-neutral-900"
+          >
+            <option value="center">Center</option>
+            <option value="top">Top</option>
+            <option value="bottom">Bottom</option>
+          </select>
+        </div>
+        <div>
+          <label className="text-[10px] font-bold opacity-60 block mb-1">مدة الشريحة (ث):</label>
+          <input
+            type="number"
+            min={2}
+            max={60}
+            value={holdSec}
+            onChange={(e) => setHoldSec(e.target.value)}
+            placeholder="افتراضي"
+            className="w-full px-2 py-1 rounded-lg border border-black/15 dark:border-white/20 bg-white dark:bg-neutral-900"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+        <div>
+          <label className="text-[10px] font-bold opacity-60 block mb-1">خلفية النص:</label>
+          <select
+            value={captionBg}
+            onChange={(e) => setCaptionBg(e.target.value)}
+            className="w-full px-2 py-1 rounded-lg border border-black/15 dark:border-white/20 bg-white dark:bg-neutral-900"
+          >
+            <option value="transparent">شفاف</option>
+            <option value="glass">زجاجي (Glass)</option>
+            <option value="solid">داكن (Solid)</option>
+          </select>
+        </div>
+        <div>
+          <label className="text-[10px] font-bold opacity-60 block mb-1">نص الزر (CTA):</label>
+          <input
+            value={ctaText}
+            onChange={(e) => setCtaText(e.target.value)}
+            placeholder="مثال: استكشف الفئة"
+            className="w-full px-2 py-1 rounded-lg border border-black/15 dark:border-white/20 bg-white dark:bg-neutral-900"
+          />
+        </div>
+        <div>
+          <label className="text-[10px] font-bold opacity-60 block mb-1">رابط الزر (URL):</label>
+          <input
+            value={ctaLink}
+            onChange={(e) => setCtaLink(e.target.value)}
+            placeholder="/cars أو /model"
+            dir="ltr"
+            className="w-full px-2 py-1 rounded-lg border border-black/15 dark:border-white/20 bg-white dark:bg-neutral-900"
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-4 text-[11px]">
+        <label className="flex items-center gap-2">
+          <span className="font-bold opacity-60">التعتيم ({Math.round(overlayOpacity * 100)}%):</span>
+          <input
+            type="range"
+            min={0}
+            max={0.9}
+            step={0.05}
+            value={overlayOpacity}
+            onChange={(e) => setOverlayOpacity(Number(e.target.value))}
+            className="accent-red-600"
+          />
+        </label>
+        {item.media_type === 'youtube' && (
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              min={0}
+              value={startTime}
+              onChange={(e) => setStartTime(e.target.value)}
+              placeholder="بداية (ث)"
+              className="w-20 px-2 py-1 rounded-lg border border-black/15 dark:border-white/20 bg-white dark:bg-neutral-900"
+            />
+            <input
+              type="number"
+              min={1}
+              value={endTime}
+              onChange={(e) => setEndTime(e.target.value)}
+              placeholder="نهاية (ث)"
+              className="w-20 px-2 py-1 rounded-lg border border-black/15 dark:border-white/20 bg-white dark:bg-neutral-900"
+            />
+          </div>
+        )}
       </div>
 
       <div className="flex gap-2 items-center flex-wrap">
@@ -754,7 +1082,7 @@ function InlineEditor({
         <button
           type="button"
           onClick={() => {
-            onSave(caption, captionAr);
+            onSave(caption, captionAr, buildUpdatedMediaData());
             onClose();
           }}
           className="text-xs px-4 py-1.5 bg-red-600 text-white rounded-lg font-bold hover:bg-red-700 transition"

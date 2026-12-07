@@ -4,11 +4,12 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { localePath, localeDir, type SiteLocale } from '@/lib/site-locale';
 import type { FeaturedItem } from '@/lib/minisite';
-import type { PortalPageContent } from '@/lib/portal-site';
+import type { PlatformNewsItem, PortalCarouselSlide, PortalPageContent } from '@/lib/portal-site';
 import type { MarketInsightsData } from '@/lib/market-insights';
 import { egyptMarketStatusLabel, originRegionLabel } from '@/lib/unit-terms';
 import MarketInsights from '@/components/MarketInsights';
 import GalleryCarousel from '@/components/GalleryCarousel';
+import { PlatformNewsRibbon } from '@/components/PlatformAnnouncements';
 import type { Slide } from '@/lib/minisite';
 import { extractYouTubeVideoId } from '@/lib/youtube';
 import {
@@ -22,12 +23,16 @@ export default function HomeListing({
   items,
   content,
   marketInsights,
+  autoNewsSlides = [],
+  autoNewsRibbon = [],
   preview = false,
 }: {
   locale: SiteLocale;
   items: FeaturedItem[];
   content: PortalPageContent;
   marketInsights: MarketInsightsData;
+  autoNewsSlides?: PortalCarouselSlide[];
+  autoNewsRibbon?: PlatformNewsItem[];
   preview?: boolean;
 }) {
   const isAr = locale === 'ar';
@@ -42,38 +47,64 @@ export default function HomeListing({
   );
   const showrooms = items.filter((item) => item.type_id !== 'vehicle_brand');
   const copy = content[locale];
-  const portalCarouselSlides: Slide[] = content.carouselSlides.map((slide, index) => {
-    const title = (isAr ? slide.title_ar : slide.title_en) || 'AutoFyon';
-    const caption = (isAr ? slide.caption_ar : slide.caption_en) ?? null;
+  const manualCarouselSlides = content.carouselSlides.filter((slide) => slide.active !== false);
+  const combinedPortalSlides = [...manualCarouselSlides];
+  const seenSlideIds = new Set(combinedPortalSlides.map((s) => s.id));
+  for (const autoSlide of autoNewsSlides) {
+    if (!seenSlideIds.has(autoSlide.id)) {
+      combinedPortalSlides.push(autoSlide);
+      seenSlideIds.add(autoSlide.id);
+    }
+  }
 
-    return {
-      id: slide.id,
-      mediaType: slide.media_type,
-      videoId: slide.media_type === 'youtube' ? extractYouTubeVideoId(slide.url) : null,
-      url: slide.url,
-      fieldKey: `portal_slide_${index}`,
-      fieldSectionId: 'portal_hero',
-      eyebrow: (isAr ? slide.badge_ar : slide.badge_en) || (isAr ? 'عرض ترويجي مميز' : 'Featured offer'),
-      title,
-      note: caption,
-      caption,
-      imageAlt: title,
-      isHero: index === 0 ? 1 : 0,
-      placeholder: false,
-      startTime: slide.startTime,
-      endTime: slide.endTime,
-      ctaText: (isAr ? slide.cta_text_ar : slide.cta_text_en) ?? null,
-      ctaLink: slide.cta_link ?? null,
-      animation: 'kenburns',
-      imageFit: 'cover',
-      imagePosition: 'center',
-      watermark: 'AutoFyon · autofyon.com',
-    };
-  });
+  const combinedNewsRibbon: PlatformNewsItem[] = [...content.newsRibbon];
+  const seenRibbonLinks = new Set(combinedNewsRibbon.map((n) => n.linkUrl));
+  for (const autoItem of autoNewsRibbon) {
+    if (!seenRibbonLinks.has(autoItem.linkUrl)) {
+      combinedNewsRibbon.push(autoItem);
+      seenRibbonLinks.add(autoItem.linkUrl);
+    }
+  }
+
+  const portalCarouselSlides: Slide[] = combinedPortalSlides.map((slide, index) => {
+      const title = (isAr ? slide.title_ar : slide.title_en) || 'AutoFyon';
+      const caption = (isAr ? slide.caption_ar : slide.caption_en) ?? null;
+
+      return {
+        id: slide.id,
+        mediaType: slide.media_type,
+        videoId: slide.media_type === 'youtube' ? extractYouTubeVideoId(slide.url) : null,
+        url: slide.url,
+        fieldKey: `portal_slide_${index}`,
+        fieldSectionId: 'portal_hero',
+        eyebrow: (isAr ? slide.badge_ar : slide.badge_en) || (isAr ? 'عرض ترويجي مميز' : 'Featured offer'),
+        title,
+        note: caption,
+        caption,
+        imageAlt: title,
+        isHero: index === 0 ? 1 : 0,
+        placeholder: false,
+        startTime: slide.startTime,
+        endTime: slide.endTime,
+        ctaText: (isAr ? slide.cta_text_ar : slide.cta_text_en) ?? null,
+        ctaLink: slide.cta_link ?? null,
+        animation: slide.animation ?? 'kenburns',
+        imageFit: slide.imageFit ?? 'cover',
+        imagePosition: slide.imagePosition ?? 'center',
+        overlayOpacity: slide.overlayOpacity,
+        captionBg: slide.captionBg,
+        displayMode: slide.displayMode,
+        holdMs: slide.holdMs,
+        watermark: slide.watermark ?? content.carouselSettings?.watermark ?? 'AutoFyon · autofyon.com',
+      };
+    });
 
   return (
     <main dir={localeDir(locale)} lang={locale} style={{ backgroundColor: content.backgroundColor, '--portal-accent': content.accentColor } as React.CSSProperties} className="min-h-screen bg-[#07090c] text-[#f0f4f8] selection:bg-[#c4a265] selection:text-black font-['Cairo',sans-serif]">
       {preview ? <div className="sticky top-0 z-50 bg-amber-300 px-4 py-2 text-center text-sm font-bold text-black">Admin draft preview — this version is not live</div> : null}
+      {combinedNewsRibbon.length ? (
+        <PlatformNewsRibbon items={combinedNewsRibbon} locale={locale} />
+      ) : null}
       {/* ════════════════════════════════════════════════════════════
           1. LUXURY HERO SECTION
       ════════════════════════════════════════════════════════════ */}
@@ -90,10 +121,15 @@ export default function HomeListing({
               label={isAr ? 'عروض أوتوفيون المميزة' : 'AutoFyon featured offers'}
               defaults={{
                 carouselType: content.carouselType,
-                aspect: '21 / 9',
-                interval: 8000,
+                aspect: content.carouselSettings?.aspect ?? '21 / 9',
+                interval: content.carouselSettings?.interval ?? 8000,
+                transition: content.carouselSettings?.transition ?? 650,
                 accent: content.accentColor,
-                autoPlay: true,
+                autoPlay: content.carouselSettings?.autoPlay ?? true,
+                showArrows: content.carouselSettings?.showArrows ?? true,
+                showIndicators: content.carouselSettings?.showIndicators ?? true,
+                showProgress: content.carouselSettings?.showProgress ?? true,
+                watermark: content.carouselSettings?.watermark ?? 'AutoFyon · autofyon.com',
               }}
             />
           </div>

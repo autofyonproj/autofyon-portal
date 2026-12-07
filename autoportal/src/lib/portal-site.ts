@@ -19,10 +19,24 @@ export type CarouselPresentationType =
   | 'filmstrip'
   | 'fade_minimal';
 
+export type CarouselSlideAnimation = 'kenburns' | 'fade' | 'zoom' | 'slide';
+
+export interface PortalCarouselSettings {
+  autoPlay: boolean;
+  interval: number;
+  transition: number;
+  aspect: '21 / 9' | '16 / 9' | '4 / 3' | '4 / 5';
+  showArrows: boolean;
+  showIndicators: boolean;
+  showProgress: boolean;
+  watermark?: string;
+}
+
 export interface PortalCarouselSlide {
   id: string;
   media_type: 'image' | 'youtube' | 'video' | 'embed';
   url: string;
+  storageKey?: string;
   title_ar: string;
   title_en: string;
   caption_ar?: string;
@@ -34,6 +48,15 @@ export interface PortalCarouselSlide {
   cta_link?: string;
   startTime?: number;
   endTime?: number;
+  animation?: CarouselSlideAnimation;
+  imageFit?: 'cover' | 'contain';
+  imagePosition?: 'center' | 'top' | 'bottom';
+  overlayOpacity?: number;
+  captionBg?: 'glass' | 'solid' | 'transparent';
+  displayMode?: 'media' | 'text_only';
+  holdMs?: number;
+  watermark?: string;
+  active?: boolean;
 }
 
 export interface PlatformAd {
@@ -51,10 +74,29 @@ export interface PlatformNewsItem {
   linkUrl: string;
 }
 
+export interface AutoNewsSettings {
+  includeBlogCarouselSlides: boolean;
+  includeMarketPulseSlides: boolean;
+  autoSyncNewsRibbon: boolean;
+  defaultNewsBackgroundUrl: string;
+  defaultNewsBackgroundKey?: string;
+  maxAutoSlides: number;
+  keywords: string[];
+  lookbackDays: number;
+  rssFeedUrls: string[];
+  enableExternalNewsFetch: boolean;
+  autoQueueStatus: 'draft' | 'scheduled' | 'published';
+  scheduleSpacingHours: number;
+  featureHarvestedInCarousel: boolean;
+  lastRefreshedAt?: string;
+}
+
 export interface PortalPageContent {
   accentColor: string;
   backgroundColor: string;
   carouselType: CarouselPresentationType;
+  carouselSettings: PortalCarouselSettings;
+  autoNewsSettings: AutoNewsSettings;
   carouselSlides: PortalCarouselSlide[];
   platformAds: PlatformAd[];
   newsRibbon: PlatformNewsItem[];
@@ -133,6 +175,30 @@ const DEFAULTS: PortalPageContent = {
   accentColor: '#c4a265',
   backgroundColor: '#07090c',
   carouselType: 'cinematic',
+  carouselSettings: {
+    autoPlay: true,
+    interval: 8000,
+    transition: 650,
+    aspect: '21 / 9',
+    showArrows: true,
+    showIndicators: true,
+    showProgress: true,
+    watermark: 'AutoFyon · autofyon.com',
+  },
+  autoNewsSettings: {
+    includeBlogCarouselSlides: true,
+    includeMarketPulseSlides: true,
+    autoSyncNewsRibbon: true,
+    defaultNewsBackgroundUrl: '/images/market-news-egypt.svg',
+    maxAutoSlides: 4,
+    keywords: ['BYD', 'Zeekr', 'EREV', 'Chery', 'MG', 'أسعار السيارات'],
+    lookbackDays: 14,
+    rssFeedUrls: [],
+    enableExternalNewsFetch: true,
+    autoQueueStatus: 'scheduled',
+    scheduleSpacingHours: 6,
+    featureHarvestedInCarousel: true,
+  },
   carouselSlides: DEFAULT_SLIDES,
   platformAds: [],
   newsRibbon: [],
@@ -205,16 +271,104 @@ function normalizeContent(value: unknown): PortalPageContent {
     result.carouselType = raw.carouselType as CarouselPresentationType;
   }
 
+  if (isRecord(raw.carouselSettings)) {
+    const cs = raw.carouselSettings;
+    if (typeof cs.autoPlay === 'boolean') result.carouselSettings.autoPlay = cs.autoPlay;
+    if (typeof cs.interval === 'number' && Number.isFinite(cs.interval)) {
+      result.carouselSettings.interval = Math.min(30000, Math.max(2000, Math.round(cs.interval)));
+    }
+    if (typeof cs.transition === 'number' && Number.isFinite(cs.transition)) {
+      result.carouselSettings.transition = Math.min(2000, Math.max(150, Math.round(cs.transition)));
+    }
+    if (cs.aspect === '21 / 9' || cs.aspect === '16 / 9' || cs.aspect === '4 / 3' || cs.aspect === '4 / 5') {
+      result.carouselSettings.aspect = cs.aspect;
+    }
+    if (typeof cs.showArrows === 'boolean') result.carouselSettings.showArrows = cs.showArrows;
+    if (typeof cs.showIndicators === 'boolean') result.carouselSettings.showIndicators = cs.showIndicators;
+    if (typeof cs.showProgress === 'boolean') result.carouselSettings.showProgress = cs.showProgress;
+    if (typeof cs.watermark === 'string') result.carouselSettings.watermark = cs.watermark.trim().slice(0, 80);
+  }
+
+  if (isRecord(raw.autoNewsSettings)) {
+    const ans = raw.autoNewsSettings;
+    if (typeof ans.includeBlogCarouselSlides === 'boolean') {
+      result.autoNewsSettings.includeBlogCarouselSlides = ans.includeBlogCarouselSlides;
+    }
+    if (typeof ans.includeMarketPulseSlides === 'boolean') {
+      result.autoNewsSettings.includeMarketPulseSlides = ans.includeMarketPulseSlides;
+    }
+    if (typeof ans.autoSyncNewsRibbon === 'boolean') {
+      result.autoNewsSettings.autoSyncNewsRibbon = ans.autoSyncNewsRibbon;
+    }
+    if (typeof ans.defaultNewsBackgroundUrl === 'string' && safeLink(ans.defaultNewsBackgroundUrl)) {
+      result.autoNewsSettings.defaultNewsBackgroundUrl = safeLink(ans.defaultNewsBackgroundUrl);
+    }
+    if (typeof ans.defaultNewsBackgroundKey === 'string' && ans.defaultNewsBackgroundKey.trim()) {
+      result.autoNewsSettings.defaultNewsBackgroundKey = ans.defaultNewsBackgroundKey.trim().slice(0, 300);
+    }
+    if (typeof ans.maxAutoSlides === 'number' && Number.isFinite(ans.maxAutoSlides)) {
+      result.autoNewsSettings.maxAutoSlides = Math.min(10, Math.max(1, Math.round(ans.maxAutoSlides)));
+    }
+    if (Array.isArray(ans.keywords)) {
+      result.autoNewsSettings.keywords = [...new Set(
+        ans.keywords
+          .filter((k): k is string => typeof k === 'string')
+          .map((k) => k.trim().slice(0, 80))
+          .filter(Boolean),
+      )].slice(0, 30);
+    }
+    if (typeof ans.lookbackDays === 'number' && Number.isFinite(ans.lookbackDays)) {
+      result.autoNewsSettings.lookbackDays = Math.min(90, Math.max(1, Math.round(ans.lookbackDays)));
+    }
+    if (Array.isArray(ans.rssFeedUrls)) {
+      result.autoNewsSettings.rssFeedUrls = [...new Set(
+        ans.rssFeedUrls
+          .filter((u): u is string => typeof u === 'string')
+          .map((u) => {
+            try {
+              const parsed = new URL(u.trim());
+              return parsed.protocol === 'https:' ? parsed.toString() : '';
+            } catch {
+              return '';
+            }
+          })
+          .filter(Boolean),
+      )].slice(0, 10);
+    }
+    if (typeof ans.enableExternalNewsFetch === 'boolean') {
+      result.autoNewsSettings.enableExternalNewsFetch = ans.enableExternalNewsFetch;
+    }
+    if (ans.autoQueueStatus === 'draft' || ans.autoQueueStatus === 'scheduled' || ans.autoQueueStatus === 'published') {
+      result.autoNewsSettings.autoQueueStatus = ans.autoQueueStatus;
+    }
+    if (typeof ans.scheduleSpacingHours === 'number' && Number.isFinite(ans.scheduleSpacingHours)) {
+      result.autoNewsSettings.scheduleSpacingHours = Math.min(72, Math.max(1, Math.round(ans.scheduleSpacingHours)));
+    }
+    if (typeof ans.featureHarvestedInCarousel === 'boolean') {
+      result.autoNewsSettings.featureHarvestedInCarousel = ans.featureHarvestedInCarousel;
+    }
+    if (typeof ans.lastRefreshedAt === 'string' && ans.lastRefreshedAt.trim()) {
+      result.autoNewsSettings.lastRefreshedAt = ans.lastRefreshedAt.trim().slice(0, 64);
+    }
+  }
+
   if (Array.isArray(raw.carouselSlides) && raw.carouselSlides.length > 0) {
     const validSlides: PortalCarouselSlide[] = [];
     for (const s of raw.carouselSlides) {
       if (isRecord(s) && typeof s.url === 'string' && s.url.trim().length > 0) {
+        const rawUrl = s.url.trim();
+        const isSafeUrl =
+          (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) ||
+          rawUrl.startsWith('data:image/') ||
+          /^https?:\/\//i.test(rawUrl);
+        if (!isSafeUrl) continue;
         validSlides.push({
           id: typeof s.id === 'string' && s.id ? s.id : `slide-${Math.random().toString(36).slice(2, 9)}`,
           media_type: s.media_type === 'youtube' || s.media_type === 'video' || s.media_type === 'embed'
             ? s.media_type
             : 'image',
-          url: s.url.trim(),
+          url: rawUrl,
+          storageKey: typeof s.storageKey === 'string' && s.storageKey.trim() ? s.storageKey.trim() : undefined,
           title_ar: typeof s.title_ar === 'string' ? s.title_ar : '',
           title_en: typeof s.title_en === 'string' ? s.title_en : '',
           caption_ar: typeof s.caption_ar === 'string' ? s.caption_ar : undefined,
@@ -226,6 +380,30 @@ function normalizeContent(value: unknown): PortalPageContent {
           cta_link: typeof s.cta_link === 'string' ? s.cta_link : undefined,
           startTime: typeof s.startTime === 'number' ? s.startTime : undefined,
           endTime: typeof s.endTime === 'number' ? s.endTime : undefined,
+          animation:
+            s.animation === 'kenburns' || s.animation === 'fade' || s.animation === 'zoom' || s.animation === 'slide'
+              ? s.animation
+              : undefined,
+          imageFit: s.imageFit === 'contain' || s.imageFit === 'cover' ? s.imageFit : undefined,
+          imagePosition:
+            s.imagePosition === 'top' || s.imagePosition === 'bottom' || s.imagePosition === 'center'
+              ? s.imagePosition
+              : undefined,
+          overlayOpacity:
+            typeof s.overlayOpacity === 'number' && Number.isFinite(s.overlayOpacity)
+              ? Math.min(1, Math.max(0, s.overlayOpacity))
+              : undefined,
+          captionBg:
+            s.captionBg === 'glass' || s.captionBg === 'solid' || s.captionBg === 'transparent'
+              ? s.captionBg
+              : undefined,
+          displayMode: s.displayMode === 'text_only' || s.displayMode === 'media' ? s.displayMode : undefined,
+          holdMs:
+            typeof s.holdMs === 'number' && Number.isFinite(s.holdMs)
+              ? Math.min(60000, Math.max(1500, Math.round(s.holdMs)))
+              : undefined,
+          watermark: typeof s.watermark === 'string' ? s.watermark.trim().slice(0, 80) : undefined,
+          active: typeof s.active === 'boolean' ? s.active : true,
         });
       }
     }

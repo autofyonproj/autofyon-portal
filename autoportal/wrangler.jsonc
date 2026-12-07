@@ -15,12 +15,12 @@
       "database_id": "857337f7-3880-4111-b51f-c6f1fdb95550"
     }
   ],
-  // "r2_buckets": [
-  //   {
-  //     "binding": "CRM_DOCUMENTS",
-  //     "bucket_name": "autofyon-crm-documents"
-  //   }
-  // ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "autoportal-media"
+    }
+  ],
   "routes": [
     { "pattern": "autofyon.com/*",      "zone_name": "autofyon.com" },
     { "pattern": "www.autofyon.com/*",  "zone_name": "autofyon.com" }

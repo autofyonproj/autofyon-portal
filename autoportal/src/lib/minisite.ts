@@ -165,6 +165,8 @@ export type SlideMedia = {
   /** Ken Burns needs 20s, a spec slide does not; both are authored choices. */
   animation?: 'kenburns' | 'fade' | 'zoom' | 'slide';
   transition?: number;
+  /** Per-slide hold time in milliseconds before auto-advancing. */
+  holdMs?: number;
   /** 0..1 scrim strength over the media. */
   overlayOpacity?: number;
   imageFit?: 'cover' | 'contain';
@@ -671,6 +673,7 @@ function readStage(raw: string | null): SlideStage {
   const overlay = typeof o.overlayOpacity === 'number' ? o.overlayOpacity : undefined;
   if (overlay !== undefined && Number.isFinite(overlay)) stage.overlayOpacity = Math.min(1, Math.max(0, overlay));
   const transition = positive(o.transition); if (transition) stage.transition = transition;
+  const holdMs = positive(o.holdMs); if (holdMs) stage.holdMs = Math.min(60000, Math.max(1500, holdMs));
   const maxDuration = positive(o.maxDuration); if (maxDuration) stage.maxDuration = maxDuration;
   const startTime = positive(o.startTime ?? o.start ?? o.start_seconds); if (startTime !== undefined) stage.startTime = startTime;
   const endTime = positive(o.endTime ?? o.end ?? o.end_seconds); if (endTime !== undefined) stage.endTime = endTime;
@@ -1823,8 +1826,41 @@ export async function loadMinisite(
     ancestry,
     fieldsIndex,
     claimed,
-    carousel: activeSection?.options.carousel ?? {},
+    carousel: {
+      ...(activeSection?.options.carousel ?? {}),
+      ...parseCarouselSettingsOverride(
+        (customData as Record<string, Record<string, unknown>>).carousel_settings?.[activeSection?.id ?? ''],
+      ),
+    },
   };
+}
+
+const VALID_CAROUSEL_TYPES = ['cinematic', 'modern_split', 'card_stage', 'filmstrip', 'fade_minimal'] as const;
+
+function parseCarouselSettingsOverride(raw: unknown): Partial<CarouselDefaults> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const o = raw as Record<string, unknown>;
+  const out: Partial<CarouselDefaults> = {};
+  if (typeof o.carouselType === 'string' && (VALID_CAROUSEL_TYPES as readonly string[]).includes(o.carouselType)) {
+    out.carouselType = o.carouselType as CarouselDefaults['carouselType'];
+  }
+  if (typeof o.autoPlay === 'boolean') out.autoPlay = o.autoPlay;
+  if (typeof o.interval === 'number' && Number.isFinite(o.interval)) {
+    out.interval = Math.min(30000, Math.max(2000, Math.round(o.interval)));
+  }
+  if (typeof o.transition === 'number' && Number.isFinite(o.transition)) {
+    out.transition = Math.min(2000, Math.max(150, Math.round(o.transition)));
+  }
+  if (typeof o.aspect === 'string' && ['21 / 9', '16 / 9', '4 / 3', '4 / 5'].includes(o.aspect)) {
+    out.aspect = o.aspect;
+  }
+  if (typeof o.showArrows === 'boolean') out.showArrows = o.showArrows;
+  if (typeof o.showIndicators === 'boolean') out.showIndicators = o.showIndicators;
+  if (typeof o.showProgress === 'boolean') out.showProgress = o.showProgress;
+  if (o.contentAlign === 'start' || o.contentAlign === 'center' || o.contentAlign === 'end') {
+    out.contentAlign = o.contentAlign;
+  }
+  return out;
 }
 
 export async function loadMinisiteForRequest(

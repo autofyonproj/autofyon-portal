@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { PlatformAd, PlatformNewsItem } from '@/lib/portal-site';
+import { uploadImageToServer } from '@/lib/image-upload';
 
 interface AnnouncementState {
   draft: { platformAds: PlatformAd[]; newsRibbon: PlatformNewsItem[] };
@@ -18,8 +19,32 @@ export default function PlatformAnnouncementsAdmin() {
   const [loading, setLoading] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploadingAd, setUploadingAd] = useState(false);
+  const [newAdImageUrl, setNewAdImageUrl] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+
+  async function handleAdUpload(file: File, adId?: string) {
+    if (!file.type.startsWith('image/')) {
+      setError('يرجى اختيار ملف صورة صالح.');
+      return;
+    }
+    setUploadingAd(true);
+    setError('');
+    try {
+      const uploaded = await uploadImageToServer(file, { scope: 'portal-carousel' });
+      if (adId) {
+        updateAd(adId, 'imageUrl', uploaded.url);
+      } else {
+        setNewAdImageUrl(uploaded.url);
+      }
+      setMessage(`تم رفع الصورة وحفظ مسارها تلقائياً على السيرفر: ${uploaded.folder}`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'تعذر رفع الصورة');
+    } finally {
+      setUploadingAd(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -87,7 +112,7 @@ export default function PlatformAnnouncementsAdmin() {
     const form = new FormData(event.currentTarget);
     const ad: PlatformAd = {
       id: `ad_${crypto.randomUUID()}`,
-      imageUrl: String(form.get('imageUrl') || '').trim(),
+      imageUrl: (newAdImageUrl || String(form.get('imageUrl') || '')).trim(),
       titleAr: String(form.get('titleAr') || '').trim(),
       titleEn: String(form.get('titleEn') || '').trim(),
       linkUrl: String(form.get('linkUrl') || '').trim(),
@@ -96,6 +121,7 @@ export default function PlatformAnnouncementsAdmin() {
       ...current,
       draft: { ...current.draft, platformAds: [...current.draft.platformAds, ad] },
     }));
+    setNewAdImageUrl('');
     event.currentTarget.reset();
   }
 
@@ -149,9 +175,19 @@ export default function PlatformAnnouncementsAdmin() {
           <p className="text-sm text-neutral-500">إعلانات AutoFyon فقط، في عمود جانبي على الكمبيوتر وبطاقة مختصرة تحت شريط الأخبار على الهاتف.</p>
         </div>
         <form onSubmit={addAd} className="grid gap-3 sm:grid-cols-2">
-          <label className="text-xs font-bold">رابط صورة HTTPS
-            <input name="imageUrl" type="url" pattern="https://.*" required maxLength={1000} className={inputClass} dir="ltr" />
-          </label>
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold block">رابط صورة الإعلان (أو ارفع من الجهاز)
+              <input name="imageUrl" type="text" value={newAdImageUrl} onChange={(e) => setNewAdImageUrl(e.target.value)} required maxLength={1000} placeholder="/api/media/... أو https://..." className={inputClass} dir="ltr" />
+            </label>
+            <label className="inline-block cursor-pointer rounded-lg border border-black/15 px-3 py-1 text-xs font-bold hover:bg-black/5">
+              {uploadingAd ? 'جاري الرفع...' : '📁 رفع صورة من الجهاز'}
+              <input type="file" accept="image/*" disabled={uploadingAd} className="hidden" onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void handleAdUpload(file);
+                e.target.value = '';
+              }} />
+            </label>
+          </div>
           <label className="text-xs font-bold">رابط الإعلان (HTTPS أو مسار على AutoFyon)
             <input name="linkUrl" required maxLength={1000} placeholder="https://autofyon.com/cars أو /cars" className={inputClass} dir="ltr" />
           </label>

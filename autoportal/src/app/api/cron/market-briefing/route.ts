@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { refreshMarketBriefing } from '@/lib/market-briefing';
+import { runAutomatedNewsRefresh } from '@/lib/auto-news';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +14,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    return NextResponse.json(await refreshMarketBriefing());
+    return NextResponse.json(await runAutomatedNewsRefresh());
   } catch (error) {
     console.error('Market briefing refresh failed:', error);
     return NextResponse.json(

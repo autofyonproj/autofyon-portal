@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { uploadImageToServer } from '@/lib/image-upload';
 
 interface Post {
   id: string;
@@ -102,8 +103,29 @@ export default function GlobalBlogStudio() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [coverFolder, setCoverFolder] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+
+  const handleCoverUpload = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      setError('Please select a valid image file.');
+      return;
+    }
+    setUploadingCover(true);
+    setError('');
+    try {
+      const uploaded = await uploadImageToServer(file, { scope: 'blog' });
+      setCoverFolder(uploaded.folder);
+      setForm((current) => ({ ...current, featured_image_url: uploaded.url }));
+      setMessage(`Uploaded cover/background image to server folder: ${uploaded.folder}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Image upload failed.');
+    } finally {
+      setUploadingCover(false);
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -375,8 +397,31 @@ export default function GlobalBlogStudio() {
             <Field label="Category (English)" value={form.category ?? ''} onChange={(v) => update('category', v)} />
             <Field label="Category (Arabic)" dir="rtl" value={form.category_ar ?? ''} onChange={(v) => update('category_ar', v)} />
             <Field label="Tags (comma-separated)" value={form.tags} onChange={(v) => update('tags', v)} />
-            <Field label="Featured image URL (HTTPS or local path)" value={form.featured_image_url ?? ''} onChange={(v) => update('featured_image_url', v)} />
-            <p className="sm:col-span-2 text-xs opacity-60">Use an image you own or have permission to use. Leave blank to use AutoFyon’s illustrated Egypt-market background on the homepage carousel.</p>
+            <div className="space-y-1.5">
+              <Field label="Featured / Background image URL (HTTPS or server path)" value={form.featured_image_url ?? ''} onChange={(v) => update('featured_image_url', v)} />
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold hover:bg-black/5">
+                  {uploadingCover ? 'Uploading...' : '📁 Upload background from device'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={uploadingCover}
+                    className="hidden"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) void handleCoverUpload(file);
+                      event.target.value = '';
+                    }}
+                  />
+                </label>
+                {coverFolder ? <span className="text-[11px] font-mono text-emerald-700">{coverFolder}</span> : null}
+                {form.featured_image_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={form.featured_image_url} alt="" className="h-8 w-14 rounded object-cover border" />
+                ) : null}
+              </div>
+            </div>
+            <p className="sm:col-span-2 text-xs opacity-60">Upload from your device (auto-organized under blog/YYYY-MM on server) or enter an authorized URL. Leave blank to use AutoFyon’s illustrated Egypt-market background on the homepage carousel.</p>
           </div>
           <fieldset className="space-y-3 rounded-xl border p-4">
             <legend className="px-1 text-sm font-bold">Editorial, sources & carousel</legend>

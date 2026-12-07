@@ -229,7 +229,9 @@ export default function GalleryCarousel({
 
   // ── the clock ──────────────────────────────────────────────────────────────
   const hold = useMemo(() => {
-    const base = defaults.interval ?? DEFAULT_INTERVAL;
+    const base = slide?.holdMs && slide.holdMs >= 1500
+      ? slide.holdMs
+      : (defaults.interval ?? DEFAULT_INTERVAL);
     const moving = slide && (slide.mediaType === 'youtube' || slide.mediaType === 'video' || slide.mediaType === 'embed');
     if (!moving) return base;
     const cap = (slide.maxDuration && slide.maxDuration > 0 ? slide.maxDuration * 1000 : 0);

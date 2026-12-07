@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireBusinessAccess } from '@/lib/admin-auth';
 import { execute, queryOne } from '@/lib/db';
+import { deleteMediaByUrl } from '@/lib/media';
 import { extractYouTubeVideoId } from '@/lib/youtube';
 
 
@@ -199,8 +200,8 @@ export async function DELETE(req: NextRequest) {
   const { id } = body;
   if (!id) return NextResponse.json({ error: 'id is required' }, { status: 400 });
 
-  const row = await queryOne<{ business_id: string }>(
-    'SELECT business_id FROM vendor_gallery WHERE id = ?', [id],
+  const row = await queryOne<{ business_id: string; url: string }>(
+    'SELECT business_id, url FROM vendor_gallery WHERE id = ?', [id],
   );
   if (!row) return NextResponse.json({ error: 'not found' }, { status: 404 });
 
@@ -218,6 +219,15 @@ export async function DELETE(req: NextRequest) {
   }
 
   await execute('DELETE FROM vendor_gallery WHERE id = ?', [id]);
+  if (row.url) {
+    const refRow = await queryOne<{ cnt: number }>(
+      'SELECT count(*) AS cnt FROM vendor_gallery WHERE url = ?',
+      [row.url],
+    );
+    if ((refRow?.cnt ?? 0) === 0) {
+      await deleteMediaByUrl(row.url);
+    }
+  }
   return NextResponse.json({ ok: true });
 }
 

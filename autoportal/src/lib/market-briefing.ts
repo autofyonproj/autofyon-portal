@@ -346,7 +346,9 @@ export type MarketBriefingRefreshResult =
   | { status: 'not_due'; nextEligibleAt: string }
   | { status: 'already_running' };
 
-export async function refreshMarketBriefing(): Promise<MarketBriefingRefreshResult> {
+export async function refreshMarketBriefing(
+  options: { force?: boolean } = {},
+): Promise<MarketBriefingRefreshResult> {
   const token = crypto.randomUUID();
   const lock = await execute(
     `UPDATE market_briefing_refresh_lock
@@ -360,7 +362,7 @@ export async function refreshMarketBriefing(): Promise<MarketBriefingRefreshResu
     const previous = await queryOne<{ published_at: string }>(
       'SELECT published_at FROM market_briefings ORDER BY published_at DESC LIMIT 1',
     );
-    if (previous) {
+    if (previous && !options.force) {
       const lastPublishedAt = Date.parse(previous.published_at);
       if (Number.isFinite(lastPublishedAt) && Date.now() - lastPublishedAt < REFRESH_INTERVAL_MS) {
         return {

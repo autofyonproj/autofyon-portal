@@ -3,7 +3,9 @@ import { requirePlatformAdmin } from '@/lib/admin-auth';
 import {
   loadPortalPageState,
   savePortalPage,
+  type AutoNewsSettings,
   type CarouselPresentationType,
+  type PortalCarouselSettings,
   type PortalCarouselSlide,
 } from '@/lib/portal-site';
 
@@ -22,6 +24,8 @@ export async function POST(req: NextRequest) {
   let body: {
     action?: 'save' | 'publish';
     carouselType?: CarouselPresentationType;
+    carouselSettings?: Partial<PortalCarouselSettings>;
+    autoNewsSettings?: Partial<AutoNewsSettings>;
     carouselSlides?: PortalCarouselSlide[];
   };
 
@@ -38,6 +42,12 @@ export async function POST(req: NextRequest) {
   const updatedContent = {
     ...currentContent,
     carouselType: body.carouselType || currentContent.carouselType,
+    carouselSettings: body.carouselSettings
+      ? { ...currentContent.carouselSettings, ...body.carouselSettings }
+      : currentContent.carouselSettings,
+    autoNewsSettings: body.autoNewsSettings
+      ? { ...currentContent.autoNewsSettings, ...body.autoNewsSettings }
+      : currentContent.autoNewsSettings,
     carouselSlides: body.carouselSlides || currentContent.carouselSlides,
   };
 

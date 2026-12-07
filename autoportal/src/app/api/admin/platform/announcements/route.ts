@@ -11,6 +11,17 @@ function validPortalLink(value: string): boolean {
   }
 }
 
+function validMediaUrl(value: string): boolean {
+  if (value.startsWith('/api/media/') || value.startsWith('/uploads/') || value.startsWith('/images/')) {
+    return !value.includes('..') && !value.includes('\\');
+  }
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export async function GET(request: NextRequest) {
   const auth = await requirePlatformAdmin(request);
   if (auth instanceof Response) return auth;
@@ -55,7 +66,7 @@ export async function POST(request: NextRequest) {
   for (const ad of body.platformAds) {
     if (
       !ad || typeof ad.id !== 'string' || !ad.id || adIds.has(ad.id) ||
-      typeof ad.imageUrl !== 'string' || !ad.imageUrl.startsWith('https://') ||
+      typeof ad.imageUrl !== 'string' || !validMediaUrl(ad.imageUrl) ||
       typeof ad.linkUrl !== 'string' || !validPortalLink(ad.linkUrl) ||
       typeof ad.titleAr !== 'string' || !ad.titleAr.trim() ||
       typeof ad.titleEn !== 'string' ||

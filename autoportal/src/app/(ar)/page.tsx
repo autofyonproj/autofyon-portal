@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { requirePlatformAdmin } from '@/lib/admin-auth';
 import { listFeatured } from '@/lib/minisite';
 import { loadPortalPageState, loadPublishedPortalContent } from '@/lib/portal-site';
+import { buildLiveAutomatedNews } from '@/lib/auto-news';
 import { loadMarketInsights } from '@/lib/market-insights';
 import HomeListing from '@/components/HomeListing';
 
@@ -46,6 +47,7 @@ export default async function ArabicHome({ searchParams }: { searchParams: Promi
   const request = new Request('http://localhost/', { headers: Object.fromEntries(requestHeaders.entries()) });
   const isPreview = search.preview === '1' && !(await requirePlatformAdmin(request) instanceof Response);
   const content = isPreview ? (await loadPortalPageState()).draft : await loadPublishedPortalContent();
+  const autoNews = await buildLiveAutomatedNews('ar', content.autoNewsSettings);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -87,7 +89,15 @@ export default async function ArabicHome({ searchParams }: { searchParams: Promi
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <HomeListing locale="ar" items={items} content={content} marketInsights={marketInsights} preview={isPreview} />
+      <HomeListing
+        locale="ar"
+        items={items}
+        content={content}
+        marketInsights={marketInsights}
+        autoNewsSlides={autoNews.carouselSlides}
+        autoNewsRibbon={autoNews.ribbonItems}
+        preview={isPreview}
+      />
     </>
   );
 }

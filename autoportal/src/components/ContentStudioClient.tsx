@@ -125,6 +125,9 @@ export default function ContentStudioClient({ initialData, businessId }: Props) 
             items={activeGallery}
             fields={activeFields}
             permissions={perms}
+            initialCarouselSettings={
+              (initialData.business.custom_data.carousel_settings as Record<string, Record<string, unknown>> | undefined)?.[activeSectionId]
+            }
             onUpdate={onGalleryUpdate}
           />
         )}
