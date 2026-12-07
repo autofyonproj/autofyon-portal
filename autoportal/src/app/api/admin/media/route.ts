@@ -38,8 +38,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'business_id, section_id and url are required' }, { status: 400 });
   }
   const mediaType = body.media_type ?? 'image';
-  if (!['image', 'video', 'youtube'].includes(mediaType)) {
+  if (!['image', 'video', 'youtube', 'embed'].includes(mediaType)) {
     return NextResponse.json({ error: 'unsupported media_type' }, { status: 400 });
+  }
+  if (mediaType === 'embed') {
+    const trimmed = url.trim();
+    const isSameOrigin = trimmed.startsWith('/') && !trimmed.startsWith('//');
+    const isHttps = /^https:\/\//i.test(trimmed);
+    if (!isSameOrigin && !isHttps) {
+      return NextResponse.json({ error: 'Embed URL must be a same-origin / path or https:// URL.' }, { status: 400 });
+    }
   }
   const videoId = mediaType === 'youtube' ? extractYouTubeVideoId(url) : body.video_id ?? null;
   if (mediaType === 'youtube' && !videoId) {
@@ -47,7 +55,7 @@ export async function POST(req: NextRequest) {
   }
   const mediaUrl = mediaType === 'youtube'
     ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`
-    : url;
+    : url.trim();
 
   const auth = await requireBusinessAccess(req, business_id);
   if (auth instanceof Response) return auth;
@@ -98,7 +106,7 @@ export async function POST(req: NextRequest) {
       body.field_key ?? null,
       body.field_section_id ?? null,
       nextOrder,
-      body.placement ?? (mediaType === 'youtube' ? 'carousel' : 'body'),
+      body.placement ?? (mediaType === 'youtube' || mediaType === 'embed' ? 'carousel' : 'body'),
       body.is_hero ?? 0,
       approvalStatus,
       mediaType,

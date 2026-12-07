@@ -548,12 +548,19 @@ export default function GalleryManager({
               >
                 {/* Thumbnail Preview */}
                 <div className="relative w-20 h-16 rounded-lg overflow-hidden bg-black/10 flex-shrink-0 border border-black/10 dark:border-white/15">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={item.url}
-                    alt={item.caption_ar || item.caption || ''}
-                    className="w-full h-full object-cover"
-                  />
+                  {item.media_type === 'embed' ? (
+                    <div className="w-full h-full bg-[#09090b] flex flex-col items-center justify-center text-[#dfbe7e] text-[10px] font-bold">
+                      <span className="text-base leading-none">✨</span>
+                      <span>HTML</span>
+                    </div>
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={item.url}
+                      alt={item.caption_ar || item.caption || ''}
+                      className="w-full h-full object-cover"
+                    />
+                  )}
                   {item.media_type === 'youtube' && (
                     <span className="absolute inset-0 bg-black/40 flex items-center justify-center text-white text-base">
                       ▶
@@ -571,9 +578,17 @@ export default function GalleryManager({
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-[10px] font-mono opacity-40">#{idx + 1}</span>
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      item.media_type === 'youtube' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300' : 'bg-black/5 dark:bg-white/10'
+                      item.media_type === 'youtube'
+                        ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
+                        : item.media_type === 'embed'
+                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'
+                          : 'bg-black/5 dark:bg-white/10'
                     }`}>
-                      {item.media_type === 'youtube' ? 'فيديو YouTube' : 'صورة'}
+                      {item.media_type === 'youtube'
+                        ? 'فيديو YouTube'
+                        : item.media_type === 'embed'
+                          ? 'شريحة HTML تفاعلية'
+                          : 'صورة'}
                     </span>
                     <span className="text-[10px] font-semibold opacity-60">
                       الموضع: {item.placement === 'carousel' ? 'الكاروسيل فقط' : item.placement === 'body' ? 'المعرض السفلي' : 'الكاروسيل والمعرض'}
