@@ -211,7 +211,9 @@ function normalizeContent(value: unknown): PortalPageContent {
       if (isRecord(s) && typeof s.url === 'string' && s.url.trim().length > 0) {
         validSlides.push({
           id: typeof s.id === 'string' && s.id ? s.id : `slide-${Math.random().toString(36).slice(2, 9)}`,
-          media_type: s.media_type === 'youtube' || s.media_type === 'video' ? s.media_type : 'image',
+          media_type: s.media_type === 'youtube' || s.media_type === 'video' || s.media_type === 'embed'
+            ? s.media_type
+            : 'image',
           url: s.url.trim(),
           title_ar: typeof s.title_ar === 'string' ? s.title_ar : '',
           title_en: typeof s.title_en === 'string' ? s.title_en : '',

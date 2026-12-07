@@ -6,23 +6,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0b1120">
-  <meta name="description" content="اكتشف سيارات أوتو وان إيجيبت الزيرو والمستعملة المعتمدة، واستكشف خيارات التمويل والتقسيط وتواصل مباشرة مع فريق المعرض.">
+  <meta name="description" content="التقسيط المباشر من أوتو وان إيجيبت؛ اعرض سيارتك لتحصل على أفضل سعر من دون عمولات شراء. احسب قسطك، تصفح السيارات، وتواصل عبر واتساب.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Auto One Egypt | أوتو وان إيجيبت">
-  <meta property="og:title" content="أوتو وان إيجيبت | سيارات معتمدة وخيارات تمويل">
-  <meta property="og:description" content="اكتشف أحدث السيارات الزيرو والمستعملة المعتمدة، واستكشف خيارات التمويل والتقسيط، وتواصل مباشرة مع أوتو وان إيجيبت.">
+  <meta property="og:title" content="أوتو وان إيجيبت | تقسيط مباشر واعرض سيارتك بلا عمولات">
+  <meta property="og:description" content="استفد من التقسيط المباشر، واعرض سيارتك لتحصل على أفضل سعر من دون عمولات شراء. احسب قسطك واستكشف السيارات المتاحة في أوتو وان إيجيبت.">
   <meta property="og:url" content="https://autonegypt.com/">
-  <meta property="og:image" content="https://autonegypt.com/images/cars/c200_1.jpg">
-  <meta property="og:image:secure_url" content="https://autonegypt.com/images/cars/c200_1.jpg">
+  <meta property="og:image" content="https://autonegypt.com/images/social/autonegypt-direct-financing-share.jpg">
+  <meta property="og:image:secure_url" content="https://autonegypt.com/images/social/autonegypt-direct-financing-share.jpg">
   <meta property="og:image:type" content="image/jpeg">
-  <meta property="og:image:width" content="1600">
-  <meta property="og:image:height" content="958">
-  <meta property="og:image:alt" content="سيارة مرسيدس C200 معروضة لدى أوتو وان إيجيبت">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="التقسيط المباشر واعرض سيارتك لتحصل على أفضل سعر من دون عمولات شراء لدى أوتو وان إيجيبت">
   <meta property="og:locale" content="ar_EG">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="أوتو وان إيجيبت | سيارات معتمدة وخيارات تمويل">
-  <meta name="twitter:description" content="اكتشف أحدث السيارات الزيرو والمستعملة المعتمدة، واستكشف خيارات التمويل والتقسيط، وتواصل مباشرة مع أوتو وان إيجيبت.">
-  <meta name="twitter:image" content="https://autonegypt.com/images/cars/c200_1.jpg">
+  <meta name="twitter:title" content="أوتو وان إيجيبت | تقسيط مباشر واعرض سيارتك بلا عمولات">
+  <meta name="twitter:description" content="استفد من التقسيط المباشر، واعرض سيارتك لتحصل على أفضل سعر من دون عمولات شراء. احسب قسطك واستكشف السيارات المتاحة في أوتو وان إيجيبت.">
+  <meta name="twitter:image" content="https://autonegypt.com/images/social/autonegypt-direct-financing-share.jpg">
+  <meta name="twitter:image:alt" content="التقسيط المباشر واعرض سيارتك لتحصل على أفضل سعر من دون عمولات شراء لدى أوتو وان إيجيبت">
   <title>Auto One Egypt | أوتو وان إيجيبت — المعرض المعتمد لتجارة وتقسيط السيارات</title>
 
   <!-- Google Fonts: Cairo (Arabic) & Playfair Display (Luxury Accent) -->
@@ -3247,6 +3248,14 @@
       height: 100%;
       border: 0;
       pointer-events: none;
+    }
+    .hero-slide-embed-cta {
+      position: absolute;
+      bottom: 76px;
+      left: 50%;
+      z-index: 20;
+      transform: translateX(-50%);
+      white-space: nowrap;
     }
     .hero-slide-content-hidden {
       display: none !important;
@@ -10883,8 +10892,8 @@ const DEFAULT_SLIDES = [
     desc: 'شاهد أسطول سياراتنا الفاخرة بجودة 4K فائقة الدقة كخلفية حية في البانر، واستمتع بتجربة تفاعلية تتيح لك معاينة فخامة التصميم والأداء قبل الحجز والمعاينة الفعلية.',
     bg: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1920&q=85',
     yt: 'https://www.youtube.com/watch?v=ScMzIvxBSi4',
-    cta: 'احجز موعد تجربة ومعاينة',
-    ctaLink: '#booking'
+    cta: 'استكشف خدمات المعاينة والتقييم',
+    ctaLink: '#services'
   },
   {
     id: 3,
@@ -10907,8 +10916,8 @@ const DEFAULT_SLIDES = [
     desc: 'نقدم أعلى تقييم سوقي عادل لسيارتك الحالية ونعتمد قيمتها مقدماً لأي سيارة تختارها من أسطولنا المعتمد، مع إنهاء إجراءات المرور ونقل الملكية باحترافية وسرعة قياسية.',
     bg: 'https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=1920&q=85',
     yt: '',
-    cta: 'احجز تقييم ومعاينة لسيارتك',
-    ctaLink: '#booking'
+    cta: 'استفسر عن الاستبدال والتقييم',
+    ctaLink: '#trade-in'
   },
   {
     id: 5,
@@ -10919,8 +10928,8 @@ const DEFAULT_SLIDES = [
     desc: 'كل سيارة لدينا تمر بمراحل فحص تفصيلية للشاسيه والمحرك وناقل الحركة وأنظمة الأمان، لتقود سيارتك وأنت مطمئن تماماً على استثمارك وسلامة عائلتك.',
     bg: 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=1920&q=85',
     yt: '',
-    cta: 'احجز استشارة تقييمية مجانية',
-    ctaLink: '#booking'
+    cta: 'احجز فحصاً وتقييماً لسيارتك',
+    ctaLink: '#services'
   },
   {
     id: 6,
@@ -10931,20 +10940,22 @@ const DEFAULT_SLIDES = [
     desc: 'Cinematic gold hero reveal',
     bg: '',
     yt: '',
-    cta: '',
-    ctaLink: '#booking'
+    cta: 'تصفح أسطول السيارات المتاحة',
+    ctaLink: '#cars'
   }
 ];
 
 const GOLD_REVEAL_SLIDE_ID = 6;
 const GOLD_REVEAL_URL = '/slides/autonegypt-gold-reveal.html';
 const GOLD_REVEAL_MIGRATION_KEY = `${CAROUSEL_KEY}_gold_reveal_v1`;
+const SERVICE_LINKS_MIGRATION_KEY = `${CAROUSEL_KEY}_service_links_v1`;
 
 function getSlides() {
   try {
     const stored = localStorage.getItem(CAROUSEL_KEY);
     if (!stored) {
       localStorage.setItem(GOLD_REVEAL_MIGRATION_KEY, '1');
+      localStorage.setItem(SERVICE_LINKS_MIGRATION_KEY, '1');
       return DEFAULT_SLIDES;
     }
     const slides = JSON.parse(stored);
@@ -10955,6 +10966,36 @@ function getSlides() {
         localStorage.setItem(CAROUSEL_KEY, JSON.stringify(slides));
       }
       localStorage.setItem(GOLD_REVEAL_MIGRATION_KEY, '1');
+    }
+    if (localStorage.getItem(SERVICE_LINKS_MIGRATION_KEY) !== '1') {
+      const updates = [
+        { id: 2, from: '#booking', to: '#services', oldCta: 'احجز موعد تجربة ومعاينة', cta: 'استكشف خدمات المعاينة والتقييم' },
+        { id: 4, from: '#booking', to: '#trade-in', oldCta: 'احجز تقييم ومعاينة لسيارتك', cta: 'استفسر عن الاستبدال والتقييم' },
+        { id: 5, from: '#booking', to: '#services', oldCta: 'احجز استشارة تقييمية مجانية', cta: 'احجز فحصاً وتقييماً لسيارتك' }
+      ];
+      let slidesChanged = false;
+      for (const update of updates) {
+        const slide = slides.find(item => item.id === update.id);
+        if (slide && slide.ctaLink === update.from) {
+          slide.ctaLink = update.to;
+          if (slide.cta === update.oldCta) slide.cta = update.cta;
+          slidesChanged = true;
+        }
+      }
+      const goldRevealSlide = slides.find(slide => slide.id === GOLD_REVEAL_SLIDE_ID);
+      const defaultGoldRevealSlide = DEFAULT_SLIDES.find(slide => slide.id === GOLD_REVEAL_SLIDE_ID);
+      if (goldRevealSlide && defaultGoldRevealSlide) {
+        if (!goldRevealSlide.cta) {
+          goldRevealSlide.cta = defaultGoldRevealSlide.cta;
+          slidesChanged = true;
+        }
+        if (!goldRevealSlide.ctaLink || goldRevealSlide.ctaLink === '#booking') {
+          goldRevealSlide.ctaLink = defaultGoldRevealSlide.ctaLink;
+          slidesChanged = true;
+        }
+      }
+      if (slidesChanged) localStorage.setItem(CAROUSEL_KEY, JSON.stringify(slides));
+      localStorage.setItem(SERVICE_LINKS_MIGRATION_KEY, '1');
     }
     return slides;
   } catch(e) {}
@@ -11015,6 +11056,7 @@ function renderCarousel() {
     <div class="hero-slide${i === 0 ? ' active' : ''}" id="heroSlide_${i}">
       ${embedUrl ? `
         <iframe class="hero-slide-embed" src="${embedUrl}" title="Auto One Egypt luxury gold reveal" loading="lazy"></iframe>
+        <a href="#cars" class="btn-gold-hero hero-slide-embed-cta">${s.cta || 'تصفح أسطول السيارات المتاحة'}</a>
       ` : ytId ? `
         <div class="hero-slide-yt">
           <iframe src="https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&iv_load_policy=3&disablekb=1" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="eager"></iframe>

@@ -9,6 +9,7 @@ import type { MarketInsightsData } from '@/lib/market-insights';
 import MarketInsights from '@/components/MarketInsights';
 import GalleryCarousel from '@/components/GalleryCarousel';
 import type { Slide } from '@/lib/minisite';
+import { extractYouTubeVideoId } from '@/lib/youtube';
 import {
   IconDiamond, IconStar, IconDownload, IconBuilding, IconTag,
   IconCar, IconLock, IconCheck, IconSearch, IconGlobe, IconUsers,
@@ -34,29 +35,34 @@ export default function HomeListing({
   const brands = items.filter((item) => item.type_id === 'vehicle_brand');
   const showrooms = items.filter((item) => item.type_id !== 'vehicle_brand');
   const copy = content[locale];
-  const homepageStorySlides: Slide[] = marketInsights.homepageCarouselArticles.map((article, index) => ({
-    id: `homepage-article-${article.id}`,
-    mediaType: 'image',
-    videoId: null,
-    animation: 'kenburns',
-    contentPosition: 'bottom-start',
-    fieldKey: '',
-    fieldSectionId: '',
-    eyebrow: article.category || (isAr ? 'أخبار وتحليلات' : 'News & Analysis'),
-    title: article.title,
-    note: article.excerpt || null,
-    imageAlt: article.featuredImageAlt || article.title,
-    sourceName: article.sourceName,
-    sourceUrl: article.sourceUrl,
-    sourcePublishedAt: article.sourcePublishedAt || article.publishedAt,
-    readingTime: article.readingTime,
-    url: article.featuredImageUrl || '/images/market-news-egypt.svg',
-    isHero: index === 0 ? 1 : 0,
-    placeholder: false,
-    ctaLink: article.detailUrl,
-    ctaText: isAr ? 'اقرأ التحليل كاملاً' : 'Read the full story',
-    watermark: 'AutoFyon · autofyon.com',
-  }));
+  const portalCarouselSlides: Slide[] = content.carouselSlides.map((slide, index) => {
+    const title = (isAr ? slide.title_ar : slide.title_en) || 'AutoFyon';
+    const caption = (isAr ? slide.caption_ar : slide.caption_en) ?? null;
+
+    return {
+      id: slide.id,
+      mediaType: slide.media_type,
+      videoId: slide.media_type === 'youtube' ? extractYouTubeVideoId(slide.url) : null,
+      url: slide.url,
+      fieldKey: `portal_slide_${index}`,
+      fieldSectionId: 'portal_hero',
+      eyebrow: (isAr ? slide.badge_ar : slide.badge_en) || (isAr ? 'عرض ترويجي مميز' : 'Featured offer'),
+      title,
+      note: caption,
+      caption,
+      imageAlt: title,
+      isHero: index === 0 ? 1 : 0,
+      placeholder: false,
+      startTime: slide.startTime,
+      endTime: slide.endTime,
+      ctaText: (isAr ? slide.cta_text_ar : slide.cta_text_en) ?? null,
+      ctaLink: slide.cta_link ?? null,
+      animation: 'kenburns',
+      imageFit: 'cover',
+      imagePosition: 'center',
+      watermark: 'AutoFyon · autofyon.com',
+    };
+  });
 
   return (
     <main dir={localeDir(locale)} lang={locale} style={{ backgroundColor: content.backgroundColor, '--portal-accent': content.accentColor } as React.CSSProperties} className="min-h-screen bg-[#07090c] text-[#f0f4f8] selection:bg-[#c4a265] selection:text-black font-['Cairo',sans-serif]">
@@ -69,14 +75,14 @@ export default function HomeListing({
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[300px] bg-[#c4a265]/10 blur-[120px] pointer-events-none rounded-full" />
         <div className="absolute -top-32 right-10 w-96 h-96 bg-[#c4a265]/5 blur-[100px] pointer-events-none rounded-full" />
 
-        {homepageStorySlides.length ? (
+        {content.enabledSections.includes('carousel') && portalCarouselSlides.length ? (
           <div className="homepage-news-hero relative z-10 mx-auto max-w-7xl px-6 pb-10">
             <GalleryCarousel
-              slides={homepageStorySlides}
+              slides={portalCarouselSlides}
               locale={locale}
-              label={isAr ? 'أخبار وتحليلات أوتوفيون' : 'AutoFyon news and analysis'}
+              label={isAr ? 'عروض أوتوفيون المميزة' : 'AutoFyon featured offers'}
               defaults={{
-                carouselType: 'cinematic',
+                carouselType: content.carouselType,
                 aspect: '21 / 9',
                 interval: 8000,
                 accent: content.accentColor,
