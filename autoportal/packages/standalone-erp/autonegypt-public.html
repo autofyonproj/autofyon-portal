@@ -3240,6 +3240,17 @@
       z-index: 0;
       overflow: hidden;
     }
+    .hero-slide-embed {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      pointer-events: none;
+    }
+    .hero-slide-content-hidden {
+      display: none !important;
+    }
     .hero-slide-yt iframe {
       position: absolute;
       top: 0;
@@ -10910,13 +10921,42 @@ const DEFAULT_SLIDES = [
     yt: '',
     cta: 'احجز استشارة تقييمية مجانية',
     ctaLink: '#booking'
+  },
+  {
+    id: 6,
+    mediaType: 'embed',
+    showLogo: false,
+    eyebrow: 'Auto One Egypt — Luxury Gold Reveal',
+    title: 'Auto One Egypt luxury reveal',
+    desc: 'Cinematic gold hero reveal',
+    bg: '',
+    yt: '',
+    cta: '',
+    ctaLink: '#booking'
   }
 ];
+
+const GOLD_REVEAL_SLIDE_ID = 6;
+const GOLD_REVEAL_URL = '/slides/autonegypt-gold-reveal.html';
+const GOLD_REVEAL_MIGRATION_KEY = `${CAROUSEL_KEY}_gold_reveal_v1`;
 
 function getSlides() {
   try {
     const stored = localStorage.getItem(CAROUSEL_KEY);
-    if (stored) return JSON.parse(stored);
+    if (!stored) {
+      localStorage.setItem(GOLD_REVEAL_MIGRATION_KEY, '1');
+      return DEFAULT_SLIDES;
+    }
+    const slides = JSON.parse(stored);
+    if (localStorage.getItem(GOLD_REVEAL_MIGRATION_KEY) !== '1') {
+      const goldRevealSlide = DEFAULT_SLIDES.find(slide => slide.id === GOLD_REVEAL_SLIDE_ID);
+      if (goldRevealSlide && !slides.some(slide => slide.id === GOLD_REVEAL_SLIDE_ID)) {
+        slides.push(goldRevealSlide);
+        localStorage.setItem(CAROUSEL_KEY, JSON.stringify(slides));
+      }
+      localStorage.setItem(GOLD_REVEAL_MIGRATION_KEY, '1');
+    }
+    return slides;
   } catch(e) {}
   return DEFAULT_SLIDES;
 }
@@ -10960,6 +11000,7 @@ function renderCarousel() {
 
   const slides = carouselSlides;
   container.innerHTML = slides.map((s, i) => {
+    const embedUrl = s.mediaType === 'embed' && s.id === GOLD_REVEAL_SLIDE_ID ? GOLD_REVEAL_URL : '';
     const ytId = getYouTubeId(s.yt);
     const hasBg = !!s.bg;
     let resolvedBg = s.bg;
@@ -10972,7 +11013,9 @@ function renderCarousel() {
     
     return `
     <div class="hero-slide${i === 0 ? ' active' : ''}" id="heroSlide_${i}">
-      ${ytId ? `
+      ${embedUrl ? `
+        <iframe class="hero-slide-embed" src="${embedUrl}" title="Auto One Egypt luxury gold reveal" loading="lazy"></iframe>
+      ` : ytId ? `
         <div class="hero-slide-yt">
           <iframe src="https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&iv_load_policy=3&disablekb=1" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="eager"></iframe>
         </div>
@@ -10983,7 +11026,7 @@ function renderCarousel() {
       `}
       
       <!-- Slide Content -->
-      <div class="hero-slide-content">
+      <div class="hero-slide-content${embedUrl ? ' hero-slide-content-hidden' : ''}">
         ${(s.showLogo || i === 0) ? `
           <div class="hero-brand-badge" style="display:inline-flex;align-items:center;gap:10px;background:rgba(15,23,42,0.88);border:1.5px solid rgba(196,162,101,0.5);padding:5px 14px 5px 8px;border-radius:999px;margin-bottom:12px;box-shadow:0 6px 20px rgba(0,0,0,0.5);backdrop-filter:blur(10px);">
             <div style="width:38px;height:38px;border-radius:50%;overflow:hidden;border:1.5px solid #c4a265;box-shadow:0 0 12px rgba(196,162,101,0.5);background:#000;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
@@ -11190,7 +11233,9 @@ function renderCarouselManagerList() {
   if (!list) return;
   list.innerHTML = carouselSlides.map((s, i) => {
     const ytId = getYouTubeId(s.yt);
-    const mediaBadge = ytId 
+    const mediaBadge = s.mediaType === 'embed' && s.id === GOLD_REVEAL_SLIDE_ID
+      ? '<span style="background:rgba(196,162,101,0.2);color:#c4a265;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;">HTML hero reveal</span>'
+      : ytId
       ? '<span style="background:rgba(239,68,68,0.2);color:#f87171;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;"><i class="bi bi-youtube"></i> فيديو يوتيوب</span>'
       : (s.bg ? '<span style="background:rgba(56,189,248,0.2);color:#38bdf8;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;"><i class="bi bi-image"></i> صورة خلفية</span>' : '<span style="background:rgba(196,162,101,0.2);color:#c4a265;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;">✨ خلفية فخمة</span>');
     return `

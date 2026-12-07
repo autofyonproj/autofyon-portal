@@ -39,8 +39,12 @@ autonegypt-site/
 ├── index.html          ← (copy of autonegypt-public.html, with GAS_URL filled in)
 ├── icons/              ← (optional: copy the icons folder for logo)
 ├── images/cars/        ← public car images, including the social share image
+├── slides/             ← self-hosted HTML carousel slides
 └── install.html        ← (optional: link from CTA button)
 ```
+
+Copy `public/slides/autonegypt-gold-reveal.html` into
+`autonegypt-site/slides/autonegypt-gold-reveal.html` before deploying Pages.
 
 ---
 
